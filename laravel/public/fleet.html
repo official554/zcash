@@ -12,8 +12,8 @@
   <link rel="manifest" href="gridbot.webmanifest?v=tile-3">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/tile-solid-180.png?v=tile">
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
-  <link rel="preload" href="dashboard.css?v=2" as="style">
-  <link rel="preload" href="style.css?v=pick-6" as="style">
+  <link rel="preload" href="dashboard.css?v=3" as="style">
+  <link rel="preload" href="style.css?v=pick-8" as="style">
   <link rel="preload" href="account.js?v=pick-5" as="script">
   <link rel="preload" href="profile.js?v=dash-3" as="script">
   <link rel="preload" href="simulator.js?v=dash-2" as="script">
@@ -132,7 +132,7 @@
       }
       const style = document.createElement('link')
       style.rel = 'stylesheet'
-      style.href = 'style.css?v=pick-6'
+      style.href = 'style.css?v=pick-8'
       style.onerror = assetFailed
       style.onload = () => {
         const syncedScript = document.createElement('script')
@@ -165,7 +165,7 @@
       }
       const dashboard = document.createElement('link')
       dashboard.rel = 'stylesheet'
-      dashboard.href = 'dashboard.css?v=2'
+      dashboard.href = 'dashboard.css?v=3'
       dashboard.onerror = assetFailed
       document.head.append(style,dashboard)
     })()

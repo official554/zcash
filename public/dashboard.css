@@ -18,7 +18,7 @@ body:not(.account-page) button:where(:not([class]),[class=""],.round,.wallet,.sh
 body:not(.account-page) button:enabled:active{transform:scale(.975)}
 body:not(.account-page) button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 body:not(.account-page) button:disabled{cursor:default}
-body:not(.account-page) :is(button.primary,.daily-actions button.active,dialog button.active,.me-wallet .me-topup){
+body:not(.account-page) :is(button.primary,.daily-actions button.active,dialog button.active,dialog .fleet-list .op-action,.me-wallet .me-topup){
  background:var(--gold);color:#211904;font-weight:780;box-shadow:0 4px 16px #ffb93610,inset 0 1px #fff4;border-radius:13px
 }
 body:not(.account-page) :is(.link,.sync-tools button,.sync-tools a,.credit-clock,.daily-values>div+div strong,.info .row>b){color:var(--blue);background:transparent}
