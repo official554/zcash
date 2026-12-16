@@ -400,7 +400,7 @@ function render(){
  settle()
  const me=page===3&&selected<0
  document.body.classList.toggle('profile-view',me)
- document.title=me?'Me · Zcash Worker':'Zcash Worker'
+ document.title=me?'Me · ZEC worker':'ZEC worker'
  if(selected>=0)return details(selected)
  dashboardHeader()
  $('main').innerHTML=me?profile.view():'<div class="grid '+['home-grid','bot-grid','team-grid'][page]+'">'+[home,catalog,team][page]()+'</div>'

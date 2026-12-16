@@ -146,7 +146,7 @@ const account=(()=>{
   const prevEmail=$('#pilot-email')
   if(prevEmail)address=prevEmail.value
   const previous=$('.gate-logo')?.getBoundingClientRect()
-  document.title=title+' · Zcash Worker'
+  document.title=title+' · ZEC worker'
   document.body.classList.remove('detail','condensed','profile-view')
   document.body.classList.add('account-page')
   $('meta[name="theme-color"]').content='#17181b'
@@ -163,7 +163,7 @@ const account=(()=>{
       <button class="gate-gold" type="button" data-mode="login"><span>Log in</span></button>
       <button class="gate-outline" type="button" data-mode="signup"><span>Create new</span></button>
      </div>
-     <div class="gate-signature gate-fade">Zcash worker</div>`:`
+     <div class="gate-signature gate-fade">ZEC worker</div>`:`
      <form id="entry-form" method="post" novalidate>
       ${field('pilot-email','Email address','you@example.com','email','username')}
       ${reset?field('restore-code','Recovery code','Your recovery code','text','off'):''}

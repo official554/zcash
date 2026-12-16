@@ -1,5 +1,5 @@
 {
-  "name": "Zcash Worker",
+  "name": "ZEC worker",
   "short_name": "Zcash",
   "start_url": "./",
   "scope": "./",
