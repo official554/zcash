@@ -4,9 +4,32 @@ import {test} from 'node:test'
 import vm from 'node:vm'
 
 const script=readFileSync(new URL('../laravel/public/synced.js',import.meta.url),'utf8')
+const accountScript=readFileSync(new URL('../laravel/public/account.js',import.meta.url),'utf8')
 
 test('synced dashboard script initializes before the app creates its modal',()=>{
  const context=vm.createContext({})
  assert.doesNotThrow(()=>vm.runInContext(script,context))
  assert.equal(vm.runInContext('typeof synced',context),'object')
+})
+
+test('unauthenticated app visits redirect into Laravel account flow',()=>{
+ const redirects=[]
+ const context=vm.createContext({
+  location:{replace:path=>redirects.push(path)},
+  synced:{shouldStart:()=>false}
+ })
+ vm.runInContext(accountScript,context)
+ vm.runInContext('account.start()',context)
+ assert.deepEqual(redirects,['/sync'])
+})
+
+test('Laravel-authenticated visits enter the synced fleet',()=>{
+ let connected=0
+ const context=vm.createContext({
+  location:{replace:()=>assert.fail('authenticated visitor was redirected')},
+  synced:{shouldStart:()=>true,connect:()=>connected++}
+ })
+ vm.runInContext(accountScript,context)
+ vm.runInContext('account.start()',context)
+ assert.equal(connected,1)
 })

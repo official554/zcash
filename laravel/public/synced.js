@@ -302,9 +302,8 @@ const synced=(()=>{
   for(const a of data.applications)modal.insertAdjacentHTML('beforeend','<article class="sync-slip"><b>'+escape(a.city)+'</b><small>Submitted · '+date(a.created)+'</small><p>'+escape(a.proposal)+'</p></article>')
  }
  function tools(){
-  return '<div class="me-group"><div class="sync-tools">'+(data?
-     '<strong>Synced account</strong>'+btn('Wallet requests','synced.requests()'):
-     '<strong>Device profile</strong><a target="_top" href="'+signin+'">Sign in to a separate synced fleet</a><small>Local credits stay here. Synced profiles share their email and activity with the simulator admin.</small>')+'</div></div>'
+  return '<div class="me-group"><div class="sync-tools"><strong>Laravel account</strong>'+
+   btn('Wallet requests','synced.requests()')+'</div></div>'
  }
  return {shouldStart,connect,leave,save,act,tools,applications,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,chooseTopupMethod,reviewTopup,cancelTopup,refresh,get active(){return !!data}}
 })()

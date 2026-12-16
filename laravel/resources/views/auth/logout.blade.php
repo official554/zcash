@@ -16,7 +16,7 @@
 <body>
 <main>
     <h1>Sign out?</h1>
-    <p>Your local device profile and virtual credits will remain in this browser.</p>
+    <p>Your Laravel account will be signed out. Any existing browser-local data is left untouched.</p>
     <form method="post" action="/logout">@csrf<button type="submit">Sign out</button><a href="/admin">Cancel</a></form>
 </main>
 </body>
