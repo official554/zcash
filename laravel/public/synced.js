@@ -37,6 +37,10 @@ const synced=(()=>{
   if(!response.ok||value.error)throw Object.assign(Error(value.error||'Please try again.'),{status:response.status})
   return value
  }
+ async function preview(slot){
+  if(!Number.isSafeInteger(slot)||slot<0)throw Error('Choose a bot.')
+  return api('?view=preview&slot='+encodeURIComponent(slot))
+ }
  async function load(force){
   const stamp=++counter
   const latest=await api('?view=mine'+(!force&&data?'&revision='+[data.id,data.version,data.day,data.referralCount].join('-'):''))
@@ -327,5 +331,5 @@ const synced=(()=>{
     'Send application',fields=>act('apply',Object.fromEntries(fields)))
   for(const a of data.applications)modal.insertAdjacentHTML('beforeend','<article class="sync-slip"><b>'+escape(a.city)+'</b><small>Submitted · '+date(a.created)+'</small><p>'+escape(a.proposal)+'</p></article>')
  }
- return {shouldStart,connect,leave,save,act,applications,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,chooseTopupMethod,reviewTopup,cancelTopup,refresh,get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,applications,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,chooseTopupMethod,reviewTopup,cancelTopup,preview,refresh,get active(){return !!data}}
 })()

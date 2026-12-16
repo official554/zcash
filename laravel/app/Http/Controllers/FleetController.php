@@ -58,6 +58,24 @@ final class FleetController
         $view = $request->query('view');
         $now = (int) floor(microtime(true) * 1000);
 
+        if ($view === 'preview') {
+            FleetLedger::check(! (bool) $user->is_admin, 'Member account access required.', 403);
+            $member = DB::table('members')->where('user_id', $user->id)->first();
+            if (! $member) {
+                return response()->json(['error' => 'Sign in as a synced member first.'], 404);
+            }
+
+            $slot = filter_var($request->query('slot'), FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 0, 'max_range' => 499],
+            ]);
+            FleetLedger::check($slot !== false, 'Choose a bot.', 400);
+            $state = FleetLedger::decodeState($member->portfolio);
+            $bot = $state['fleet'][$slot] ?? null;
+            FleetLedger::check(is_array($bot), 'Bot not found.', 404);
+
+            return response()->json(['earned_cents' => FleetLedger::previewEarnings($bot, $slot, $now)]);
+        }
+
         if ($view === 'mine') {
             FleetLedger::check(! (bool) $user->is_admin, 'Member account access required.', 403);
             $member = DB::table('members')->where('user_id', $user->id)->first();

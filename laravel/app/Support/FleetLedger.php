@@ -99,6 +99,72 @@ final class FleetLedger
         ];
     }
 
+    public static function previewEarnings(array $bot, int $slot, int $now): ?int
+    {
+        $index = $bot['i'] ?? null;
+        self::check(is_int($index) && isset(self::COSTS[$index]), 'Bot not found.', 404);
+        $activated = isset($bot['activated']) && is_numeric($bot['activated'])
+            ? (int) $bot['activated']
+            : (int) ($bot['start'] ?? 0) * self::DAY_MS - self::MANILA_OFFSET_MS;
+        $end = $activated + self::TERM * self::DAY_MS;
+        if ($now >= $end) {
+            return null;
+        }
+
+        $cycleNumber = max(0, (int) floor(($now - $activated) / self::DAY_MS));
+        $cycleStart = $activated + $cycleNumber * self::DAY_MS;
+        $id = (string) ($bot['unit'] ?? implode('-', [$index, $slot, $bot['start'] ?? 0]));
+        $seed = $cycleNumber;
+        foreach (str_split($id) as $character) {
+            $seed = ($seed * 31 + ord($character)) & 0xFFFFFFFF;
+        }
+
+        $randomState = $seed;
+        $random = static function () use (&$randomState): float {
+            $randomState = (1664525 * $randomState + 1013904223) & 0xFFFFFFFF;
+
+            return $randomState / 4294967296;
+        };
+        $target = self::COSTS[$index] * 25;
+        $limit = $cycleStart + (int) floor(self::DAY_MS * 0.98);
+        $time = $cycleStart + min(8500, (int) floor(self::DAY_MS * 0.3));
+        $events = [];
+        $weight = 0.0;
+        while ($time <= $limit) {
+            $weight += 0.25 + $random() * 1.5;
+            $events[] = ['time' => $time, 'weight' => $weight];
+            $time += (int) floor(12000 + $random() * 38000);
+        }
+
+        foreach ($events as $position => &$event) {
+            $event['sum'] = $position === count($events) - 1
+                ? $target
+                : min($target - 1, (int) round($event['weight'] / $weight * $target));
+        }
+        unset($event);
+
+        $previous = null;
+        $next = null;
+        foreach ($events as $event) {
+            if ($event['time'] <= $now) {
+                $previous = $event;
+            } else {
+                $next = $event;
+                break;
+            }
+        }
+
+        $sum = $previous['sum'] ?? 0;
+        $base = $previous['sum'] ?? 0;
+        $from = $previous['time'] ?? $cycleStart;
+        $progress = $next
+            ? max(0, min(1, ($now - $from) / ($next['time'] - $from)))
+            : 1;
+        $earned = min($target, max($sum, $next ? $base + ($next['sum'] - $base) * $progress : $target));
+
+        return max(0, min($target, (int) round($earned)));
+    }
+
     public static function transactions(array $state, array $rows, int $now): array
     {
         $entries = array_map(fn ($entry) => (array) $entry, $rows);

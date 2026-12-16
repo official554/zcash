@@ -43,6 +43,46 @@ final class FleetFlowTest extends TestCase
         $this->assertDatabaseHas('members', ['email' => 'pilot@example.test']);
     }
 
+    public function test_member_live_preview_comes_from_the_server_without_changing_wallet_balance(): void
+    {
+        $member = User::factory()->create();
+        $this->actingAs($member);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $memberView = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+        $this->postFleet([
+            'action' => 'adjust',
+            'member' => $memberView['id'],
+            'version' => $memberView['version'],
+            'direction' => 'credit',
+            'amount' => '500',
+            'reason' => 'Live preview test',
+        ])->assertOk();
+
+        $this->actingAs($member);
+        $memberView = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'activate',
+            'account' => $memberView['id'],
+            'version' => $memberView['version'],
+            'bot' => 0,
+        ])->assertOk();
+        $balance = $this->getJson('/api/fleet?view=mine')->assertOk()->json('pilot.balance');
+
+        $preview = $this->getJson('/api/fleet?view=preview&slot=0')
+            ->assertOk()
+            ->assertJsonStructure(['earned_cents'])
+            ->json('earned_cents');
+
+        $this->assertIsInt($preview);
+        $this->assertGreaterThanOrEqual(0, $preview);
+        $this->assertLessThanOrEqual(7_500, $preview);
+        $this->assertSame($balance, $this->getJson('/api/fleet?view=mine')->assertOk()->json('pilot.balance'));
+        $this->getJson('/api/fleet?view=preview&slot=1')->assertNotFound();
+    }
+
     public function test_direct_referrals_earn_thirty_percent_on_each_referred_bot_activation(): void
     {
         $inviter = User::factory()->create();

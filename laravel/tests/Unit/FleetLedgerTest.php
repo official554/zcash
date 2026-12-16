@@ -69,4 +69,20 @@ final class FleetLedgerTest extends TestCase
             $lastLegacyCredit + self::DAY_MS,
         ], array_reverse(array_column($outputs, 'at')));
     }
+
+    public function test_server_preview_resets_each_cycle_and_stops_after_the_bot_term(): void
+    {
+        $activated = (int) (strtotime('2026-12-15T09:00:00+00:00') * 1000);
+        $bot = [
+            'i' => 2,
+            'unit' => 'a17ab7c4-5c0e-4e27-a15a-d35f1e0f6f98',
+            'start' => FleetLedger::day($activated),
+            'activated' => $activated,
+        ];
+
+        self::assertSame(0, FleetLedger::previewEarnings($bot, 0, $activated));
+        self::assertSame(37_500, FleetLedger::previewEarnings($bot, 0, $activated + self::DAY_MS - 1));
+        self::assertSame(0, FleetLedger::previewEarnings($bot, 0, $activated + self::DAY_MS));
+        self::assertNull(FleetLedger::previewEarnings($bot, 0, $activated + FleetLedger::TERM * self::DAY_MS));
+    }
 }

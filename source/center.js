@@ -6,9 +6,9 @@ const roles=['Micro Mining Agent','Digital Mining Agent','Hashrate Specialist','
 const rigs=['Compact terminal','Multi-terminal array','Processor cluster','High-speed chambers','Spherical core','Linked servers','Industrial processors','Command center']
 const time=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Asia/Manila'})
 const clock=ms=>[3600,60,1].map((v,i)=>String(Math.floor(ms/1000/v)%(i?60:100000)).padStart(2,'0')).join(':')
-export function open(root,bot,slot,name,cost,sim,back){
+export function open(root,bot,slot,name,cost,sim,back,getPreview=null){
  const i=bot.i,color=themes[i],id=bot.unit||[bot.i,slot,bot.start].join('-')
- let state='Initializing',scene,cycle,currentDay,closed=false,last=-1,notice=0
+ let state='Initializing',scene,cycle,currentDay,closed=false,last=-1,notice=0,previewTimer=0,previewBusy=false,previewUnavailable=false
  const q=n=>root.querySelector('[data-ui="'+n+'"]')
  const set=(n,t)=>{if(q(n).textContent!==t)q(n).textContent=t}
  root.style.setProperty('--signal',color)
@@ -30,7 +30,7 @@ export function open(root,bot,slot,name,cost,sim,back){
  </div>
  <div class="op-box" data-ui="target"><div class="op-line">Live preview target <b data-ui="pct"></b></div><progress max="100" value="0" aria-label="Live preview progress"></progress>
  <div class="op-line"><div>Accumulated output<strong data-ui="sum"></strong></div><div>Remaining target<strong data-ui="left"></strong></div></div>
- <small>25% of ${cost.toLocaleString()} virtual credits · Generated preview only. No wallet impact.</small></div>
+ </div>
  <div class="op-grid">${[['Network','net'],['Processing activity','activity'],['Operational uptime','up'],['Next cycle · Manila','next'],['Last sync · Manila','sync'],['Workstation','rig']].map(([label,key])=>'<div>'+label+'<strong data-ui="'+key+'">—</strong></div>').join('')}</div>
  <div class="op-line"><strong data-ui="title">Live preview activity</strong><small>Manila time</small></div><div data-ui="feed"></div></div>`
  const dlg=root.closest('dialog')
@@ -51,6 +51,24 @@ export function open(root,bot,slot,name,cost,sim,back){
  }
  function status(v){state=v;set('status',v);set('phase',v==='Target Completed'?'Standby':v)}
  function toast(msg){set('toast',msg);clearTimeout(notice);notice=setTimeout(()=>set('toast',''),2400)}
+ async function refreshPreview(){
+ if(!getPreview||previewBusy||closed)return
+ previewBusy=true
+ try{
+ const result=await getPreview()
+ if(closed)return
+ const cents=result.earned_cents
+ if(cents!==null&&(!Number.isSafeInteger(cents)||cents<0))throw new Error('Invalid server preview amount.')
+ previewUnavailable=false
+ set('earned',cents===null?'—':'+'+(cents/100).toFixed(2)+' cr')
+ }catch(error){
+ if(!closed){
+ if(!previewUnavailable){console.error('Could not refresh the server-calculated preview.',error);toast('Server preview unavailable')}
+ previewUnavailable=true
+ set('earned','Unavailable')
+ }
+ }finally{previewBusy=false}
+ }
  function feed(rows){
  const el=q('feed');el.replaceChildren()
  for(const [ts,msg] of rows.slice(0,9)){
@@ -75,7 +93,7 @@ export function open(root,bot,slot,name,cost,sim,back){
  const progress=next?Math.max(0,Math.min(1,(now-from)/(next.time-from))):1
  const earned=Math.min(cycle.target,Math.max(sum,next?base+(next.sum-base)*progress:cycle.target))
  const pct=earned*100/cycle.target
- set('earned','+'+fmt(earned))
+ if(!getPreview)set('earned','+'+fmt(earned))
  status(v)
  const second=Math.floor(now/1000)
  if(tickId!==second||last!==count){
@@ -111,10 +129,12 @@ export function open(root,bot,slot,name,cost,sim,back){
  }
  q('orbit').onclick=()=>{const on=q('orbit').getAttribute('aria-pressed')!=='true';q('orbit').setAttribute('aria-pressed',on);scene?.orbit(on)}
  q('home').onclick=()=>{q('orbit').setAttribute('aria-pressed',false);scene?.orbit(false);scene?.home()};q('plus').onclick=()=>scene?.zoom(.82);q('minus').onclick=()=>scene?.zoom(1.22)
+ if(getPreview)set('earned','Loading…')
  tick();const timer=setInterval(tick,500)
+ if(getPreview){refreshPreview();previewTimer=setInterval(refreshPreview,5000)}
  studio(stage,i,color,()=>state,item=>toast(item+' · '+state)).then(r=>{if(closed)r?.dispose();else {scene=r;scene?.orbit(q('orbit').getAttribute('aria-pressed')==='true')}}).catch(e=>{console.error(e);set('toast','3D unavailable. Reopen to retry.')})
  function stop(){
- if(closed)return;closed=true;clearInterval(timer);clearTimeout(notice);scene?.dispose();observer.disconnect();dlg.removeEventListener('close',stop)
+ if(closed)return;closed=true;clearInterval(timer);clearInterval(previewTimer);clearTimeout(notice);scene?.dispose();observer.disconnect();dlg.removeEventListener('close',stop)
  }
  const observer=new MutationObserver(()=>{if(!root.isConnected)stop()})
  observer.observe(dlg,{childList:true})
