@@ -4,7 +4,7 @@ const synced=(()=>{
  const flag='fleet.synced', signin='/sync'
  const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
  const date=n=>new Date(n).toLocaleString('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'})
- let data=null,busy=false,reading=false,counter=0,refreshTimer=0,topupAmount='300',topupMethod='InstaPay',pendingTopup=null
+ let data=null,busy=false,reading=false,counter=0,refreshTimer=0,refreshStarted=false,topupAmount='300',topupMethod='InstaPay',pendingTopup=null
  const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}}
  const put=(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}}
  const shouldStart=()=>new URLSearchParams(location.search).get('sync')==='1'||!!get(flag)
@@ -48,6 +48,7 @@ const synced=(()=>{
  async function connect(){
   if(busy)return
   busy=true
+  startRefresh()
   $('main').innerHTML='<section class="sync-login" role="status">Opening your fleet…</section>'
   try{
    if(new URLSearchParams(location.search).get('sync')==='1'){
@@ -87,6 +88,14 @@ const synced=(()=>{
   clearTimeout(refreshTimer)
   const delay=!document.hidden&&modal.open&&modal.classList.contains('topup-wait')?3000:20000
   refreshTimer=setTimeout(async()=>{await refresh();scheduleRefresh()},delay)
+ }
+ function startRefresh(){
+  if(refreshStarted)return
+  refreshStarted=true
+  modal.addEventListener('close',scheduleRefresh)
+  addEventListener('focus',()=>refresh())
+  document.addEventListener('visibilitychange',()=>refresh())
+  scheduleRefresh()
  }
  async function act(action,args={},afterRequest=null){
   if(!data||busy)return
@@ -297,9 +306,5 @@ const synced=(()=>{
      '<strong>Synced account</strong>'+btn('Wallet requests','synced.requests()'):
      '<strong>Device profile</strong><a target="_top" href="'+signin+'">Sign in to a separate synced fleet</a><small>Local credits stay here. Synced profiles share their email and activity with the simulator admin.</small>')+'</div></div>'
  }
- modal.addEventListener('close',scheduleRefresh)
- scheduleRefresh()
- addEventListener('focus',()=>refresh())
- document.addEventListener('visibilitychange',()=>refresh())
  return {shouldStart,connect,leave,save,act,tools,applications,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,chooseTopupMethod,reviewTopup,cancelTopup,refresh,get active(){return !!data}}
 })()
