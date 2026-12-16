@@ -6,7 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/jpeg" href="/bots/pwa.jpeg?v=pwa-1">
     <meta name="theme-color" content="#17181b">
-    <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · Zcash Fleet Simulator</title>
+    <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · Zcash Worker</title>
+    <meta property="og:title" content="Zcash Worker">
+    <meta name="twitter:title" content="Zcash Worker">
     <link rel="preload" as="image" href="/icons/cash-miner.webp">
     <link rel="stylesheet" href="/style.css?v=curtain-5">
     <link rel="stylesheet" href="/auth.css">

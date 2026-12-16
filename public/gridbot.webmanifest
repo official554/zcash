@@ -1,5 +1,5 @@
 {
-  "name": "Zcash Fleet Simulator",
+  "name": "Zcash Worker",
   "short_name": "Zcash",
   "start_url": "./",
   "scope": "./",

@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#17181b">
     <link rel="icon" type="image/jpeg" href="/bots/pwa.jpeg?v=pwa-1">
-    <title>Welcome · Zcash Fleet Simulator</title>
+    <title>Welcome · Zcash Worker</title>
+    <meta property="og:title" content="Zcash Worker">
+    <meta name="twitter:title" content="Zcash Worker">
     <link rel="preload" as="image" href="/icons/cash-miner.webp">
     <link rel="stylesheet" href="/style.css?v=curtain-5">
     <link rel="stylesheet" href="/auth.css">
@@ -23,7 +25,7 @@
             <a class="gate-gold" href="{{ route('login.form', ['return_to' => request('return_to', '/?sync=1')]) }}">Log in</a>
             <a class="gate-outline" href="{{ route('register', ['return_to' => request('return_to', '/?sync=1')]) }}">Create new</a>
         </div>
-        <div class="gate-signature gate-fade">Zcash fleet simulator</div>
+        <div class="gate-signature gate-fade">Zcash worker</div>
     </div>
 </main>
 </body>

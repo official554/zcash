@@ -329,6 +329,7 @@ final class FleetFlowTest extends TestCase
             ->assertSee('class="gate gate-welcome"', false)
             ->assertSee('Welcome', false)
             ->assertSee('Log in', false)
+            ->assertSee('<meta property="og:title" content="Zcash Worker">', false)
             ->assertSee('Create new', false)
             ->assertSee('/icons/cash-miner.webp', false);
 
@@ -340,6 +341,8 @@ final class FleetFlowTest extends TestCase
         $this->get('/register?invite=ABCDEF123456')
             ->assertOk()
             ->assertSee('class="gate gate-signup"', false)
+            ->assertSee('<title>Create account · Zcash Worker</title>', false)
+            ->assertSee('<meta property="og:title" content="Zcash Worker">', false)
             ->assertSee('name="invite"', false)
             ->assertSee('value="ABCDEF123456"', false);
     }
