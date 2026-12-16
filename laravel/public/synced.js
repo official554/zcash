@@ -208,12 +208,33 @@ const synced=(()=>{
   await act('request',{kind:'deposit',amount,channel,note:''},topupWaiting)
   if(button?.isConnected)button.disabled=false
  }
+ function showApprovedTopup(request){
+  pendingTopup=null
+  if(!modal.open)return
+  if(modal.dataset.request===request.id&&
+    (modal.classList.contains('topup-approval-loading')||modal.classList.contains('topup-success')))return
+  modal.dataset.request=request.id
+  const amount=request.amount/100
+  panel('credit synced-credit review topup-approval-loading',
+   '<section class="center"><span class="qr-spinner" role="status" aria-label="Confirming approval"></span><h2>Confirming approval</h2><p>Updating your virtual wallet…</p></section>')
+  setTimeout(()=>{
+   if(!modal.open||modal.dataset.request!==request.id||!modal.classList.contains('topup-approval-loading'))return
+   panel('credit synced-credit review credit-success topup-success',
+    '<div class="row credit-header"><h2>Top-up complete</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'+
+    '<section class="center"><div class="success-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg></div>'+
+    '<h2>Top-up approved</h2><h1 class="green">+'+money(amount)+'</h1><p>Virtual credits added to your wallet.</p>'+
+    '<div class="priceBox">'+row('<small>New balance</small>','<b>'+money(s.balance)+'</b>')+'</div></section>'+
+    btn('Done','modal.close()','primary'))
+   setTimeout(()=>{
+    if(modal.open&&modal.dataset.request===request.id&&modal.classList.contains('topup-success'))modal.close()
+   },2000)
+  },1000)
+ }
  function topupWaiting(id){
   const request=data.requests.find(item=>item.id===id)
   if(!request)return pop('Top-up request unavailable','<p>Refresh your wallet history and try again.</p>')
   if(request.status==='approved'){
-   pendingTopup=null
-   if(modal.open)modal.close()
+   showApprovedTopup(request)
    return
   }
   const ready=!!request.qr_uploaded,pending=request.status==='pending'

@@ -31,6 +31,14 @@ test('synced top-up views define the credit header helper they use',()=>{
  assert.match(script,/creditHeader\('Top-up history'/)
 })
 
+test('approved top-ups show a brief loading state and success message',()=>{
+ assert.match(script,/function showApprovedTopup\(request\)/)
+ assert.match(script,/topup-approval-loading/)
+ assert.match(script,/Top-up approved/)
+ assert.match(script,/},1000\)/)
+ assert.match(script,/},2000\)/)
+})
+
 test('unauthenticated app visits redirect into Laravel account flow',()=>{
  const redirects=[]
  const context=vm.createContext({
