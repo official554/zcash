@@ -294,7 +294,7 @@ const synced=(()=>{
   modal.className='sync-history'
  }
  function form(title,intro,fields,label,fn){
-  pop(title,'<p>'+intro+'</p><form class="sync-form">'+fields+'<div role="alert"></div><button type="submit" class="primary">'+label+'</button></form>')
+  pop(title,(intro?'<p>'+intro+'</p>':'')+'<form class="sync-form">'+fields+'<div role="alert"></div><button type="submit" class="primary">'+label+'</button></form>')
   const f=modal.querySelector('form')
   f.onsubmit=async event=>{
    event.preventDefault()
@@ -312,7 +312,7 @@ const synced=(()=>{
    :''
   const accountField=deposit?'':'<label>Account number<input name="account_number" type="tel" inputmode="tel" autocomplete="off" maxlength="64" placeholder="Enter account number" required></label>'
   form(deposit?'Request a deposit':'Request a withdrawal',
-   (deposit?'The admin reviews your top-up.':'The requested amount is will be processed')+' Earned funds only.',
+   deposit?'The admin reviews your top-up.':'',
    '<label>Amount<input name="amount" required type="number" inputmode="decimal" min="'+(deposit?300:1)+'" max="'+(deposit?50000:Math.min(100000,s.balance))+'" step=".01" placeholder="'+(deposit?'300 – 50,000':'Available '+money(s.balance))+'" value="'+(deposit?simulator.suggestedTopUp(i,s.balance):'')+'"></label>'+
    '<label>Payment Method<select name="channel">'+channels.map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
    accountField+optionalFields,
