@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/jpeg" href="/bots/pwa.jpeg?v=pwa-1">
     <meta name="theme-color" content="#17181b">
     <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · Zcash Fleet Simulator</title>
     <link rel="preload" as="image" href="/icons/cash-miner.webp">
