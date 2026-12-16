@@ -159,7 +159,7 @@ const synced=(()=>{
    '<div class="methods" role="group" aria-label="Simulated methods">'+
     simulator.methods.map((method,index)=>btn(index===0?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4M14 20h3M21 13v2M21 20v2"/></svg>InstaPay':escape(method),'synced.chooseTopupMethod('+index+')')).join('')+
    '</div>'+
-   '<small class="credit-note">Free virtual credits only.</small>'+
+   '<small class="credit-note">ZCASh credits only.</small>'+
    '<div class="keys">'+[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map((value,index)=>btn(value,'synced.topupDigit('+index+')')).join('')+'</div>'+
    btn('Review top-up','synced.reviewTopup()','primary'))
   const field=modal.querySelector('#credits')

@@ -141,7 +141,7 @@ export default function Dashboard(){
    Object.assign(body,{action:'review',decision,request:open.request.id})
    question=(decision==='approved'?'Approve':'Reject')+' this '+money(open.request.amount)+' '+open.request.kind+' for'
   }
-  if(!window.confirm(question+' '+account.email+'? Virtual credits only.'))return
+  if(!window.confirm(question+' '+account.email+'? credits only.'))return
   setFormError('');setBusy(true)
   try{
    const response=await api('',body)
@@ -210,7 +210,7 @@ export default function Dashboard(){
    <div className="eyebrow">Administration</div>
    <nav>{pages.map(([key,label,Icon])=><button key={key} aria-current={key===view?'page':undefined} onClick={()=>go(key)}><Icon/>{label}
     {key==='alerts'&&d.unread>0?<em>{d.unread}</em>:key==='wallet'&&pending.length>0?<em>{pending.length}</em>:null}</button>)}</nav>
-   <footer><a href="/"><ArrowUpRightSquare/>Open simulator</a><a href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut/>Sign out</a>
+   <footer><a href="/"><ArrowUpRightSquare/>Open </a><a href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut/>Sign out</a>
     <div className="owner"><ShieldCheck/><div><b>Site owner</b><small>Administrator</small></div></div></footer>
   </aside>
   <main><header className="between toolbar">
@@ -218,7 +218,7 @@ export default function Dashboard(){
    <div className="cluster"><button className="square" aria-label="Refresh records" onClick={()=>reload(true)}><RefreshCw className={refreshing?'turn':''}/></button>
     <button className="square bell" aria-label={'Notifications, '+d.unread+' unread'} onClick={()=>go('alerts')}><Bell/>{d.unread>0?<i/>:null}</button></div>
   </header>
-  <div className="subtitle"><BadgeCheck/>Fleet simulator · Virtual credits only · Manila time</div>
+  <div className="subtitle"><BadgeCheck/>Fleet · credits only · Manila time</div>
   {error&&<p className="warning" role="alert">{error}</p>}
   {notice&&<p className="success" role="status">{notice}</p>}
   {view==='overview'&&<>
@@ -244,7 +244,7 @@ export default function Dashboard(){
     <span className="right"><b>{money(m.available)}</b><small>Available</small></span><ChevronRight/></button>)}
     {!filteredMembers.length&&<Empty>{search?'No matching members.':'Members appear here when they sign in with ChatGPT from the simulator.'}</Empty>}</div></section>}
   {view==='bots'&&<>
-   <div className="box bot-info"><h2>{sum(members,'active')} active bots</h2><small>Grant a complimentary bot or activate one using the member’s virtual balance. Each activation runs for 60 days.</small>
+   <div className="box bot-info"><h2>{sum(members,'active')} active bots</h2><small>Grant a complimentary bot or activate one using the member’s balance. Each activation runs for 60 days.</small>
    {!members.length&&<p>A synced member is required for activation.</p>}</div>
    <div className="catalog">{d.names.map((name:string,i:number)=><article key={name} className="box bot">
     <div className={'portrait p'+i}><span>L{i+1}</span><img src={'/bots/'+photos[i]+'.webp'} alt=""/></div>
@@ -280,7 +280,7 @@ export default function Dashboard(){
     {person(account.id)}
     <div className="slip">
      <div className="between"><h3 className="cap">{open.request.kind}</h3><Status state={open.request.status}/></div>
-     <strong>{money(open.request.amount)}</strong><small>Virtual credits · {open.request.channel}</small>
+     <strong>{money(open.request.amount)}</strong><small>Credits · {open.request.channel}</small>
      <p>Submitted {date(open.request.created)}</p><small>Ref {open.request.id}</small>
      {open.request.note&&<p>{open.request.note}</p>}
      {open.request.reviewed&&<p>Reviewed {date(open.request.reviewed)}<br/>{open.request.reason}</p>}
@@ -294,7 +294,7 @@ export default function Dashboard(){
       {open.accounts.map((m:Row)=><option value={m.id} key={m.id}>{m.name} · {m.email}</option>)}</select></label>}
      {account&&<div className="line between"><span>Available {money(account.available)}</span><span>Held {money(account.held)}</span></div>}
      {sheet==='adjust'&&<><label>Operation<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="credit">Credit</option><option value="deduct">Deduct</option></select></label>
-      <label>Virtual amount<input required type="number" inputMode="decimal" name="amount" placeholder="0.00" min="0.01" max="1000000" step="0.01"/></label></>}
+      <label>Amount<input required type="number" inputMode="decimal" name="amount" placeholder="0.00" min="0.01" max="1000000" step="0.01"/></label></>}
      {sheet==='grant'&&<>
       <label>Bot<select value={choice} onChange={e=>setChoice(Number(e.target.value))}>{d.names.map((name:string,i:number)=><option key={name} value={i}>L{i+1} · {name}</option>)}</select></label>
       <label>Activation method<select value={funding} onChange={e=>setFunding(e.target.value)}><option value="free">Complimentary grant</option><option value="wallet">Use member balance · {money(d.costs[choice]*100)}</option></select></label>

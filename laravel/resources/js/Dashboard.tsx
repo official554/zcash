@@ -192,7 +192,7 @@ export default function Dashboard(){
    question=(decision==='approved'?'Approve':'Reject')+' this '+money(open.request.amount)+' '+open.request.kind+' for'
   }
   if(!(qrTopup&&body.action==='review'&&body.decision==='approved')
-   &&!window.confirm(question+' '+account.email+'? Virtual credits only.'))return
+   &&!window.confirm(question+' '+account.email+'? Credits only.'))return
   setFormError('');setBusy(true)
   try{
    const response=await api('',body)
@@ -269,7 +269,7 @@ export default function Dashboard(){
    <div className="cluster"><button className="square" aria-label="Refresh records" onClick={()=>reload(true)}><RefreshCw className={refreshing?'turn':''}/></button>
     <button className="square bell" aria-label={'Notifications, '+d.unread+' unread'} onClick={()=>go('alerts')}><Bell/>{d.unread>0?<i/>:null}</button></div>
   </header>
-  <div className="subtitle"><BadgeCheck/>Fleet simulator · Virtual credits only · Manila time</div>
+  <div className="subtitle"><BadgeCheck/>Fleet · Credits only · Manila time</div>
   {error&&<p className="warning" role="alert">{error}</p>}
   {notice&&<p className="success" role="status">{notice}</p>}
   {view==='overview'&&<>

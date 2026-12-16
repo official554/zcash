@@ -516,7 +516,7 @@ function creditForm(){
    <div class="methods" role="group" aria-label="Simulated methods">
     ${simulator.methods.map((method,j)=>btn(j===0?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4M14 20h3M21 13v2M21 20v2"/></svg>InstaPay':method,'chooseChannel('+j+')')).join('')}
    </div>
-   <small class="credit-note">Free virtual credits only.</small>
+   <small class="credit-note">ZEC credits only.</small>
    <div class="keys">${[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map((t,j)=>btn(t,'digit('+j+')')).join('')}</div>
    ${btn('Review top-up','reviewCredit()','primary')}`)
  const field=$('#credits')
