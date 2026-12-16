@@ -17,9 +17,8 @@
   <link rel="preload" href="account.js?v=pick-4" as="script">
   <link rel="preload" href="profile.js?v=dash-2" as="script">
   <link rel="preload" href="simulator.js?v=dash-2" as="script">
-  <link rel="preload" href="app.js?v=dash-7" as="script">
+  <link rel="preload" href="app.js?v=dash-8" as="script">
   <script src="miner-motion.js?v=1" defer></script>
-  <script src="vendor/qrcode-2.0.4.js" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
     body.starting { margin: 0; background: #17181b }
@@ -154,7 +153,7 @@
         simulatorScript.onerror = assetFailed
         const script = document.createElement('script')
         script.async = false
-        script.src = 'app.js?v=dash-7'
+        script.src = 'app.js?v=dash-8'
         script.onerror = assetFailed
         script.onload = () => {
           if (!document.querySelector('main').firstElementChild) return showError()

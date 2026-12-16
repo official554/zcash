@@ -123,7 +123,7 @@ const profile=(()=>{
   pop('Support',`<div class="me-help">
    <details open><summary>Where are my bots?</summary><p>Open My fleet to see active bots and their remaining days. Each bot runs for 60 days.</p></details>
    <details><summary>When do credits appear?</summary><p>Each active bot adds simulated daily interest at midnight in Manila for 60 days. If you close Zcash, it adds missed credits when you return. Open My fleet to see the next credit.</p></details>
-   <details><summary>How do top-ups work?</summary><p>Synced profiles can submit a virtual request for admin review. Device profiles add simulated credits in this browser.</p></details>
+   <details><summary>How do top-ups work?</summary><p>Sign in to a synced account to submit a top-up request. The admin uploads the QR code and reviews the request. Device-only profiles cannot submit top-ups; their local credits remain separate.</p></details>
    <details><summary>How do withdrawals work?</summary><p>Choose a simulated wallet under Payout wallet, then select Withdraw. No money is transferred.</p></details>
    <details><summary>How do I reset my password?</summary><p>Password recovery for synced accounts is not configured in this Laravel migration yet. For a device profile, select Forgot password? Use the email and recovery code from sign-up in this browser.</p></details>
    </div>`+btn('View my fleet','fleet()','primary'))

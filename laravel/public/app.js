@@ -374,6 +374,10 @@ function wallet(mode=0,i=-1){
  const destination=s.payout==='Maya'?'Maya':'GCash'
  pop('Virtual wallet',`<h1>${money(s.balance)}</h1><p>Simulated withdrawal to ${destination}. No money will be transferred.</p><input type="number" aria-label="Amount" min="1" value="10"><small></small>`+btn('Simulate withdrawal','withdrawDemo()','primary'))
 }
+function topupLoginRequired(){
+ pop('Synced account required','<p>Admin-managed QR top-ups are available for synced accounts. Sign in or create an account to submit a top-up request. Your device profile and its local credits remain separate.</p>'+
+  btn('Continue to synced account',"location.assign('/sync')",'primary'))
+}
 function withdrawDemo(){
  const n=Number($('dialog input').value)
  if(account.sync())render()
@@ -487,7 +491,6 @@ function details(i){
  '</div><div class="stack"><section class="sim"><span style="float:right;font-size:32px">🪙</span><h2>Output simulator</h2><p>Drag to see how many credits you collect by each day.</p><div class="center"><label for="duration" id="elapsed"></label><output id="result" for="duration"></output></div><input id="duration" type="range" min="1" max="60" oninput="simulate(this.value)"><div class="row"><small>Day 1</small><b id="day"></b><small>Day 60</small></div><div class="preset">'+[7,15,60].map(n=>btn(n+' days','simulate('+n+')')).join('')+'</div><p>These simulated credits have no cash value.</p></section><section><h2>What’s included</h2>'+['Daily output','Level '+(i+1),'Automatic wallet credits'].map(t=>'<div class="included">'+t+'</div>').join('')+'</section><section><h2>About this bot</h2><p>'+bots[i]+' is a level '+(i+1)+' '+(i===0?'starter':i<5?'advanced':'premium')+' bot. After activation, track its remaining days in My fleet and see each credit in Activity. The cycle ends after 60 days.</p></section></div></div>'
  simulate(days)
 }
-let creditBot=-1,amount='',channel='InstaPay',pendingCredit=null
 function panel(style,html){
  modal.className=style
  modal.innerHTML=html
@@ -510,120 +513,24 @@ function sheet(i){
 }
 function startCredit(i=-1){
  if(synced.active)return synced.wallet(1,i)
- creditBot=i
- amount=simulator.suggestedTopUp(i,s.balance)
- channel='InstaPay'
- creditForm()
-}
-function creditHeader(title,action){
- return `<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="${action}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${title}</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>`
+ topupLoginRequired()
 }
 function creditForm(){
- pendingCredit=null
- const back=creditBot>=0?'sheet(creditBot)':page===3?'modal.close()':'wallet()'
- const quick=[300,800,1500,3000,5000,8000]
- panel('credit',creditHeader('Top up',back)+
-  `<div class="row credit-tools"><small>Balance ${money(s.balance)}</small>${btn('Top-up history','creditHistory()','link')}</div>
-   <section class="center amount-card">
-    <label for="credits">Virtual credits</label>
-    <div class="entry">₱<input id="credits" aria-label="Virtual credit amount" inputmode="none" placeholder="0" autocomplete="off" aria-describedby="limits"></div>
-    <small id="limits" aria-live="polite"></small>
-    <div class="quick">${quick.map(n=>btn('₱'+n.toLocaleString('en-US'),'setAmount('+n+')')).join('')}</div>
-   </section>
-   <div class="row method-title"><b>Top-up method</b></div>
-   <div class="methods" role="group" aria-label="Simulated methods">
-    ${simulator.methods.map((method,j)=>btn(j===0?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4M14 20h3M21 13v2M21 20v2"/></svg>InstaPay':method,'chooseChannel('+j+')')).join('')}
-   </div>
-   <small class="credit-note">Free virtual credits only.</small>
-   <div class="keys">${[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map((t,j)=>btn(t,'digit('+j+')')).join('')}</div>
-   ${btn('Review top-up','reviewCredit()','primary')}`)
- const field=$('#credits')
- field.oninput=()=>setAmount(field.value,true)
- field.onkeydown=e=>{if(e.key==='Enter')reviewCredit()}
- $('.keys button:last-child').setAttribute('aria-label','Delete digit')
- setAmount(amount)
- chooseChannel(simulator.methods.indexOf(channel))
+ if(synced.active)return synced.topupForm()
+ topupLoginRequired()
 }
 function creditHistory(){
- panel('credit topup-history',creditHeader('Top-up history','creditForm()')+'<p>Virtual credits · Manila time</p>'+historyList('Top-up'))
-}
-function chooseChannel(j){
- channel=simulator.methods[j]
- modal.querySelectorAll('.methods button').forEach((b,k)=>b.setAttribute('aria-pressed',j===k))
-}
-function setAmount(v,typed=false){
- let value=String(v).replace(/^0+(?=\d)/,'').replace(/^\./,'0.')
- const valid=value===''||/^\d{1,5}(\.\d{0,2})?$/.test(value)
- amount=valid?value:''
- const field=$('#credits')
- if(!typed||valid)field.value=valid?amount:''
- field.style.width=(Math.min(8,Math.max(1.2,field.value.length+.12)))+'ch'
- const ok=simulator.validAmount(amount)
- field.setAttribute('aria-invalid',String(!ok&&field.value!==''))
- $('.credit .primary').disabled=!ok
- const hint=$('#limits')
- hint.textContent=!valid?'Use up to five digits and two decimal places.':Number(amount)>50000?'Maximum ₱50,000':Number(amount)>0&&Number(amount)<300?'Minimum ₱300':'₱300 to ₱50,000'
- hint.classList.toggle('shortfall',!ok&&field.value!=='')
-}
-function digit(j){
- const current=$('#credits').value
- if(j===11)return setAmount(current.slice(0,-1))
- if(!/^\d{0,5}(\.\d{0,2})?$/.test(current+'123456789.0'[j]))return
- setAmount(current+'123456789.0'[j])
-}
-function demoQR(value){
- const message=simulator.qrText(value)
- if(typeof qrcode!=='function')return '<p>QR preview unavailable. This demo works without a scan.</p>'
- const code=qrcode(0,'M')
- code.addData(message)
- code.make()
- return `<div class="preview-qr">${code.createSvgTag({scalable:true,title:'Demo QR showing the virtual credit amount as text'})}</div>
-  <p class="qr-guide">The QR shows a text preview only. No scan or bank transfer is needed.</p>`
+ if(synced.active)return synced.topupHistory()
+ activity('Top-up')
 }
 function reviewCredit(){
- if(!simulator.validAmount(amount))return
- pendingCredit={value:amount,channel,bot:creditBot}
- const qr=channel==='InstaPay'
- panel('credit review',creditHeader('Review top-up','creditForm()')+
-  `<section class="center">
-   <span class="demo-label">${channel}${qr?' QR preview':''}</span>
-   <h1>${money(Number(amount))}</h1><small>Virtual credits</small>
-   ${qr?demoQR(amount):'<p>This adds free demo credits on this device. No transfer is required.</p>'}
-   <div class="priceBox">
-    ${row('<small>Current balance</small>','<b>'+money(s.balance)+'</b>')}
-    ${row('<small>New balance</small>','<b>'+money(s.balance+Number(amount))+'</b>')}
-   </div>
-  </section>
-  ${btn('Confirm virtual top-up','finishCredit()','primary')}
-  ${btn('Edit amount','creditForm()','link revise-credit')}`)
+ if(synced.active)return synced.reviewTopup()
+ topupLoginRequired()
 }
 function finishCredit(){
- if(!pendingCredit||!modal.open||!modal.classList.contains('review'))return
- if(account.sync()||renderedDay!==day()||simulator.due(s,Date.now())){render();return reviewCredit()}
- const request=pendingCredit
- pendingCredit=null
- const before=s.balance
- if(!simulator.topUp(s,request.value,request.channel))return creditForm()
- try{save()}catch{
-  s.balance=before
-  s.log.shift()
-  creditForm()
-  $('#limits').textContent='Could not save credits. Check browser storage and retry.'
-  return
- }
- amount=''
- render()
- const i=request.bot
- panel('credit credit-success',`<section class="center">
-  <div class="success-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg></div>
-  <h2>Virtual credits added</h2>
-  <h1 class="green">+${money(Number(request.value))}</h1>
-  <p>${request.channel} · No money transferred</p>
-  <div class="priceBox">${row('<small>New balance</small>','<b data-balance>'+money(s.balance)+'</b>')}</div>
-  </section>${btn(i>=0?'Continue to '+bots[i]:'Done',i>=0?'sheet('+i+')':'modal.close()','primary')}
-  ${btn('Top-up history',"activity('Top-up')",'link revise-credit')}`)
+ if(!synced.active)return topupLoginRequired()
+ return synced.reviewTopup()
 }
-modal.addEventListener('close',()=>{if(!modal.open)pendingCredit=null})
 account.start()
 
 async function openCenter(slot){
