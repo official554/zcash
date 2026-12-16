@@ -243,9 +243,7 @@ const synced=(()=>{
     ?'<p role="status">This request was declined.'+(request.reason?' '+escape(request.reason):'')+'</p>'
     :request.status==='cancelled'
      ?'<p role="status">This request was cancelled.</p>'
-     :ready
-       ?'<p role="status">QR preview received. Waiting for admin approval.</p>'
-      :'<p class="qr-waiting" role="status"><span class="qr-spinner" aria-hidden="true"></span><b>Waiting for admin QR upload</b><small>This request is now in the admin review queue.</small></p>'
+     :'<p class="qr-waiting" role="status">Processing</p>'
   const qr=ready
    ?'<div class="topup-qr"><img src="/api/fleet?view=qr&id='+encodeURIComponent(request.id)+'" alt="QR preview uploaded by the admin"></div>'
    :'<div class="topup-qr qr-loading" aria-label="Waiting for QR code"><span class="qr-spinner" aria-hidden="true"></span></div>'
@@ -256,8 +254,7 @@ const synced=(()=>{
   panel('credit synced-credit review topup-wait','<div class="row credit-header"><h2>'+title+'</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'+
    '<section class="center review-card">'+
     '<span class="demo-label">'+escape(request.channel)+' QR preview</span>'+
-    '<h1>'+money(request.amount/100)+'</h1><p>ZEC credits</p>'+qr+state+
-    '<p class="qr-guide">Transfer Fees may apply.</p>'+
+    '<h1>'+money(request.amount/100)+'</h1>'+qr+state+
     balances+
    '</section>'+
    (pending&&!ready?btn('Edit amount',"synced.cancelTopup('"+request.id+"')",'link revise-credit'):''))
