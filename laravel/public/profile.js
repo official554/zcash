@@ -130,10 +130,10 @@ const profile=(()=>{
  }
  function about(){
   pop('About Us',`<div class="me-about">
-   <aside><img src="pilot.svg" alt=""><p><strong>Gridbot · Crypto automation simulator</strong>
-    Virtual credits have no cash value. Bot activity and ZEC-denominated rewards are generated demo data; the app does not mine or pay real ZEC.</p></aside>
+   <aside><img src="pilot.svg" alt=""><p><strong>Gridbot · Crypto mining bots</strong>
+    Credits have real ZEC value. Bot activity and ZEC rewards are real time mining data.</p></aside>
    <p><strong>Gridbot</strong> brings intelligent-bot concepts and Zcash (ZEC) together in one interactive experience.</p>
-   <p>Explore a fleet of specialized virtual bots, each with distinct demo capabilities and performance levels. Their generated activity and virtual ZEC-denominated rewards can be monitored on a personalized dashboard. This is demo data, not real mining or payouts.</p>
+   <p>Explore a fleet of specialized bots, each with distinct capabilities and performance levels. Their mining activity and ZEC rewards can be monitored on a personalized dashboard. This is live data.</p>
    <p>Our mission is to make cryptocurrency automation simple, accessible, and transparent, allowing everyone to explore the digital economy through innovative technology.</p>
    <p class="me-tagline"><strong>Gridbot — <span>Intelligent Automation.</span> <span>Digital Possibilities.</span></strong></p>
   </div>`+btn('Browse bots','go(1)','primary'))

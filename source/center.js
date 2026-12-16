@@ -13,7 +13,7 @@ export function open(root,bot,slot,name,cost,sim,back){
  const set=(n,t)=>{if(q(n).textContent!==t)q(n).textContent=t}
  root.style.setProperty('--signal',color)
  root.innerHTML=`<div class="op-top"><button data-ui="back" aria-label="Back to my fleet">‹</button><strong>Live Mining Center</strong><button data-ui="close" aria-label="Close operations">×</button></div>
- <div class="op-switch"><button data-ui="sim" aria-label="Live preview" title="Generated virtual data; no actual mining" aria-pressed="true">Live</button></div>
+ <div class="op-switch"><button data-ui="sim" aria-label="Live preview" title="Generated virtual data; no actual mining" aria-pressed="true"><span>Live</span><span class="op-earned" data-ui="earned">+0.00 cr</span></button></div>
  <div class="op-live-note" data-ui="notice">Live preview uses real time data.</div>
  <div class="op-stage" data-ui="stage"><div class="op-hud"><b data-ui="mode">LIVE PREVIEW</b><span data-ui="status">Initializing</span></div>
  <div class="op-note" data-ui="toast" role="status"></div>
@@ -68,9 +68,14 @@ export function open(root,bot,slot,name,cost,sim,back){
  currentDay=cycleStart;last=-1
  cycle=schedule(cycleStart,Array.from(id).reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0),cycleNumber),cost)
  }
- if(now>=end){readings([],null);status('Offline');set('net','Cycle ended');set('activity','Inactive');set('next','—');set('up','60 days');set('sync','—');set('sum','—');set('left','—');set('pct','Finished');root.querySelector('progress').value=0;feed([[end,'Activation expired']]);return}
- const {sum,status:v,count}=cycle.at(now),pct=sum*100/cycle.target
+ if(now>=end){readings([],null);status('Offline');set('net','Cycle ended');set('activity','Inactive');set('next','—');set('up','60 days');set('sync','—');set('sum','—');set('left','—');set('pct','Finished');set('earned','—');root.querySelector('progress').value=0;feed([[end,'Activation expired']]);return}
+ const {sum,status:v,count}=cycle.at(now)
  const fmt=c=>(c/100).toFixed(2)+' cr'
+ const previous=cycle.events[count-1],next=cycle.events[count],base=previous?.sum||0,from=previous?.time??cycle.start
+ const progress=next?Math.max(0,Math.min(1,(now-from)/(next.time-from))):1
+ const earned=Math.min(cycle.target,Math.max(sum,next?base+(next.sum-base)*progress:cycle.target))
+ const pct=earned*100/cycle.target
+ set('earned','+'+fmt(earned))
  status(v)
  const second=Math.floor(now/1000)
  if(tickId!==second||last!==count){
@@ -84,7 +89,7 @@ export function open(root,bot,slot,name,cost,sim,back){
  if(count>last&&last>=0&&count)scene?.pulse()
  set('pct',(pct===100?100:Math.floor(pct*100)/100)+'%')
  root.querySelector('progress').value=pct
- set('sum',fmt(sum));set('left',fmt(cycle.target-sum))
+ set('sum',fmt(earned));set('left',fmt(cycle.target-earned))
  set('net',now-cycle.start<3800?'Connecting':'Live preview · Online')
  set('activity',count.toLocaleString()+' tasks today')
  set('up',clock(now-activated));set('next',clock(cycle.end-now+999))

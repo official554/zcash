@@ -368,7 +368,7 @@ function wallet(mode=0,i=-1){
   return
  }
  const destination=s.payout==='Maya'?'Maya':'GCash'
- pop('Wallet',`<h1>${money(s.balance)}</h1><p>Withdrawal to ${destination}. Will be transferred.</p><input type="number" aria-label="Amount" min="1" value="10"><small></small>`+btn('Simulate withdrawal','withdrawDemo()','primary'))
+ pop('Wallet',`<h1>${money(s.balance)}</h1><p>Withdrawal to ${destination}. Will be transferred.</p><input type="number" aria-label="Amount" min="1" value="10"><small></small>`+btn('Simulate withdrawal','withdraw()','primary'))
 }
 function topupLoginRequired(){
  pop('Synced account required','<p>Admin-managed QR top-ups require a Laravel account. Sign in or create an account to submit a top-up request. Existing browser-local data is not imported.</p>'+
@@ -535,7 +535,7 @@ async function openCenter(slot){
  modal.innerHTML='<div id="operations">Loading workstation…</div>'
  const host=$('#operations')
  try{
- const module=await import('./ops/center.js?v=fleet-24h-cycle-3')
+ const module=await import('./ops/center.js?v=fleet-24h-cycle-4')
  if(host.isConnected&&modal.open)module.open(host,bot,slot,bots[bot.i],cost[bot.i],simulator,fleet)
  }catch(e){console.error(e);host.innerHTML='Could not load 3D tools. <button onclick="fleet()">Back to fleet</button>'}
 }

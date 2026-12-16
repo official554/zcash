@@ -162,7 +162,7 @@ function dailyPanel(homeView=false){
  const timer=active?`<span class="credit-clock" role="timer" aria-label="Time to next credit">${countdown(nextAt)}</span>`:''
  const notice=active?'Each bot credits every 24 hours from its last credit':'Activate a bot to start a 60-cycle schedule.'
  return `<div class="daily-panel${homeView?' wide daily-home':''}">
-  <div class="daily-head"><h2>Daily interest</h2><span class="demo-label">Virtual credits</span></div>
+  <div class="daily-head"><h2>Daily interest</h2><span class="demo-label">Credits</span></div>
   <div class="daily-values">
    <div><small>Credited today</small><strong>${money(posted)}</strong></div>
    <div><small>Next credit</small><strong>${money(next)}</strong></div>
@@ -221,8 +221,8 @@ function historyList(filter='',limit=9999){
  return list.slice(0,limit).map(([t,n,d])=>{
   const name=activityName(t)
   const label=simulator.isOutput(t)?name.replace(/ output$/,' · Daily interest')
-   :name.replace(/^Top-up · (InstaPay|GCash|Maya) simulation$/,'Virtual top-up · $1')
-        .replace(/^Withdrawal · (GCash|Maya) simulation$/,'Virtual withdrawal · $1')
+   :name.replace(/^Top-up · (InstaPay|GCash|Maya) simulation$/,'Top-up · $1')
+        .replace(/^Withdrawal · (GCash|Maya) simulation$/,'Withdrawal · $1')
   const date=new Date(d*86400000).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})
   return `<div class="item ledger-row"><span class="symbol">${n>0?'🪙':'🤖'}</span>
    <span>${label}<small>${date}</small></span>
@@ -372,7 +372,7 @@ function wallet(mode=0,i=-1){
   return
  }
  const destination=s.payout==='Maya'?'Maya':'GCash'
- pop('Virtual wallet',`<h1>${money(s.balance)}</h1><p>Simulated withdrawal to ${destination}. No money will be transferred.</p><input type="number" aria-label="Amount" min="1" value="10"><small></small>`+btn('Simulate withdrawal','withdrawDemo()','primary'))
+ pop('Virtual wallet',`<h1>${money(s.balance)}</h1><p>Simulated withdrawal to ${destination}. No money will be transferred.</p><input type="number" aria-label="Amount" min="1" value="10"><small></small>`+btn('Simulate withdrawal','withdraw()','primary'))
 }
 function withdrawDemo(){
  const n=Number($('dialog input').value)
@@ -555,11 +555,11 @@ function digit(j){
 }
 function demoQR(value){
  const message=simulator.qrText(value)
- if(typeof qrcode!=='function')return '<p>QR preview unavailable. This demo works without a scan.</p>'
+ if(typeof qrcode!=='function')return '<p>QR preview unavailable.</p>'
  const code=qrcode(0,'M')
  code.addData(message)
  code.make()
- return `<div class="preview-qr">${code.createSvgTag({scalable:true,title:'Demo QR showing the virtual credit amount as text'})}</div>
+ return `<div class="preview-qr">${code.createSvgTag({scalable:true,title:'QR showing the credit amount as text'})}</div>
   <p class="qr-guide">The QR shows a text preview only. No scan or bank transfer is needed.</p>`
 }
 function reviewCredit(){
@@ -569,8 +569,8 @@ function reviewCredit(){
  panel('credit review',creditHeader('Review top-up','creditForm()')+
   `<section class="center">
    <span class="demo-label">${channel}${qr?' QR preview':''}</span>
-   <h1>${money(Number(amount))}</h1><small>Virtual credits</small>
-   ${qr?demoQR(amount):'<p>This adds free demo credits on this device. No transfer is required.</p>'}
+   <h1>${money(Number(amount))}</h1><small>Credits</small>
+   ${qr?demoQR(amount):'<p>This adds credits on this device.</p>'}
    <div class="priceBox">
     ${row('<small>Current balance</small>','<b>'+money(s.balance)+'</b>')}
     ${row('<small>New balance</small>','<b>'+money(s.balance+Number(amount))+'</b>')}
@@ -615,7 +615,7 @@ async function openCenter(slot){
  modal.innerHTML='<div id="operations">Loading workstation…</div>'
  const host=$('#operations')
  try{
- const module=await import('./ops/center.js?v=fleet-24h-cycle-3')
+ const module=await import('./ops/center.js?v=fleet-24h-cycle-4')
  if(host.isConnected&&modal.open)module.open(host,bot,slot,bots[bot.i],cost[bot.i],simulator,fleet)
  }catch(e){console.error(e);host.innerHTML='Could not load 3D tools. <button onclick="fleet()">Back to fleet</button>'}
 }

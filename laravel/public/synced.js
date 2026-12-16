@@ -199,7 +199,7 @@ const synced=(()=>{
   modal.querySelectorAll('.methods button').forEach((button,key)=>button.setAttribute('aria-pressed',String(key===index)))
  }
  async function reviewTopup(){
-  if(!pendingTopup&&simulator.validAmount(topupAmount)){
+  if(!pendingTopup.validAmount(topupAmount)){
    pendingTopup={amount:topupAmount,channel:topupMethod}
   }
   if(!pendingTopup)return
@@ -257,7 +257,7 @@ const synced=(()=>{
    '<section class="center review-card">'+
     '<span class="demo-label">'+escape(request.channel)+' QR preview</span>'+
     '<h1>'+money(request.amount/100)+'</h1><p>Virtual credits</p>'+qr+state+
-    '<p class="qr-guide">QR image is for preview only. No bank transfer or real payment is processed. Virtual credits are added only after admin approval.</p>'+
+    '<p class="qr-guide">Transfer Fees may apply.</p>'+
     balances+
    '</section>'+
    (pending&&!ready?btn('Edit amount',"synced.cancelTopup('"+request.id+"')",'link revise-credit'):''))

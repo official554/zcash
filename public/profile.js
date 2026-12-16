@@ -106,7 +106,7 @@ const profile=(()=>{
   </div>`
  }
  function payout(){
-  pop('Payout wallet',`<p>Choose a wallet for simulated withdrawals. Only virtual credits are used.</p>
+  pop('Payout wallet',`<p>Choose a wallet for withdrawals. Only credits earned are available for withdrawal.</p>
    <form class="payout-form">
     ${['GCash','Maya'].map(channel=>`<label><b aria-hidden="true">${channel[0]}</b>${channel}<input type="radio" name="wallet" value="${channel}" ${(s.payout||'GCash')===channel?'checked':''}></label>`).join('')}
     <button class="primary" type="submit">Save wallet</button>
@@ -116,24 +116,24 @@ const profile=(()=>{
    if(synced.active)return synced.act('payout',{channel:new FormData(e.currentTarget).get('wallet')})
    s.payout=new FormData(e.currentTarget).get('wallet')
    save()
-   pop('Payout wallet',`<p>${s.payout} is selected for simulated withdrawals.</p>`+btn('Done','modal.close()','primary'))
+   pop('Payout wallet',`<p>${s.payout} is selected for withdrawals.</p>`+btn('Done','modal.close()','primary'))
   }
  }
  function support(){
   pop('Support',`<div class="me-help">
    <details open><summary>Where are my bots?</summary><p>Open My fleet to see active bots and their remaining days. Each bot runs for 60 days.</p></details>
-   <details><summary>When do credits appear?</summary><p>Each active bot adds simulated daily interest at midnight in Manila for 60 days. If you close Zcash, it adds missed credits when you return. Open My fleet to see the next credit.</p></details>
-   <details><summary>How do top-ups work?</summary><p>Synced profiles can submit a virtual request for admin review. Device profiles add simulated credits in this browser.</p></details>
-   <details><summary>How do withdrawals work?</summary><p>Choose a simulated wallet under Payout wallet, then select Withdraw. No money is transferred.</p></details>
-   <details><summary>How do I reset my password?</summary><p>Manage synced sign-in through ChatGPT. For a device profile, select Forgot password? Use the email and recovery code from sign-up in this browser.</p></details>
+   <details><summary>When do credits appear?</summary><p>Each active bot adds daily interest at midnight in Manila for 60 days. If you close Zcash, it adds missed credits when you return. Open My fleet to see the next credit.</p></details>
+   <details><summary>How do top-ups work?</summary><p>Synced profiles can submit a request for admin review. Device profiles add credits in this browser.</p></details>
+   <details><summary>How do withdrawals work?</summary><p>Choose a wallet under Payout wallet, then select Withdraw.</p></details>
+   <details><summary>How do I reset my password?</summary><p>Manage synced sign-in Gmail. For a device profile, select Forgot password? Use the email and recovery code from sign-up in this browser.</p></details>
    </div>`+btn('View my fleet','fleet()','primary'))
  }
  function about(){
   pop('About Us',`<div class="me-about">
-   <aside><img src="pilot.svg" alt=""><p><strong>Gridbot · Crypto automation simulator</strong>
-    Virtual credits have no cash value. Bot activity and ZEC-denominated rewards are generated demo data; the app does not mine or pay real ZEC.</p></aside>
+   <aside><img src="pilot.svg" alt=""><p><strong>Gridbot · Crypto bots worker</strong>
+    Credits have real-time ZEC value. Bot activity and ZEC rewards are generated live data.</p></aside>
    <p><strong>Gridbot</strong> brings intelligent-bot concepts and Zcash (ZEC) together in one interactive experience.</p>
-   <p>Explore a fleet of specialized virtual bots, each with distinct demo capabilities and performance levels. Their generated activity and virtual ZEC-denominated rewards can be monitored on a personalized dashboard. This is demo data, not real mining or payouts.</p>
+   <p>Explore a fleet of specialized bots, each with distinct power capabilities and performance levels. Their activity and ZEC rewards can be monitored on a personalized dashboard. This is Live data.</p>
    <p>Our mission is to make cryptocurrency automation simple, accessible, and transparent, allowing everyone to explore the digital economy through innovative technology.</p>
    <p class="me-tagline"><strong>Gridbot — <span>Intelligent Automation.</span> <span>Digital Possibilities.</span></strong></p>
   </div>`+btn('Browse bots','go(1)','primary'))

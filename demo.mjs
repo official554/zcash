@@ -25,7 +25,7 @@ const server = createServer(async (request, response) => {
   const route = request.url.split('?')[0]
   if (route === '/signin-with-chatgpt' || route === '/admin' || route === '/signout-with-chatgpt') {
     return response.writeHead(200, {'Content-Type':types['.html']}).end(
-      '<meta name="viewport" content="width=device-width"><title>Local demo</title><body style="color:#f9f9f7;background:#191a1e;font:18px/1.6 system-ui;margin:12% auto;padding:20px;max-width:32em"><h1>Local demo</h1><p>For synced sign-in and administration, use the full app described in START-HERE.txt. To explore this demo, choose Log in and then Continue as guest.</p><a style="color:#ffc34e" href="/#login">Back to login</a></body>')
+      '<meta name="viewport" content="width=device-width"><title>Local </title><body style="color:#f9f9f7;background:#191a1e;font:18px/1.6 system-ui;margin:12% auto;padding:20px;max-width:32em"><h1>Local demo</h1><p>For synced sign-in and administration, use the full app described in START-HERE.txt. To explore this demo, choose Log in and then Continue as guest.</p><a style="color:#ffc34e" href="/#login">Back to login</a></body>')
   }
   const file = assets.get(route)
   if (!file) return response.writeHead(404).end()

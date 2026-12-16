@@ -642,6 +642,8 @@ dialog.center-modal{background:#09101e;color:#fff;padding:0;width:min(850px,100%
 .op-live-note{margin:0 16px 12px;padding:8px 10px;border:1px solid #2b3d55;border-radius:10px;background:#131f31;color:#c1cde1;font-size:12px}
 .wide-stage .op-live-note{display:none}
 #operations .op-switch button{flex:1;font-size:13px;font-weight:700;background:transparent;color:#adbad0}
+#operations .op-switch button[data-ui=sim]{position:relative}
+#operations .op-earned{position:absolute;top:50%;right:12px;transform:translateY(-50%);color:var(--blue);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #operations button[aria-pressed=true]{background:#354761;color:white}
 .op-stage{position:relative;isolation:isolate;background:#070e1c;height:clamp(348px,55vh,490px);overflow:hidden}
 .op-stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
