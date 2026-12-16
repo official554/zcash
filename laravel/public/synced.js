@@ -116,7 +116,7 @@ const synced=(()=>{
    if(action==='cancel_topup')return topupForm(true)
    if(action==='apply')return pop('Application submitted','<p>Your proposal was submitted for admin review.</p>')
    if(action==='rename'||action==='payout')return modal.close()
-   pop(escape(result.action||'Saved'),'<p>'+money((result.value||0)/100)+' added to your virtual wallet.</p>')
+   pop(escape(result.action||'Saved'),'<p>'+money((result.value||0)/100)+' added to your ZEC wallet.</p>')
   }catch(e){
    if(e.status===401)return showFailure(e.message)
    if(e.status===409){try{await load(true);render()}catch{}}
@@ -129,7 +129,7 @@ const synced=(()=>{
  function wallet(mode=0,i=-1){
   if(mode===1)return topupForm()
   if(mode===-1)return requestForm('withdrawal',i)
-  pop('Virtual wallet','<h1>'+money(s.balance)+'</h1><p>'+money(s.held)+' held for withdrawals · No cash value</p>'+
+  pop('Wallet','<h1>'+money(s.balance)+'</h1><p>'+money(s.held)+' held for withdrawals </p>'+
     '<div class="two">'+btn('Top up','wallet(1)','active')+btn('Withdraw','wallet(-1)','stat')+'</div>'+
     btn('Wallet requests','synced.requests()','primary')+btn('Transactions','activity()','link'))
   modal.className='wallet-view'
@@ -150,8 +150,8 @@ const synced=(()=>{
   panel('credit synced-credit',creditHeader('Top up','synced.wallet()')+
    '<div class="row credit-tools"><small>Balance '+money(s.balance)+'</small>'+btn('Top-up history','synced.topupHistory()','link')+'</div>'+
    '<section class="center amount-card">'+
-    '<label for="credits">Virtual credits</label>'+
-    '<div class="entry">₱<input id="credits" aria-label="Virtual credit amount" inputmode="none" placeholder="0" autocomplete="off" aria-describedby="limits"></div>'+
+    '<label for="credits">ZEC credits</label>'+
+    '<div class="entry">₱<input id="credits" aria-label="ZEC credit amount" inputmode="none" placeholder="0" autocomplete="off" aria-describedby="limits"></div>'+
     '<small id="limits" aria-live="polite"></small>'+
     '<div class="quick">'+quick.map(n=>btn('₱'+n.toLocaleString('en-US'),'synced.setTopupAmount('+n+')')).join('')+'</div>'+
    '</section>'+
@@ -159,7 +159,7 @@ const synced=(()=>{
    '<div class="methods" role="group" aria-label="Simulated methods">'+
     simulator.methods.map((method,index)=>btn(index===0?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4M14 20h3M21 13v2M21 20v2"/></svg>InstaPay':escape(method),'synced.chooseTopupMethod('+index+')')).join('')+
    '</div>'+
-   '<small class="credit-note">ZCASh credits only.</small>'+
+   '<small class="credit-note">ZEC Credits  only.</small>'+
    '<div class="keys">'+[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map((value,index)=>btn(value,'synced.topupDigit('+index+')')).join('')+'</div>'+
    btn('Review top-up','synced.reviewTopup()','primary'))
   const field=modal.querySelector('#credits')
@@ -216,13 +216,13 @@ const synced=(()=>{
   modal.dataset.request=request.id
   const amount=request.amount/100
   panel('credit synced-credit review topup-approval-loading',
-   '<section class="center"><span class="qr-spinner" role="status" aria-label="Confirming approval"></span><h2>Confirming approval</h2><p>Updating your virtual wallet…</p></section>')
+   '<section class="center"><span class="qr-spinner" role="status" aria-label="Confirming approval"></span><h2>Confirming approval</h2><p>Updating your zec wallet…</p></section>')
   setTimeout(()=>{
    if(!modal.open||modal.dataset.request!==request.id||!modal.classList.contains('topup-approval-loading'))return
    panel('credit synced-credit review credit-success topup-success',
     '<div class="row credit-header"><h2>Top-up complete</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'+
     '<section class="center"><div class="success-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg></div>'+
-    '<h2>Top-up approved</h2><h1 class="green">+'+money(amount)+'</h1><p>Virtual credits added to your wallet.</p>'+
+    '<h2>Top-up approved</h2><h1 class="green">+'+money(amount)+'</h1><p>ZEC credits added to your wallet.</p>'+
     '<div class="priceBox">'+row('<small>New balance</small>','<b>'+money(s.balance)+'</b>')+'</div></section>'+
     btn('Done','modal.close()','primary'))
    setTimeout(()=>{
@@ -256,7 +256,7 @@ const synced=(()=>{
   panel('credit synced-credit review topup-wait','<div class="row credit-header"><h2>'+title+'</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'+
    '<section class="center review-card">'+
     '<span class="demo-label">'+escape(request.channel)+' QR preview</span>'+
-    '<h1>'+money(request.amount/100)+'</h1><p>Virtual credits</p>'+qr+state+
+    '<h1>'+money(request.amount/100)+'</h1><p>ZEC credits</p>'+qr+state+
     '<p class="qr-guide">Transfer Fees may apply.</p>'+
     balances+
    '</section>'+
@@ -277,7 +277,7 @@ const synced=(()=>{
    (request.qr_required&&request.status==='pending'?btn('Open top-up review',"synced.openTopup('"+request.id+"')",'link'):'')+
    (request.attached?'<small>Receipt attached</small>':'')+'</article>').join('')
   panel('credit synced-credit topup-history',creditHeader('Top-up history','synced.topupForm()')+
-   '<p class="topup-history-note">Virtual credits · Manila time</p>'+
+   '<p class="topup-history-note">ZEC credits · Manila time</p>'+
    (rows||'<p class="topup-history-empty">No top-up requests yet.</p>'))
  }
  function openTopup(id){topupWaiting(id)}
@@ -292,7 +292,7 @@ const synced=(()=>{
   })
  }
  function requests(){
-  pop('Wallet requests','<p>'+money(s.held)+' held · Virtual credits only</p>'+data.requests.map(r=>
+  pop('Wallet requests','<p>'+money(s.held)+' held · ZEC Credits</p>'+data.requests.map(r=>
     '<article class="sync-slip"><strong>'+escape(r.kind)+' · '+money(r.amount/100)+'</strong><b>'+escape(r.status)+'</b><small>'+date(r.created)+' · '+escape(r.channel)+'</small>'+
     '<small>Ref '+escape(r.id)+'</small>'+(r.note?'<p>'+escape(r.note)+'</p>':'')+(r.reason?'<p>Review · '+escape(r.reason)+'</p>':'')+'</article>').join('')+
     (data.requests.length?'':'<p>No requests yet.</p>')+btn('Back to wallet','wallet()','link'))
@@ -312,11 +312,11 @@ const synced=(()=>{
  function requestForm(kind,i){
   const deposit=kind==='deposit',channels=deposit?['GCash','Maya','InstaPay']:['GCash','Maya']
   form(deposit?'Request a deposit':'Request a withdrawal',
-   (deposit?'The admin reviews your top-up.':'The requested amount is held until review.')+' Virtual credits only. No money is transferred.',
-   '<label>Virtual amount<input name="amount" required type="number" inputmode="decimal" min="'+(deposit?300:1)+'" max="'+(deposit?50000:Math.min(100000,s.balance))+'" step=".01" placeholder="'+(deposit?'300 – 50,000':'Available '+money(s.balance))+'" value="'+(deposit?simulator.suggestedTopUp(i,s.balance):'')+'"></label>'+
-   '<label>Simulated method<select name="channel">'+channels.map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
+   (deposit?'The admin reviews your top-up.':'The requested amount is will be processed')+' Earned funds only.',
+   '<label>Amount<input name="amount" required type="number" inputmode="decimal" min="'+(deposit?300:1)+'" max="'+(deposit?50000:Math.min(100000,s.balance))+'" step=".01" placeholder="'+(deposit?'300 – 50,000':'Available '+money(s.balance))+'" value="'+(deposit?simulator.suggestedTopUp(i,s.balance):'')+'"></label>'+
+   '<label>Payment method<select name="channel">'+channels.map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
    '<label>Note (optional)<input name="note" maxlength="180" placeholder="For the reviewer"></label>'+
-   '<label>Demo receipt (optional)<input type="file" name="file" accept="image/png,image/webp,image/jpeg"></label><small>PNG, JPG or WebP up to 2 MB. Use sample data only. Never upload banking or personal information.</small>',
+   '<label>Receipt (optional)<input type="file" name="file" accept="image/png,image/webp,image/jpeg"></label><small>PNG, JPG or WebP up to 2 MB.</small>',
    'Submit for review',async fields=>{
     const image=await receiptData(fields.get('file'))
     await act('request',{kind,amount:fields.get('amount'),note:fields.get('note'),channel:fields.get('channel'),image})
