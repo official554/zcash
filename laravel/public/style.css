@@ -770,23 +770,23 @@ body.account-page{
 body.account-page::before,body.account-page::after{
  content:'';position:fixed;inset:-10%;z-index:0;pointer-events:none;
  background:
-  radial-gradient(ellipse 28% 88% at 50% 50%,#ffffff18 0,#ffffff08 44%,transparent 76%),
-  linear-gradient(108deg,transparent 36%,#ffffff06 43%,#ffffff12 49%,#ffffff06 56%,transparent 63%);
- opacity:.75;filter:blur(24px);will-change:transform;
+  radial-gradient(ellipse 42% 95% at 45% 50%,#6f8fff55 0,transparent 72%),
+  linear-gradient(108deg,transparent 23%,#526fe044 40%,#efd18b40 50%,#526fe044 60%,transparent 77%);
+ opacity:1;filter:blur(22px);will-change:transform;
 }
 body.account-page::before{animation:account-curtain-drift 3s ease-in-out infinite}
 body.account-page::after{
- opacity:.45;filter:blur(30px);
- background:radial-gradient(ellipse 19% 75% at 60% 48%,#ffffff14 0,#ffffff05 48%,transparent 76%);
+ opacity:.8;filter:blur(28px);
+ background:radial-gradient(ellipse 28% 80% at 62% 48%,#eac57645 0,transparent 76%);
  animation:account-curtain-drift-reverse 3s ease-in-out infinite
 }
 @keyframes account-curtain-drift{
- 0%,100%{transform:translate3d(-1.25%,-.5%,0) rotate(-5deg) scale(1.02)}
- 50%{transform:translate3d(1.25%,.5%,0) rotate(-4deg) scale(1.04)}
+ 0%,100%{transform:translate3d(-4%,-.5%,0) rotate(-5deg) scale(1.02)}
+ 50%{transform:translate3d(4%,.5%,0) rotate(-2.5deg) scale(1.04)}
 }
 @keyframes account-curtain-drift-reverse{
- 0%,100%{transform:translate3d(1.25%,.5%,0) rotate(4deg) scale(1.03)}
- 50%{transform:translate3d(-1.25%,-.5%,0) rotate(2deg) scale(1.01)}
+ 0%,100%{transform:translate3d(4%,.5%,0) rotate(4deg) scale(1.03)}
+ 50%{transform:translate3d(-4%,-.5%,0) rotate(2deg) scale(1.01)}
 }
 body.account-page>main{position:relative;z-index:1;display:block;max-width:404px;width:100%;margin:0;padding:0}
 body.account-page .sync-login{color:#141936}
