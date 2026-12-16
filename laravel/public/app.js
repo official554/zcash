@@ -134,9 +134,9 @@ function botAvatar(i){
 const paths=['M4 11L12 4L20 11V21H15V14H9V21H4Z','M12 3V7M10 3H14M4 7H20V20H4ZM1 12V16M23 12V16M9 12V14M15 12V14','M12 3a3 3 0 1 0 .01 0M5 15a3 3 0 1 0 .01 0M19 15a3 3 0 1 0 .01 0M12 9V12L5 15M12 12L19 15','M12 3a4 4 0 1 0 .01 0M4 21Q4 14 12 14T20 21Z','M3 5H19V8H3V5V20H21V8H18M21 12H15V16H21','M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20Q12 23 14 20']
 const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>',btn=(t,a,c='')=>'<button class="'+c+'" onclick="'+a+'">'+t+'</button>',row=(a,b)=>'<div class="row">'+a+b+'</div>',item=(e,t,d,a,b='')=>btn('<span class="symbol">'+e+'</span><span>'+t+'<small>'+d+'</small></span>'+(b?'<span class="tag">'+b+'</span>':''),a,'item'),stat=(l,v)=>'<div class="stat"><label>'+l+'</label><b>'+v+'</b></div>'
 let s,page=0,period=0
-function newPilot(guest){
- return {name:'Pilot',balance:guest?56:50,fleet:[],members:0,
-  log:guest?[['Check-in reward',6,day()-1],['Welcome credit',50,day()-8]]:[['Welcome credit',50,day()]]}
+function newPilot(){
+ return {name:'Pilot',balance:50,fleet:[],members:0,
+  log:[['Welcome credit',50,day()]]}
 }
 const save=()=>account.save(s)
 function log(label,n,d=day()){
@@ -438,8 +438,6 @@ function routeBot(){
  if(!account.active)return account.start()
  modal.close()
  const back=selected>=0
- const topup=location.hash==='#demo-top-up'
- if(topup)history.replaceState(history.state,'','#me')
  selected=bots.findIndex(b=>location.hash===botHash(b))
  if(selected<0){
   selected=botModels.findIndex(model=>location.hash===botHash(model))

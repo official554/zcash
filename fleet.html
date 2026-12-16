@@ -15,11 +15,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/tile-solid-180.png?v=tile">
   <meta name="apple-mobile-web-app-title" content="Zcash">
   <link rel="preload" href="dashboard.css?v=2" as="style">
-  <link rel="preload" href="style.css?v=pick-1" as="style">
-  <link rel="preload" href="account.js?v=pick-1" as="script">
+  <link rel="preload" href="style.css?v=pick-2" as="style">
+  <link rel="preload" href="account.js?v=pick-2" as="script">
   <link rel="preload" href="profile.js?v=dash-2" as="script">
   <link rel="preload" href="simulator.js?v=dash-2" as="script">
-  <link rel="preload" href="app.js?v=dash-5" as="script">
+  <link rel="preload" href="app.js?v=dash-6" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <script src="vendor/qrcode-2.0.4.js" defer></script>
   <style>
@@ -135,7 +135,7 @@
       }
       const style = document.createElement('link')
       style.rel = 'stylesheet'
-      style.href = 'style.css?v=pick-1'
+      style.href = 'style.css?v=pick-2'
       style.onerror = assetFailed
       style.onload = () => {
         const syncedScript = document.createElement('script')
@@ -144,7 +144,7 @@
         syncedScript.onerror = assetFailed
         const accountScript = document.createElement('script')
         accountScript.async = false
-        accountScript.src = 'account.js?v=pick-1'
+        accountScript.src = 'account.js?v=pick-2'
         accountScript.onerror = assetFailed
         const profileScript = document.createElement('script')
         profileScript.async = false
@@ -156,7 +156,7 @@
         simulatorScript.onerror = assetFailed
         const script = document.createElement('script')
         script.async = false
-        script.src = 'app.js?v=dash-5'
+        script.src = 'app.js?v=dash-6'
         script.onerror = assetFailed
         script.onload = () => {
           if (!document.querySelector('main').firstElementChild) return showError()

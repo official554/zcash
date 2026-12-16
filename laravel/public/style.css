@@ -715,7 +715,6 @@ header .brand img,.entry-brand img{display:block;width:100%;height:auto}
 .entry-panel .mail-symbol{background:none;width:31px;color:#486188}
 .entry-panel .mail-symbol svg{width:22px;height:22px}
 .entry-panel .entry-submit{min-height:49px;background:#064ff0;box-shadow:none;margin:0}
-.entry-panel #as-guest{width:100%;border:1px solid #9ab4eb;border-radius:15px;min-height:46px;color:#064ddc;margin-top:12px;font-size:16px;font-weight:750}
 .entry-panel .entry-switch{margin:11px 0 0;gap:6px;flex-wrap:wrap}
 .entry-panel .entry-switch button{padding:0;background:none;color:#064ddc;font-weight:750}
 .entry-panel .entry-foot{padding-top:10px}
@@ -759,8 +758,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  .login #entry-form{gap:6px}
  .login .entry-field{min-height:50px;padding-block:2px}
  .login .entry-options,.login .entry-options button{min-height:32px}
- .login .entry-submit,.login #as-guest{min-height:44px}
- .login #as-guest{margin-top:7px}
+ .login .entry-submit{min-height:44px}
 }
 /* Account welcome and device forms */
 body.account-page{
@@ -841,7 +839,6 @@ body.account-page .sync-login{color:#141936}
 .gate .sync-choice{margin:0;gap:10px}
 .gate .sync-choice a{display:flex;align-items:center;justify-content:center;min-height:48px;font-size:15px;font-weight:600}
 .gate .sync-choice small{color:#a9abb4;max-width:310px;margin:auto;font-size:13px}
-.gate #as-guest{margin-top:4px;color:#dbdce2;font-size:14px;font-weight:550}
 @media(max-height:740px){
  .gate:not(.gate-welcome){padding-block:18px}
  .gate:not(.gate-welcome) .gate-logo{width:64px}

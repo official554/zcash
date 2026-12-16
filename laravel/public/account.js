@@ -1,7 +1,7 @@
 // For device-local profiles no email, password, or recovery
 // code is submitted to a server. Only salted password verifiers are saved.
 const account=(()=>{
- const guestKey='gridbotDemo', activeKey='gridbot.active', pilotPrefix='gridbot.pilot.'
+ const legacyGuestKey='gridbotDemo', activeKey='gridbot.active', pilotPrefix='gridbot.pilot.'
  let pilotKey='', invite='', address='', returnTo='', stored=''
  const encoder=new TextEncoder()
  const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
@@ -20,12 +20,14 @@ const account=(()=>{
   returnTo=location.hash==='#me'?'#me':''
   const key=sessionStorage.getItem(activeKey)||localStorage.getItem(activeKey)
   invite=new URLSearchParams(location.search).get('invite')||''
-  if(key===guestKey||key?.startsWith(pilotPrefix)&&localStorage.getItem(key)){
+  if(key===legacyGuestKey){
+   sessionStorage.removeItem(activeKey)
+   localStorage.removeItem(activeKey)
+   localStorage.removeItem(legacyGuestKey)
+  }
+  if(key?.startsWith(pilotPrefix)&&localStorage.getItem(key)){
    enter(key)
    if(['ZCASH','GRIDBOT'].includes(invite)&&selected<0)gift()
-  }else if(/^#bots(?:\/|$)/.test(location.hash)||location.hash==='#demo-top-up'){
-   // Public showroom links still open the original demo fleet.
-   enter(guestKey)
   }else{
    const mode={'#signup':'signup','#reset':'reset','#login':'login'}[location.hash]
    show(mode||(invite?'signup':'welcome'))
@@ -34,7 +36,7 @@ const account=(()=>{
  function enter(key){
   pilotKey=key
   stored=localStorage.getItem(key)
-  s=JSON.parse(stored||'null')||newPilot(key===guestKey)
+  s=JSON.parse(stored||'null')||newPilot()
   if(!stored)save(s)
   address=''
   page=period=0
@@ -181,7 +183,6 @@ const account=(()=>{
       <div class="gate-switch">${login?'New here?':signup?'Already have a profile?':'Remember your password?'}
        <button type="button" data-mode="${login?'signup':'login'}">${login?'Create new':'Log in'}</button>
       </div>
-      ${login?'<button type="button" id="as-guest">Continue as guest</button>':''}
      </div>`}
    </div>`
   scrollTo(0,0)
@@ -203,8 +204,6 @@ const account=(()=>{
   }
   $('#pilot-email').value=address
   if(signup)$('#invite-code').value=invite
-  const strike=()=>window.minerMotion?.strike($('.gate-logo'))
-  if(login)$('#as-guest').onclick=()=>{strike();signIn(guestKey)}
   const form=$('#entry-form')
   const error=$('#entry-error')
   form.oninput=()=>{
@@ -282,7 +281,7 @@ const account=(()=>{
    const record={pilot,salt,verifier:await passwordVerifier(pass,salt),recovery:await digest(secret)}
    if(!form.isConnected)return
    if(!existing){
-    const data=newPilot(false)
+    const data=newPilot()
     if(referral)data.invitation=referral
     localStorage.setItem(pilot,JSON.stringify(data))
    }
@@ -317,10 +316,6 @@ const account=(()=>{
 
  function changePassword(){
   if(synced.active)return pop('Account security','<p>Password recovery for synced accounts is not configured in this Laravel migration yet. Contact the site administrator for help.</p>')
-  if(pilotKey===guestKey){
-   pop('Change password','<p>You’re using the guest fleet. Log in to change your password or create a profile.</p>'+btn('Log In','account.leave()','primary'))
-   return
-  }
   pop('Change password',`<form class="password-change" method="post">
     ${field('old-pass','Current password','Your password','password','current-password')}
     ${field('new-pass','New password','At least 8 characters','password','new-password')}
@@ -361,5 +356,5 @@ const account=(()=>{
  }
 
  return {start,leave,changePassword,save,sync,
-  get active(){return synced.active||!!pilotKey},get guest(){return pilotKey===guestKey}}
+  get active(){return synced.active||!!pilotKey}}
 })()
