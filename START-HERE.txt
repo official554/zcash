@@ -1,0 +1,89 @@
+Zcash Fleet Simulator  |  Version 48
+====================================
+
+Run the member demo
+-------------------
+1. Extract the entire ZIP to a writable folder. Keep its subfolders together.
+2. Install Node.js 24 if needed. Get it from https://nodejs.org/
+3. On Windows, double-click Start Demo.cmd. On macOS or Linux, open a
+   terminal in this folder and run the following command.
+
+   node demo.mjs
+
+4. Open http://127.0.0.1:4788/ in your browser. Choose Log in and then
+   Continue as guest, or choose Create new for a device-only test profile.
+   Keep the terminal open. Press Ctrl+C in it to stop the demo.
+
+This mode needs no npm installation. Use the same browser and address to keep
+your local profile. Use test information only. The simulator uses virtual
+credits. The local demo does not connect to a live account or payment system.
+The hosted sign-in and admin tools require the full application described below.
+
+Work on the full application
+----------------------------
+Use Node.js 24 and npm. Open a terminal in this folder and run each command.
+
+   npm ci
+   npm run build
+   node --test
+   npx tsc --noEmit
+
+The prebuilt client and Worker are in dist/. Running the build refreshes them.
+To start the development server, run the following command.
+
+   npm run dev
+
+Open the local URL printed in the terminal. The member page is at /, the
+owner dashboard at /admin and the application API at /api/fleet.
+
+Optional local database and admin development
+---------------------------------------------
+For a fresh local database, after npm run build, run the following single
+command from this folder. It applies the initial schema to a local DB only.
+Skip it if the schema has already been applied.
+
+   npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_romantic_lifeguard.sql
+
+The development plugin supplies a local-only test identity on localhost.
+To exercise the owner UI on a fresh development database, create a file called
+.dev.vars in this folder containing this one line before starting npm run dev.
+
+   FLEET_OWNER_EMAIL=seedy@sites.test
+
+Use the local development sign-in and open /admin. This setting is for the
+local test identity only. It does not grant access to the hosted app.
+Keep the development server local. Never publish the test setting.
+
+Deployment
+----------
+The hosted app needs a trusted authentication layer, a D1 database bound as DB,
+an R2 bucket bound as BUCKET, and the schema in drizzle/. Set FLEET_OWNER_EMAIL
+privately for your verified owner. FLEET_PUSH_JWK is needed for browser push.
+See README.md for details. The Worker expects verified ChatGPT identity headers
+from its hosting gateway. Do not expose it directly to untrusted headers.
+Use your own project and storage bindings. The original hosting project ID is
+omitted and the build uses placeholder storage settings. Uploading dist/client
+alone will not provide the dashboard API or owner authentication.
+
+Login animation
+---------------
+Log in and Create new trigger the Cash miner pickaxe swing. The renderer is
+in public/miner-motion.js and uses the original public/icons/cash-miner.webp.
+It respects the device reduced-motion preference.
+
+Folder guide
+------------
+fleet.html, public/     Login, Home, Bots, Team, Me, wallet and local simulator
+public/bots/            Bot images and illustrated scenes
+public/ops/             Eight compiled 3D models and operations viewer
+source/                 Editable 3D model generation and viewer source
+app/admin/              Administrator interface
+app/api/, server/       API, wallet ledger, owner checks and push handling
+db/, drizzle/           Database schema and migrations
+worker/, scripts/       Worker entry point, build and development tools
+tests/                  Automated simulator, operations and admin checks
+laravel/                Optional integration files for an existing Laravel app
+dist/                   Compiled web client and server Worker
+
+No production database, user profiles, uploaded receipts, passwords, tokens,
+private keys, hosting credentials or node_modules are included.

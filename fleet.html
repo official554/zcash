@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17181b">
+  <link rel="preload" as="image" href="icons/cash-miner.webp">
+  <title>Zcash</title>
+  <meta property="og:title" content="Zcash">
+  <meta name="twitter:title" content="Zcash">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/blue-tile-16.png?v=tile">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/blue-tile-32.png?v=tile">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/blue-tile-48.png?v=tile">
+  <link rel="manifest" href="gridbot.webmanifest?v=tile">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/tile-solid-180.png?v=tile">
+  <meta name="apple-mobile-web-app-title" content="Zcash">
+  <link rel="preload" href="dashboard.css?v=2" as="style">
+  <link rel="preload" href="style.css?v=pick-1" as="style">
+  <link rel="preload" href="account.js?v=pick-1" as="script">
+  <link rel="preload" href="profile.js?v=dash-2" as="script">
+  <link rel="preload" href="simulator.js?v=dash-2" as="script">
+  <link rel="preload" href="app.js?v=dash-5" as="script">
+  <script src="miner-motion.js?v=1" defer></script>
+  <script src="vendor/qrcode-2.0.4.js" defer></script>
+  <style>
+    /* The recovery screen must work even if the main stylesheet is unavailable. */
+    body.starting { margin: 0; background: #17181b }
+    .starting > header, .starting > main, .starting > nav { visibility: hidden }
+    #boot, #boot * { box-sizing: border-box }
+    #boot:not([hidden]) {
+      position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+      padding: 24px; overflow: auto; background: #17181b; color: white; text-align: center;
+      font: 1rem/1.5 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    #boot [hidden] { display: none }
+    #boot strong { display: block; font: 750 1.625rem/1.25 Sora, system-ui, sans-serif; letter-spacing: -.04em }
+    .miner-art { display:block;position:relative;overflow:hidden;aspect-ratio:1360/1600 }
+    .miner-art img { position:absolute;display:block;width:150.588%;max-width:none;height:auto;left:-20.88%;top:-5.75% }
+    #boot-logo { width:96px;margin:0 auto 12px }
+    #boot-track { margin: 24px auto 0; width: 104px; height: 3px; border-radius: 3px; overflow: hidden; background: #ffffff40 }
+    #boot-track::before {
+      content: ""; display: block; background: #ffc83d; border-radius: inherit;
+      width: 40%; height: 100%; animation: boot-slide 1s ease-in-out infinite alternate;
+    }
+    @keyframes boot-slide { from { transform: translateX(0) } to { transform: translateX(150%) } }
+    @media (prefers-reduced-motion: reduce) {
+      #boot-track::before { animation: none; width: 100% }
+    }
+    #boot-error { max-width: 23rem }
+    #boot-error > svg { display: block; width: 46px; height: 46px; margin: 0 auto 18px }
+    #boot-error p { margin: 10px auto 24px; color: inherit; font: inherit }
+    #boot-retry {
+      display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+      background: #fff; color: #1944c9; font: inherit; font-weight: 700; cursor: pointer;
+      padding: 12px 28px; min-height: 48px; border: 0; border-radius: 32px;
+    }
+    #boot-retry:focus-visible { outline: 3px solid #ffc83d; outline-offset: 4px }
+    #boot-retry svg { width: 20px; height: 20px }
+  </style>
+</head>
+<body class="starting">
+  <div id="boot" hidden>
+    <div id="boot-loading" role="status" aria-label="Loading Zcash">
+      <span class="miner-art" id="boot-logo"><img src="icons/cash-miner.webp" width="2048" height="2048" alt=""></span>
+      <strong>Zcash</strong>
+      <div id="boot-track" aria-hidden="true"></div>
+    </div>
+    <div id="boot-error" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2.01-1.53M2 8.82a15 15 0 0 1 4.18-2.64M22 8.82a15 15 0 0 0-11.29-3.76M2 2l20 20"/>
+      </svg>
+      <div role="alert">
+        <strong id="boot-title">Zcash couldn’t load</strong>
+        <p id="boot-message">Check your connection and try again.</p>
+      </div>
+      <button id="boot-retry" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.26-6.26L21 8M21 3v5h-5"/>
+        </svg>
+        Retry
+      </button>
+    </div>
+  </div>
+  <noscript>Enable JavaScript to open Zcash.</noscript>
+  <header></header>
+  <main></main>
+  <nav></nav>
+  <dialog></dialog>
+  <link rel="stylesheet" href="synced.css?v=2">
+  <script>
+    (() => {
+      const boot = document.getElementById('boot')
+      const failure = document.getElementById('boot-error')
+      const retry = document.getElementById('boot-retry')
+      const slow = setTimeout(() => { boot.hidden = false }, 450)
+      const timeout = setTimeout(showError, 25000)
+
+      function clearTimers() {
+        clearTimeout(slow)
+        clearTimeout(timeout)
+      }
+
+      function showError() {
+        clearTimers()
+        document.getElementById('boot-loading').hidden = true
+        boot.hidden = failure.hidden = false
+        const offline = navigator.onLine === false
+        document.getElementById('boot-title').textContent = offline ? 'You’re offline' : 'Zcash couldn’t load'
+        document.getElementById('boot-message').textContent = offline
+          ? 'Reconnect, then select Retry.'
+          : 'Check your connection and try again.'
+        retry.focus()
+      }
+
+      function assetFailed() {
+        // Limit automatic refreshes to one per minute in this tab.
+        if (failure.hidden && navigator.onLine !== false) {
+          try {
+            const key = 'gridbot-chunk-reload-attempted'
+            const now = Date.now()
+            const previous = Number(sessionStorage.getItem(key))
+            if (!previous || now - previous >= 60000) {
+              sessionStorage.setItem(key, String(now))
+              location.reload()
+              return
+            }
+          } catch { /* Storage may be disabled. Keep manual retry available. */ }
+        }
+        showError()
+      }
+
+      retry.onclick = () => {
+        if (navigator.onLine === false) return showError()
+        location.reload()
+      }
+      const style = document.createElement('link')
+      style.rel = 'stylesheet'
+      style.href = 'style.css?v=pick-1'
+      style.onerror = assetFailed
+      style.onload = () => {
+        const syncedScript = document.createElement('script')
+        syncedScript.async = false
+        syncedScript.src = 'synced.js?v=dash-2'
+        syncedScript.onerror = assetFailed
+        const accountScript = document.createElement('script')
+        accountScript.async = false
+        accountScript.src = 'account.js?v=pick-1'
+        accountScript.onerror = assetFailed
+        const profileScript = document.createElement('script')
+        profileScript.async = false
+        profileScript.src = 'profile.js?v=dash-2'
+        profileScript.onerror = assetFailed
+        const simulatorScript = document.createElement('script')
+        simulatorScript.async = false
+        simulatorScript.src = 'simulator.js?v=dash-2'
+        simulatorScript.onerror = assetFailed
+        const script = document.createElement('script')
+        script.async = false
+        script.src = 'app.js?v=dash-5'
+        script.onerror = assetFailed
+        script.onload = () => {
+          if (!document.querySelector('main').firstElementChild) return showError()
+          clearTimers()
+          document.body.classList.remove('starting')
+          boot.remove()
+        }
+        document.body.append(syncedScript, accountScript, profileScript, simulatorScript, script)
+      }
+      const dashboard = document.createElement('link')
+      dashboard.rel = 'stylesheet'
+      dashboard.href = 'dashboard.css?v=2'
+      dashboard.onerror = assetFailed
+      document.head.append(style,dashboard)
+    })()
+  </script>
+</body>
+</html>

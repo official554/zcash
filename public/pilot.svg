@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 202">
+  <defs>
+    <radialGradient id="blue" cx=".27" cy=".16" r=".86">
+      <stop stop-color="#a2c7ff"/><stop offset=".24" stop-color="#5786ff"/><stop offset=".61" stop-color="#2858f3"/><stop offset=".93" stop-color="#1342cd"/><stop offset="1" stop-color="#2c62ed"/>
+    </radialGradient>
+    <linearGradient id="arm" x1=".1" y1=".1" x2=".93" y2=".65">
+      <stop stop-color="#80aaff"/><stop offset=".4" stop-color="#346afa"/><stop offset=".95" stop-color="#153ec9"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".2" y2="1">
+      <stop stop-color="#e7f5ff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#d2e4ff"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".1" y2="1">
+      <stop stop-color="#334373"/><stop offset=".4" stop-color="#17254b"/><stop offset="1" stop-color="#0d1637"/>
+    </linearGradient>
+    <radialGradient id="gold" cx=".32" cy=".25" r=".82">
+      <stop stop-color="#fff8cc"/><stop offset=".46" stop-color="#ffdf61"/><stop offset="1" stop-color="#f7a013"/>
+    </radialGradient>
+    <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3.4"/></filter>
+    <path id="star" d="m0-10 2.8 6.5 7.2.5-5.5 4.7 1.9 7L0 5l-6.4 3.7 1.9-7L-10-3l7.2-.5z"/>
+  </defs>
+  <style>
+    #stars,.cheer{display:none}
+    #signup:target #stars,#signup:target .cheer{display:block}
+    #signup:target #happy,#signup:target .rest{display:none}
+    #shell{animation:float 3s ease-in-out infinite}
+    #wave{transform-origin:154px 104px;animation:wave 3s ease-in-out infinite}
+    #shade{transform-origin:90px 185px;animation:shade 3s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(2px)}50%{transform:translateY(-6px)}}
+    @keyframes shade{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.72);opacity:.55}}
+    @keyframes wave{0%,54%,100%{transform:rotate(3deg)}18%,42%{transform:rotate(-16deg)}30%{transform:rotate(10deg)}}
+    @media(prefers-reduced-motion:reduce){#shell,#shade,#wave{animation:none}}
+  </style>
+  <g id="signup">
+    <g id="shade" filter="url(#blur)"><ellipse fill="#4875ed" opacity=".25" cx="90" cy="186" rx="38" ry="5"/><ellipse fill="#46dfff" opacity=".7" cx="90" cy="184" rx="21" ry="3"/></g>
+    <g id="shell">
+      <path stroke="#5366ab" stroke-width="4" d="M90 18v33"/>
+      <circle cx="90" cy="17" r="8.5" fill="url(#gold)"/>
+      <g fill="url(#arm)">
+        <rect class="rest" x="14" y="97" width="21" height="44" rx="10.5" transform="rotate(18 25 119)"/>
+        <rect class="cheer" x="8" y="65" width="21" height="46" rx="10.5" transform="rotate(-24 18 82)"/>
+        <g id="wave"><rect x="148" y="64" width="21" height="45" rx="10.5" transform="rotate(22 159 88)"/></g>
+      </g>
+      <rect x="65" y="152" width="50" height="17" rx="8" fill="#2755e8"/>
+      <rect x="70" y="164" width="40" height="7" rx="3.5" fill="#78dfff"/>
+      <path d="M34 91Q34 35 89 35Q144 35 146 91V122Q146 164 104 165H76Q34 164 34 122Z" fill="url(#blue)" stroke="#2555dc" stroke-width="1.5"/>
+      <path d="M49 62Q62 41 87 43" fill="none" stroke="white" stroke-opacity=".34" stroke-width="7" stroke-linecap="round"/>
+      <rect x="45" y="59" width="90" height="61" rx="28" fill="url(#rim)"/>
+      <rect x="52" y="66" width="76" height="47" rx="21" fill="url(#glass)"/>
+      <path d="M59 77Q69 64 116 72Q97 74 89 84Q76 80 59 77" fill="#fff" opacity=".08"/>
+      <g fill="none" stroke="#78fcff" stroke-linecap="round">
+        <path id="happy" d="M66 89q6-10 13 0m22 0q6-10 13 0" stroke-width="3.8"/>
+        <path d="M80 98q10 10 20 0" stroke-width="3"/>
+      </g>
+      <g id="stars" fill="#91fdff"><use href="#star" x="72" y="84"/><use href="#star" x="108" y="84"/></g>
+    </g>
+  </g>
+</svg>

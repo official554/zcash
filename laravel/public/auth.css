@@ -1,0 +1,57 @@
+.miner-art {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1360 / 1600;
+}
+
+.miner-art img {
+    position: absolute;
+    display: block;
+    width: 150.588%;
+    max-width: none;
+    height: auto;
+    left: -20.88%;
+    top: -5.75%;
+}
+
+.gate-start a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -.02em;
+}
+
+.gate-start a.gate-gold {
+    color: #191919;
+    background: linear-gradient(104deg, #ffcc57, #ffb42c 88%);
+    border: 1px solid #ffca5e;
+    box-shadow: inset 0 1px #ffe096, 0 5px 13px #0002;
+}
+
+.gate-start a.gate-gold:hover {
+    color: #191919;
+    filter: brightness(1.06);
+}
+
+.gate-start a.gate-outline {
+    color: #f1f1f3;
+    background: #ffffff05;
+    border: 1px solid #ffffff42;
+}
+
+.gate-start a.gate-outline:hover {
+    color: #ffdc93;
+    background: #ffffff10;
+    border-color: #ffffff70;
+}
+
+.gate .gate-switch a {
+    min-height: 0;
+}

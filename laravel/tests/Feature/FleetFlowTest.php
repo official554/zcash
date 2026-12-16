@@ -1,0 +1,437 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class FleetFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_registration_creates_a_session_and_a_synced_virtual_fleet(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('<meta name="csrf-token" content="', false)
+            ->assertSee('<title>Zcash</title>', false);
+
+        $response = $this->post('/register', [
+            'name' => 'Fleet Pilot',
+            'email' => 'Pilot@Example.test',
+            'password' => 'correct-horse-battery',
+            'password_confirmation' => 'correct-horse-battery',
+            'return_to' => '/?sync=1',
+            'is_admin' => true,
+        ]);
+
+        $response->assertRedirect('/?sync=1');
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', ['email' => 'pilot@example.test', 'is_admin' => false]);
+
+        $response = $this->postFleet(['action' => 'signin']);
+        $this->assertSame(200, $response->status(), $response->getContent());
+        $response->assertJsonPath('action', 'Registered');
+
+        $mine = $this->getJson('/api/fleet?view=mine')->assertOk();
+        $mine->assertJsonPath('pilot.balance', 50);
+        $this->assertDatabaseHas('members', ['email' => 'pilot@example.test']);
+    }
+
+    public function test_direct_referrals_earn_thirty_percent_on_each_referred_bot_activation(): void
+    {
+        $inviter = User::factory()->create();
+        $this->actingAs($inviter);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $inviterView = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $code = $inviterView['pilot']['referralCode'];
+        $this->assertMatchesRegularExpression('/^[A-Z0-9]{12}$/', $code);
+
+        $this->post('/logout')->assertRedirect('/');
+        $this->post('/register', [
+            'name' => 'Referred Pilot',
+            'email' => 'referred@example.test',
+            'password' => 'correct-horse-battery',
+            'password_confirmation' => 'correct-horse-battery',
+            'invite' => $code,
+            'return_to' => '/?sync=1',
+        ])->assertRedirect('/?sync=1');
+
+        $referred = User::query()->where('email', 'referred@example.test')->firstOrFail();
+        $this->assertSame($inviter->id, $referred->referred_by_id);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $referredView = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+
+        $this->actingAs($inviter);
+        $this->getJson('/api/fleet?view=mine&revision='.$inviterView['id'].'-'.$inviterView['version'].'-'.$inviterView['day'].'-0')
+            ->assertOk()
+            ->assertJsonPath('pilot.referralCount', 1);
+
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $this->postFleet([
+            'action' => 'adjust',
+            'member' => $referredView['id'],
+            'version' => $referredView['version'],
+            'direction' => 'credit',
+            'amount' => '2000',
+            'reason' => 'Fund activation test',
+        ])->assertOk();
+
+        $this->actingAs($referred);
+        foreach ([0, 1] as $bot) {
+            $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+            $this->postFleet([
+                'action' => 'activate',
+                'account' => $member['id'],
+                'version' => $member['version'],
+                'bot' => $bot,
+            ])->assertOk()->assertJsonPath('action', 'Activated bot');
+        }
+
+        $this->actingAs($inviter);
+        $updated = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertEquals(380, $updated['pilot']['balance']);
+        $this->assertSame(1, $updated['pilot']['referralCount']);
+        $this->assertSame(2, $updated['pilot']['referralActivations']);
+        $this->assertEquals(330, $updated['pilot']['referralCommission']);
+        $this->assertSame(2, DB::table('audit')->where('action', 'Referral commission')->count());
+
+        $this->postFleet(['action' => 'team'])->assertBadRequest();
+    }
+
+    public function test_registration_rejects_an_invalid_referral_code(): void
+    {
+        $this->from('/register')->post('/register', [
+            'name' => 'Unlinked Pilot',
+            'email' => 'unlinked@example.test',
+            'password' => 'correct-horse-battery',
+            'password_confirmation' => 'correct-horse-battery',
+            'invite' => 'INVALIDCODE1',
+        ])->assertSessionHasErrors('invite');
+
+        $this->assertDatabaseMissing('users', ['email' => 'unlinked@example.test']);
+    }
+
+    public function test_withdrawal_hold_is_released_when_admin_rejects_it(): void
+    {
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+
+        $mine = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $memberId = $mine['id'];
+        $version = $mine['version'];
+
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $memberId,
+            'version' => $version,
+            'kind' => 'withdrawal',
+            'amount' => '20.50',
+            'channel' => 'GCash',
+        ])->assertOk();
+
+        $held = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertSame(29.5, $held['pilot']['balance']);
+        $this->assertSame(20.5, $held['pilot']['held']);
+
+        $requestId = $held['requests'][0]['id'];
+        $version = $held['version'];
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+
+        $this->postFleet([
+            'action' => 'review',
+            'member' => $memberId,
+            'version' => $version,
+            'request' => $requestId,
+            'decision' => 'rejected',
+            'reason' => 'Demo request rejected',
+        ])->assertOk()->assertJsonPath('action', 'Withdrawal rejected');
+
+        $this->actingAs($pilot);
+        $restored = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertEquals(50.0, $restored['pilot']['balance']);
+        $this->assertEquals(0.0, $restored['pilot']['held']);
+        $this->assertSame('rejected', $restored['requests'][0]['status']);
+    }
+
+    public function test_repeating_the_same_operation_key_is_idempotent(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $operation = [
+            'key' => (string) Str::uuid(),
+            'action' => 'claim',
+            'account' => $member['id'],
+            'version' => $member['version'],
+        ];
+
+        $this->postFleet($operation)->assertOk()->assertJsonPath('action', 'Daily check-in');
+        $this->postFleet($operation)->assertOk()->assertJsonPath('duplicate', true);
+
+        $this->assertSame(1, DB::table('audit')->where('action', 'Daily check-in')->count());
+    }
+
+    public function test_receipt_upload_is_private_and_admin_access_is_authenticated(): void
+    {
+        Storage::fake('local');
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+Xyhk/wAAAABJRU5ErkJggg==';
+
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'kind' => 'deposit',
+            'amount' => '300.00',
+            'channel' => 'Maya',
+            'image' => $image,
+        ])->assertOk();
+
+        $request = $this->getJson('/api/fleet?view=mine')->assertOk()->json()['requests'][0];
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $this->get('/api/fleet?view=receipt&id='.$request['id'])
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+        Storage::disk('local')->assertExists('receipts/'.$request['id']);
+    }
+
+    public function test_topup_qr_is_uploaded_privately_and_approval_needs_no_member_confirmation(): void
+    {
+        Storage::fake('local');
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'kind' => 'deposit',
+            'amount' => '300.00',
+            'channel' => 'InstaPay',
+        ])->assertOk();
+        $pending = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $request = $pending['requests'][0];
+        $this->assertTrue((bool) $request['qr_required']);
+        $this->assertFalse((bool) $request['qr_uploaded']);
+        $this->get('/api/fleet?view=qr&id='.$request['id'])->assertNotFound();
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $review = [
+            'action' => 'review',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $request['id'],
+            'decision' => 'approved',
+            'reason' => '',
+        ];
+        $this->postFleet($review)->assertStatus(409);
+
+        $image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+Xyhk/wAAAABJRU5ErkJggg==';
+        $this->postFleet([
+            'action' => 'upload_qr',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $request['id'],
+            'image' => $image,
+        ])->assertOk()->assertJsonPath('action', 'QR uploaded');
+
+        $this->actingAs(User::factory()->create());
+        $this->get('/api/fleet?view=qr&id='.$request['id'])->assertNotFound();
+        $this->actingAs($pilot);
+        $ready = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertEquals(50, $ready['pilot']['balance']);
+        $this->assertTrue((bool) $ready['requests'][0]['qr_uploaded']);
+        $this->get('/api/fleet?view=qr&id='.$request['id'])
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+
+        $this->actingAs($admin);
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $review['version'] = $adminMember['version'];
+        $this->postFleet($review)->assertOk()->assertJsonPath('action', 'Deposit approved');
+        $this->actingAs($pilot);
+        $approved = $this->getJson('/api/fleet?view=mine')
+            ->assertOk()
+            ->assertJsonPath('pilot.balance', 350)
+            ->assertJsonPath('requests.0.status', 'approved')
+            ->json();
+        $this->assertFalse((bool) $approved['requests'][0]['confirmed']);
+        Storage::disk('local')->assertExists('topup-qr/'.$request['id'].'.png');
+    }
+
+    public function test_pending_topup_can_be_cancelled_before_qr_upload(): void
+    {
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'kind' => 'deposit',
+            'amount' => '300.00',
+            'channel' => 'InstaPay',
+        ])->assertOk();
+        $pending = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+
+        $this->postFleet([
+            'action' => 'cancel_topup',
+            'account' => $pending['id'],
+            'version' => $pending['version'],
+            'request' => $pending['requests'][0]['id'],
+        ])->assertOk()->assertJsonPath('action', 'Top-up request cancelled');
+        $this->getJson('/api/fleet?view=mine')
+            ->assertOk()
+            ->assertJsonPath('requests.0.status', 'cancelled')
+            ->assertJsonPath('pilot.balance', 50);
+    }
+
+    public function test_fleet_writes_require_same_origin_and_admin_views_require_admin_role(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->withHeaders(['X-Fleet-Request' => '1'])
+            ->postJson('/api/fleet', ['key' => (string) Str::uuid(), 'action' => 'signin'])
+            ->assertForbidden();
+
+        $this->getJson('/api/fleet?view=summary')->assertForbidden();
+    }
+
+    public function test_sync_link_preserves_account_creation_and_existing_session_flows(): void
+    {
+        $this->get('/sync')->assertRedirect('/login?return_to=%2F%3Fsync%3D1');
+
+        $this->actingAs(User::factory()->create())
+            ->get('/sync')
+            ->assertRedirect('/?sync=1');
+    }
+
+    public function test_laravel_auth_starts_with_the_simulator_welcome_screen(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('class="gate gate-welcome"', false)
+            ->assertSee('Welcome', false)
+            ->assertSee('Log in', false)
+            ->assertSee('Create new', false)
+            ->assertSee('/icons/cash-miner.webp', false);
+
+        $this->get('/login/form')
+            ->assertOk()
+            ->assertSee('class="gate gate-login"', false)
+            ->assertSee('name="return_to"', false);
+
+        $this->get('/register?invite=ABCDEF123456')
+            ->assertOk()
+            ->assertSee('class="gate gate-signup"', false)
+            ->assertSee('name="invite"', false)
+            ->assertSee('value="ABCDEF123456"', false);
+    }
+
+    public function test_login_from_the_branded_form_returns_to_the_synced_simulator(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'pilot-login@example.test',
+            'password' => Hash::make('correct-horse-battery'),
+        ]);
+
+        $this->from('/login/form?return_to=%2F%3Fsync%3D1')
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'correct-horse-battery',
+                'return_to' => '/?sync=1',
+            ])
+            ->assertRedirect('/?sync=1');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_fleet_writes_enforce_json_size_and_push_endpoint_limits(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $headers = ['X-Fleet-Request' => '1', 'Origin' => rtrim(config('app.url'), '/')];
+        $this->withHeaders($headers)
+            ->post('/api/fleet', ['key' => (string) Str::uuid(), 'action' => 'signin'], ['Content-Type' => 'text/plain'])
+            ->assertForbidden();
+
+        $this->postFleet(['action' => 'signin', 'padding' => str_repeat('x', 2_850_001)])
+            ->assertStatus(413);
+
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $this->postFleet([
+            'action' => 'subscribe',
+            'endpoint' => 'https://fcm.googleapis.com.attacker.test/token',
+        ])->assertBadRequest();
+    }
+
+    public function test_admin_can_load_dashboard_and_read_synced_member_summary(): void
+    {
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+
+        $this->withoutVite()->get('/admin')->assertOk()->assertSee('fleet-admin', false);
+        $this->getJson('/api/fleet?view=summary')
+            ->assertOk()
+            ->assertJsonPath('members.0.email', $pilot->email)
+            ->assertJsonPath('members.0.available', 5000);
+    }
+
+    public function test_admin_and_member_accounts_are_strictly_separated(): void
+    {
+        $password = 'correct-horse-battery';
+        $admin = User::factory()->create([
+            'email' => 'admin@example.test',
+            'password' => Hash::make($password),
+            'is_admin' => true,
+        ]);
+
+        $this->post('/login', [
+            'email' => $admin->email,
+            'password' => $password,
+            'return_to' => '/?sync=1',
+        ])->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($admin);
+        $this->get('/')->assertRedirect('/admin');
+        $this->get('/sync')->assertRedirect('/admin');
+        $this->getJson('/api/fleet?view=mine')->assertForbidden();
+        $this->postFleet(['action' => 'signin'])->assertForbidden();
+        $this->get('/operations/'.Str::uuid())->assertForbidden();
+        $this->assertDatabaseMissing('members', ['user_id' => $admin->id]);
+        $this->withoutVite()->get('/admin')->assertOk();
+
+        $this->post('/logout')->assertRedirect('/');
+        $member = User::factory()->create();
+        $this->actingAs($member);
+        $this->get('/')->assertOk();
+        $this->get('/admin')->assertForbidden();
+        $this->getJson('/api/fleet?view=summary')->assertForbidden();
+    }
+
+    private function postFleet(array $body)
+    {
+        return $this->withHeaders([
+            'Origin' => rtrim(config('app.url'), '/'),
+            'X-Fleet-Request' => '1',
+        ])->postJson('/api/fleet', ['key' => (string) Str::uuid(), ...$body]);
+    }
+}

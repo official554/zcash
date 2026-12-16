@@ -1,0 +1,21 @@
+body .sync-choice{display:grid;gap:8px;margin:0 0 14px;text-align:center}
+.sync-choice>a,.sync-login a,.sync-tools a{font-weight:750;color:#154acd;text-decoration:none;display:block}
+.entry-panel .sync-choice>a{color:white;background:linear-gradient(105deg,#1054ee,#3476ff);padding:13px 12px;border-radius:14px}
+body .sync-choice small,.sync-tools small{line-height:1.5;color:#596880;font-size:12px}
+.sync-choice span{font-size:12px;font-weight:700;color:#576585;display:flex;align-items:center;gap:10px}
+.sync-choice span:before,.sync-choice span:after{content:'';height:1px;flex:1;background:#e1e6f1}
+body .entry-panel:has(.sync-choice) .entry-submit{background:#edf3ff;color:#1049ba;border:1px solid #b5cafa}
+body .sync-login{background:white;margin:20vh auto;padding:25px;max-width:380px;border-radius:22px;text-align:center}
+.sync-login a{padding:12px}
+.sync-tools{display:grid;background:white;padding:18px;border-radius:18px;gap:6px}
+.sync-tools button,.sync-tools a{padding:10px 0;display:block;text-align:left;color:#2454dd;font-size:15px}
+dialog .sync-form{display:grid;gap:12px;text-align:left;min-width:0}
+dialog .sync-form label{font-size:14px;font-weight:650;display:grid;gap:6px;min-width:0;color:#23315a}
+dialog .sync-form :is(input,textarea,select){font:inherit;font-weight:500;font-size:16px;width:100%;min-width:0;margin:0;border:1px solid #cbd7ee;border-radius:12px;background:white;padding:11px;color:#13264a}
+dialog .sync-form [type=file]{font-size:13px}
+.sync-form [role=alert]{color:#ae253d;font-size:14px}
+.sync-slip{display:grid;gap:4px;text-align:left;border:1px solid #d5def2;padding:12px;border-radius:15px;margin-top:12px;overflow-wrap:anywhere}
+.sync-slip strong,.sync-slip b{text-transform:capitalize}
+.sync-slip b{color:#224ecf}
+.sync-slip p{margin:0}
+

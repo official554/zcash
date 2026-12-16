@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="pearl" x2=".52" y2="1">
+   <stop stop-color="#fff"/><stop offset=".65" stop-color="#f3f6ff"/><stop offset="1" stop-color="#c6d1e1"/>
+  </linearGradient>
+  <linearGradient id="sky" x1=".2" x2=".7" y2="1">
+   <stop stop-color="#8de6ff"/><stop offset=".48" stop-color="#279cf5"/><stop offset="1" stop-color="#1454c1"/>
+  </linearGradient>
+  <linearGradient id="navy" x2=".25" y2="1">
+   <stop stop-color="#426791"/><stop offset=".55" stop-color="#182e59"/><stop offset="1" stop-color="#0e163e"/>
+  </linearGradient>
+  <linearGradient id="sun" x1=".1" x2=".85" y2="1">
+   <stop stop-color="#fffba6"/><stop offset=".32" stop-color="#ffde52"/><stop offset=".82" stop-color="#f1a415"/><stop offset="1" stop-color="#d58500"/>
+  </linearGradient>
+  <linearGradient id="coral" x1=".17" x2=".9" y2="1">
+   <stop stop-color="#ffb49b"/><stop offset=".47" stop-color="#ff7869"/><stop offset="1" stop-color="#e84748"/>
+  </linearGradient>
+  <linearGradient id="side" x2=".7" y2="1">
+   <stop stop-color="#b7c6da"/><stop offset="1" stop-color="#74849b"/>
+  </linearGradient>
+ </defs>
+ <symbol id="fleet" viewBox="0 0 48 48">
+  <rect x="2" y="17" width="44" height="17" rx="7" fill="url(#sky)"/>
+  <rect x="6" y="7" width="36" height="35" rx="11" fill="#5481ae"/>
+  <rect x="6" y="5" width="36" height="35" rx="11" fill="url(#sky)"/>
+  <rect x="8" y="10" width="32" height="26" rx="9" fill="url(#pearl)"/>
+  <rect x="10.5" y="12.5" width="27" height="21" rx="7.5" fill="url(#navy)"/>
+  <path d="M17 24v-3m14 3v-3" stroke="#69edff" stroke-width="4.3" stroke-linecap="round"/>
+  <path d="M21 26q3 4 6 0" fill="none" stroke="#74f4ff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M14 8h10" stroke="#d2fbff" stroke-width="2" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="coin" viewBox="0 0 48 48">
+  <circle cx="24" cy="25" r="21.6" fill="#df920c"/>
+  <circle cx="24" cy="23" r="21" fill="url(#sun)"/>
+  <circle cx="24" cy="23" r="16.9" fill="#f8b829" stroke="#ffeb75" stroke-width="2"/>
+  <circle cx="24" cy="23" r="14.7" fill="url(#sun)" stroke="#dfa01a"/>
+  <path d="m24 11 3.6 7.5 8.2 1.4-6 5.7 1.4 8.2-7.2-4-7.2 4 1.4-8.2-6-5.7 8.2-1.4Z" fill="#ffe87a" stroke="#e79a05" stroke-width="1.25"/>
+  <path d="M8 17Q11 9 21 7" stroke="#fff9b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="payout" viewBox="0 0 48 48">
+  <rect x="2" y="9" width="44" height="33" rx="6" fill="#c94735"/>
+  <rect x="2" y="7" width="44" height="33" rx="6" fill="url(#coral)"/>
+  <path d="M7 10h34" stroke="#ffbeb1" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="7" y="15" width="12" height="11" rx="2" fill="url(#sun)" stroke="#fff1b6"/>
+  <path d="M10 15v11m5-11v11m-8-6h3m5 0h4" fill="none" stroke="#dc9234"/>
+  <path d="M23 25h3m3 0h3m3 0h3" stroke="#ffe8da" stroke-linecap="round" stroke-width="2"/>
+  <path d="m26 34 6-4 2 5zm10-1 5-3-1 6z" fill="#84fbe0" stroke="#8c8576"/>
+ </symbol>
+ <symbol id="mail" viewBox="0 0 48 48">
+  <path d="M3 25 15 8l29 2 1 25-11 9L3 40Z" fill="url(#side)" stroke="#94a8c6"/>
+  <path d="m5 25 12-14 25 1-10 16Z" fill="url(#navy)"/>
+  <g transform="translate(16 2) skewX(-13) rotate(5)">
+   <rect width="25" height="23" rx="3" fill="url(#sky)" stroke="#3971c5"/>
+   <rect x="4" y="5" width="17" height="12" rx="1.5" fill="none" stroke="white" stroke-width="1.6"/>
+   <path d="m5 6 7.5 6L20 6" stroke="white" stroke-width="1.5" fill="none"/>
+  </g>
+  <path d="M2 24 34 28V45L2 41Z" fill="url(#pearl)" stroke="#bdc7d4"/>
+  <path d="m11 31 14 2v6l-14-2Z" fill="url(#sky)"/>
+ </symbol>
+ <symbol id="receipt" viewBox="0 0 48 48">
+  <g transform="rotate(7 24 24)">
+   <path d="M9 4h31v40l-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3Z" fill="url(#pearl)" stroke="#bdc6d6" stroke-width="1.2"/>
+   <g stroke-linecap="round" stroke-width="3.6">
+    <path d="M14 13h2m0 16h-2" stroke="#ffac2c"/><path d="M22 13h11" stroke="#f56b59"/>
+    <path d="M14 21h2m6 0h11" stroke="#56c9bf"/>
+    <path d="M22 29h11" stroke="#2c8efa"/>
+   </g>
+   <path d="M14 35h19" stroke="#b3c2d2" stroke-width="2" stroke-linecap="round"/>
+  </g>
+ </symbol>
+ <symbol id="paper" viewBox="0 0 48 48">
+  <path d="M10 7Q10 3 14 3h15l10 11v26q0 5-5 5H14q-5 0-5-5Z" fill="url(#pearl)" stroke="#bcc6d6"/>
+  <path d="m28 3 11 12h-7q-4 0-4-4Z" fill="url(#sun)" stroke="#f3c54e"/>
+  <path d="M15 24h17m-17 6h17m-17 6h11" stroke="#d5deea" stroke-width="2" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="support" viewBox="0 0 48 48">
+  <path d="M7 27v-3a17 17 0 0 1 34 0v4" stroke="url(#navy)" stroke-width="6" fill="none"/>
+  <path d="M7 24a17 17 0 0 1 34 0" stroke="url(#sky)" stroke-width="4.5" fill="none"/>
+  <path d="M39 31q1 11-13 10" stroke="#31538e" stroke-width="2.5" fill="none"/>
+  <rect x="21" y="38" width="9" height="5" rx="2.5" fill="url(#navy)"/>
+  <rect x="2" y="20" width="13" height="17" rx="6" fill="url(#sky)"/><rect x="33" y="20" width="13" height="17" rx="6" fill="url(#sky)"/>
+  <rect x="10" y="18" width="6" height="21" rx="3" fill="url(#navy)"/><rect x="32" y="18" width="6" height="21" rx="3" fill="url(#navy)"/>
+  <path d="M13 12q5-6 14-5" stroke="#a4ecff" stroke-width="2" stroke-linecap="round" fill="none"/>
+ </symbol>
+ <symbol id="about" viewBox="0 0 48 48">
+  <circle cx="24" cy="25" r="21" fill="#1954a6"/><circle cx="24" cy="23" r="21" fill="url(#sky)"/>
+  <circle cx="24" cy="23" r="17" fill="none" stroke="#acf1ff" stroke-opacity=".63" stroke-width="1.4"/>
+  <circle cx="24" cy="14" r="3.5" fill="white"/><rect x="21" y="20" width="6" height="15" rx="3" fill="white"/>
+  <path d="M9 16Q12 9 19 8" fill="none" stroke="#d9faff" stroke-width="2" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="key" viewBox="0 0 48 48">
+  <g transform="rotate(-33 24 24)" stroke="#e39b15">
+   <path d="M21 19h6v14h6v5h-6v5h-6z" fill="url(#sun)" stroke-width="1.5"/>
+   <circle cx="24" cy="13" r="9" stroke-width="6" fill="none"/>
+   <circle cx="24" cy="12" r="9" stroke="url(#sun)" stroke-width="5.5" fill="none"/>
+   <path d="M17 9q2-4 7-4m-1 19v16" stroke="#fff29c" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  </g>
+ </symbol>
+ <symbol id="edit" viewBox="0 0 48 48">
+  <rect x="2" y="7" width="44" height="34" rx="4" fill="url(#pearl)" stroke="#b1bdce"/>
+  <rect x="6" y="11" width="36" height="4" rx="2" fill="#d0d9e5"/>
+  <rect x="8" y="21" width="15" height="13" rx="4" fill="url(#sky)"/>
+  <rect x="10" y="24" width="11" height="7" rx="3" fill="#16345a"/>
+  <path d="M13 27v1m5-1v1" stroke="#8defff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M28 22h11m-11 5h8m-8 5h10" fill="none" stroke="#7188ab" stroke-width="2.6" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="app" viewBox="0 0 48 48">
+  <rect x="11" y="3" width="27" height="43" rx="5" fill="url(#side)"/>
+  <rect x="10" y="2" width="26" height="42" rx="5" fill="url(#pearl)" stroke="#bfcbde"/>
+  <rect x="18" y="5" width="10" height="2.5" rx="1.25" fill="#71839f"/>
+  <path d="M20 14h6v11h6l-9 10-9-10h6Z" fill="url(#sky)" stroke="#367bdd"/>
+  <rect x="19" y="39" width="8" height="1.8" rx=".9" fill="#879bb5"/>
+ </symbol>
+</svg>

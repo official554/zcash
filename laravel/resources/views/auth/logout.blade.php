@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Sign out · Zcash Fleet</title>
+    <style>
+        *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7ff;color:#141936;font:16px/1.5 system-ui,sans-serif}
+        main{width:min(100%,440px);padding:32px;background:#fff;border-radius:24px;box-shadow:0 12px 42px #233a8714}h1{margin:0 0 8px}p{color:#626984}
+        button,a{display:inline-block;margin:18px 10px 0 0;padding:12px 18px;border:0;border-radius:12px;background:#315af5;color:white;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+        a{background:#edf1ff;color:#315af5}
+    </style>
+</head>
+<body>
+<main>
+    <h1>Sign out?</h1>
+    <p>Your local device profile and virtual credits will remain in this browser.</p>
+    <form method="post" action="/logout">@csrf<button type="submit">Sign out</button><a href="/admin">Cancel</a></form>
+</main>
+</body>
+</html>

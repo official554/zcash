@@ -1,0 +1,664 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\FleetLedger;
+use App\Support\FleetRuleException;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
+
+final class FleetController
+{
+    private const AUDIT_COLUMNS = 'seq,actor,role,member,action,description,amount,at,ref';
+
+    public function handle(Request $request): JsonResponse|Response
+    {
+        try {
+            if ($request->isMethod('get')) {
+                return $this->secure($this->read($request));
+            }
+
+            return $this->secure($this->write($request));
+        } catch (FleetRuleException $error) {
+            return $this->secure(response()->json(['error' => $error->getMessage()], $error->status));
+        } catch (QueryException $error) {
+            if (str_contains(strtolower($error->getMessage()), 'unique')) {
+                return $this->secure(response()->json(['error' => 'This account changed. Refresh and check its latest activity before retrying.'], 409));
+            }
+
+            report($error);
+
+            return $this->secure(response()->json(['error' => 'Could not confirm the operation. Refresh the records before trying again.'], 500));
+        } catch (Throwable $error) {
+            report($error);
+
+            return $this->secure(response()->json(['error' => 'Could not confirm the operation. Refresh the records before trying again.'], 500));
+        }
+    }
+
+    private function secure(JsonResponse|Response $response): JsonResponse|Response
+    {
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Referrer-Policy', 'same-origin');
+
+        return $response;
+    }
+
+    private function read(Request $request): JsonResponse|Response
+    {
+        $user = $request->user();
+        $view = $request->query('view');
+        $now = (int) floor(microtime(true) * 1000);
+
+        if ($view === 'mine') {
+            FleetLedger::check(! (bool) $user->is_admin, 'Member account access required.', 403);
+            $member = DB::table('members')->where('user_id', $user->id)->first();
+            if (! $member) {
+                return response()->json(['error' => 'Sign in as a synced member first.'], 404);
+            }
+
+            $referralCount = DB::table('users')->where('referred_by_id', $user->id)->count();
+            if ($request->query('revision') === $member->id.'-'.$member->version.'-'.FleetLedger::day($now).'-'.$referralCount) {
+                return response()->json(['unchanged' => true]);
+            }
+
+            $detail = $this->memberDetail($member, $now, $user, $referralCount);
+
+            return response()->json($detail + ['admin' => (bool) $user->is_admin]);
+        }
+
+        if ($view === 'qr') {
+            $id = $request->query('id');
+            FleetLedger::check(is_string($id) && Str::isUuid($id), 'Choose a top-up request.', 400);
+            $row = DB::table('requests')->where('id', $id)->first();
+            FleetLedger::check((bool) ($row && $row->qr_image), 'QR code is not available yet.', 404);
+
+            if (! $user->is_admin) {
+                $memberId = DB::table('members')->where('user_id', $user->id)->value('id');
+                FleetLedger::check((bool) ($memberId && $row->member === $memberId), 'Top-up request not found.', 404);
+            }
+
+            $disk = Storage::disk(config('fleet.receipts_disk'));
+            FleetLedger::check($disk->exists($row->qr_image), 'QR code file is unavailable.', 404);
+
+            return response($disk->get($row->qr_image))
+                ->header('Content-Type', $disk->mimeType($row->qr_image) ?: 'application/octet-stream')
+                ->header('Cache-Control', 'private, no-store')
+                ->header('Content-Security-Policy', "default-src 'none'; sandbox")
+                ->header('Content-Disposition', 'inline');
+        }
+
+        FleetLedger::check((bool) $user->is_admin, 'Admin access required.', 403);
+
+        if ($view === 'summary') {
+            return response()->json($this->overview($user->id, $now));
+        }
+
+        if ($view === 'member') {
+            $member = $this->findMember($request->query('id'));
+
+            return response()->json($this->adminMemberDetail($member, $now));
+        }
+
+        if ($view === 'receipt') {
+            $id = $request->query('id');
+            FleetLedger::check(is_string($id) && Str::isUuid($id), 'Choose a receipt.', 400);
+            $row = DB::table('requests')->where('id', $id)->first();
+            FleetLedger::check((bool) ($row && $row->receipt), 'No image attached.', 404);
+            $disk = Storage::disk(config('fleet.receipts_disk'));
+            FleetLedger::check($disk->exists($row->receipt), 'Receipt file unavailable.', 404);
+
+            return response($disk->get($row->receipt))
+                ->header('Content-Type', $disk->mimeType($row->receipt) ?: 'application/octet-stream')
+                ->header('Cache-Control', 'private, no-store')
+                ->header('Content-Security-Policy', "default-src 'none'; sandbox")
+                ->header('Content-Disposition', 'inline');
+        }
+
+        if ($view === 'signal') {
+            $latest = DB::table('audit')->where('notify', true)->orderByDesc('seq')->value('action');
+
+            return response()->json(['message' => $latest ? $latest.' · Open your admin inbox.' : 'New fleet activity.']);
+        }
+
+        if (in_array($view, ['audit', 'alerts'], true)) {
+            $before = filter_var($request->query('before'), FILTER_VALIDATE_INT);
+            FleetLedger::check($before !== false && $before > 0, 'Choose a valid activity cursor.');
+            $query = DB::table('audit')->selectRaw(self::AUDIT_COLUMNS)->where('seq', '<', $before);
+            if ($view === 'alerts') {
+                $query->where('notify', true);
+            }
+
+            return response()->json($query->orderByDesc('seq')->limit(75)->get());
+        }
+
+        FleetLedger::check(false, 'Unknown view.', 404);
+    }
+
+    private function write(Request $request): JsonResponse
+    {
+        $contentType = strtolower(trim(explode(';', (string) $request->header('Content-Type'))[0]));
+        FleetLedger::check($contentType === 'application/json', 'Invalid request format.', 403);
+        FleetLedger::check($request->header('X-Fleet-Request') === '1', 'Invalid request format.', 403);
+        $rawBody = $request->getContent();
+        FleetLedger::check(strlen($rawBody) <= 2_850_000, 'Request data is too large.', 413);
+        $origin = $request->header('Origin');
+        $originParts = is_string($origin) ? parse_url($origin) : false;
+        $originPort = is_array($originParts)
+            ? ($originParts['port'] ?? (($originParts['scheme'] ?? null) === 'https' ? 443 : 80))
+            : null;
+        FleetLedger::check(
+            is_array($originParts)
+                && ($originParts['scheme'] ?? null) === $request->getScheme()
+                && ($originParts['host'] ?? null) === $request->getHost()
+                && $originPort === $request->getPort()
+                && ! isset($originParts['user'], $originParts['pass'], $originParts['path'], $originParts['query'], $originParts['fragment']),
+            'Please reload this site and try again.',
+            403
+        );
+
+        $body = json_decode($rawBody, true);
+        FleetLedger::check(is_array($body) && isset($body['action']), 'Invalid form data.');
+        FleetLedger::check(is_string($body['key'] ?? null) && Str::isUuid($body['key']), 'A unique operation ID is required.');
+
+        $user = $request->user();
+        $adminActions = ['adjust', 'grant', 'review', 'upload_qr'];
+        $userActions = ['signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'confirm_topup', 'cancel_topup', 'apply'];
+        $settingActions = ['seen', 'subscribe', 'unsubscribe'];
+        $admin = in_array($body['action'], $adminActions, true);
+        $setting = in_array($body['action'], $settingActions, true);
+        FleetLedger::check($admin || $setting || in_array($body['action'], $userActions, true), 'Unknown operation.');
+        FleetLedger::check(! (bool) $user->is_admin || $admin || $setting, 'Member account access required.', 403);
+        FleetLedger::check(! ($admin || $setting) || (bool) $user->is_admin, 'Admin access required.', 403);
+
+        if ($setting) {
+            return $this->adminSetting($user->id, $body);
+        }
+
+        $operation = $user->id.':'.$body['key'];
+        $duplicate = DB::table('audit')->where('operation', $operation)->value('seq');
+        if ($duplicate) {
+            return response()->json(['duplicate' => true]);
+        }
+
+        $receiptPath = null;
+        $qrPath = null;
+        try {
+            try {
+                $result = DB::transaction(function () use ($body, $user, $admin, $operation, &$receiptPath, &$qrPath): array {
+                    $now = (int) floor(microtime(true) * 1000);
+                    $memberQuery = DB::table('members')->where('user_id', $user->id);
+                    if ($admin) {
+                        FleetLedger::check(is_string($body['member'] ?? null) && Str::isUuid($body['member']), 'Choose a member.');
+                        $memberQuery = DB::table('members')->where('id', $body['member']);
+                    }
+                    $member = $memberQuery->lockForUpdate()->first();
+
+                    if (! $member && $body['action'] === 'signin' && ! $admin) {
+                        $memberId = (string) Str::uuid();
+                        $state = FleetLedger::newState();
+                        DB::table('members')->insert([
+                            'id' => $memberId,
+                            'user_id' => $user->id,
+                            'name' => 'Pilot',
+                            'email' => $user->email,
+                            'created' => $now,
+                            'login' => $now,
+                            'version' => 1,
+                            'portfolio' => json_encode($state, JSON_THROW_ON_ERROR),
+                        ]);
+                        DB::table('audit')->insert([
+                            'operation' => $operation,
+                            'actor' => $user->email,
+                            'role' => 'Member',
+                            'member' => $memberId,
+                            'version' => 1,
+                            'action' => 'Registered',
+                            'description' => 'Synced account',
+                            'amount' => 5000,
+                            'ref' => '',
+                            'at' => $now,
+                            'notify' => true,
+                        ]);
+                        DB::table('movements')->insert([
+                            'member' => $memberId,
+                            'operation' => $operation,
+                            'label' => 'Welcome credit',
+                            'amount' => 5000,
+                            'at' => $now,
+                        ]);
+
+                        return ['action' => 'Registered', 'value' => 5000, 'ref' => ''];
+                    }
+
+                    FleetLedger::check((bool) $member, 'Sign in as a synced member first.', 404);
+                    if ($body['action'] !== 'signin') {
+                        FleetLedger::check($admin || ($body['account'] ?? null) === $member->id, 'Session changed. Please sign in again.', 401);
+                        FleetLedger::check(isset($body['version']) && (int) $body['version'] === (int) $member->version, 'This account changed. Refresh and check its latest activity before retrying.', 409);
+                    }
+
+                    $reviewRequest = null;
+                    if (in_array($body['action'], ['review', 'confirm_topup', 'cancel_topup'], true)) {
+                        FleetLedger::check(is_string($body['request'] ?? null) && Str::isUuid($body['request']), 'Choose a wallet request.');
+                        $reviewRequest = DB::table('requests')->where('id', $body['request'])->where('member', $member->id)->lockForUpdate()->first();
+                    }
+
+                    if ($body['action'] === 'upload_qr') {
+                        return $this->uploadTopupQr($member, $user, $body, $operation, $now, $qrPath);
+                    }
+
+                    if ($body['action'] === 'request') {
+                        $pending = DB::table('requests')->where('member', $member->id)->where('status', 'pending')->count();
+                        FleetLedger::check($pending < 20, 'Wait for pending requests to be reviewed.', 409);
+                    }
+                    if ($body['action'] === 'apply') {
+                        $last = DB::table('applications')->where('member', $member->id)->orderByDesc('created')->value('created');
+                        FleetLedger::check(! $last || FleetLedger::day((int) $last) < FleetLedger::day($now), 'You already applied today.', 409);
+                    }
+
+                    $state = FleetLedger::decodeState($member->portfolio);
+                    $name = $member->name;
+                    $outcome = FleetLedger::apply($state, $body, $now, $reviewRequest, $member->id, $name);
+                    $version = (int) $member->version + 1;
+                    $stateJson = json_encode($state, JSON_THROW_ON_ERROR);
+
+                    DB::table('audit')->insert([
+                        'operation' => $operation,
+                        'actor' => $user->email,
+                        'role' => $admin ? 'Admin' : 'Member',
+                        'member' => $member->id,
+                        'version' => $version,
+                        'action' => $outcome['action'],
+                        'description' => $outcome['description'],
+                        'amount' => $outcome['value'],
+                        'ref' => $outcome['ref'],
+                        'at' => $now,
+                        'notify' => $outcome['notify'],
+                    ]);
+                    DB::table('members')->where('id', $member->id)->where('version', $member->version)->update([
+                        'portfolio' => $stateJson,
+                        'name' => $name,
+                        'email' => $user->email,
+                        'login' => $body['action'] === 'signin' ? $now : $member->login,
+                        'version' => $version,
+                    ]);
+
+                    foreach ($outcome['movement'] as [$label, $amount]) {
+                        DB::table('movements')->insert([
+                            'member' => $member->id,
+                            'operation' => $operation,
+                            'label' => $label,
+                            'amount' => $amount,
+                            'at' => $now,
+                        ]);
+                    }
+
+                    if ($outcome['application']) {
+                        DB::table('applications')->insert([
+                            'id' => $outcome['application']['id'],
+                            'member' => $member->id,
+                            ...$outcome['application'],
+                            'created' => $now,
+                        ]);
+                    }
+                    if ($outcome['decision']) {
+                        DB::table('requests')->where('id', $outcome['ref'])->where('member', $member->id)->where('status', 'pending')->update([
+                            'status' => $outcome['decision'],
+                            'reviewed' => $now,
+                            'reason' => $outcome['description'],
+                        ]);
+                    }
+                    if ($outcome['confirmation']) {
+                        $updatedRequest = DB::table('requests')
+                            ->where('id', $outcome['ref'])
+                            ->where('member', $member->id)
+                            ->where('status', 'pending')
+                            ->where('confirmed', false)
+                            ->update(['confirmed' => true, 'confirmed_at' => $now]);
+                        FleetLedger::check($updatedRequest === 1, 'Top-up request changed. Refresh and try again.', 409);
+                    }
+                    if ($outcome['cancellation']) {
+                        $updatedRequest = DB::table('requests')
+                            ->where('id', $outcome['ref'])
+                            ->where('member', $member->id)
+                            ->where('status', 'pending')
+                            ->where('confirmed', false)
+                            ->update([
+                                'status' => 'cancelled',
+                                'reviewed' => $now,
+                                'reason' => 'Cancelled by member',
+                            ]);
+                        FleetLedger::check($updatedRequest === 1, 'Top-up request changed. Refresh and try again.', 409);
+                    }
+                    if ($outcome['newRequest']) {
+                        if ($requestImage = $body['image'] ?? null) {
+                            [$bytes] = $this->decodeImage($requestImage);
+                            $receiptPath = 'receipts/'.$outcome['ref'];
+                            $stored = Storage::disk(config('fleet.receipts_disk'))->put($receiptPath, $bytes, ['visibility' => 'private']);
+                            FleetLedger::check($stored, 'Could not store the receipt image.', 503);
+                        }
+                        DB::table('requests')->insert([
+                            'id' => $outcome['newRequest']['id'],
+                            'member' => $member->id,
+                            'kind' => $outcome['newRequest']['kind'],
+                            'amount' => $outcome['newRequest']['amount'],
+                            'channel' => $outcome['newRequest']['channel'],
+                            'note' => $outcome['newRequest']['note'],
+                            'receipt' => $receiptPath,
+                            'qr_image' => null,
+                            'qr_required' => $outcome['newRequest']['kind'] === 'deposit',
+                            'confirmed' => false,
+                            'confirmed_at' => null,
+                            'status' => 'pending',
+                            'created' => $now,
+                        ]);
+                    }
+
+                    if (! $admin && $body['action'] === 'activate') {
+                        $this->creditReferralCommission($user, $body, $outcome, $operation, $now);
+                    }
+
+                    return ['action' => $outcome['action'], 'value' => $outcome['value'], 'ref' => $outcome['ref']];
+                });
+            } catch (QueryException $error) {
+                if (str_contains(strtolower($error->getMessage()), 'unique')
+                    && DB::table('audit')->where('operation', $operation)->exists()) {
+                    if ($receiptPath) {
+                        Storage::disk(config('fleet.receipts_disk'))->delete($receiptPath);
+                        $receiptPath = null;
+                    }
+                    if ($qrPath) {
+                        Storage::disk(config('fleet.receipts_disk'))->delete($qrPath);
+                        $qrPath = null;
+                    }
+
+                    return response()->json(['duplicate' => true]);
+                }
+
+                throw $error;
+            }
+        } catch (Throwable $error) {
+            if ($receiptPath) {
+                Storage::disk(config('fleet.receipts_disk'))->delete($receiptPath);
+            }
+            if ($qrPath) {
+                Storage::disk(config('fleet.receipts_disk'))->delete($qrPath);
+            }
+            throw $error;
+        }
+
+        return response()->json($result);
+    }
+
+    private function adminSetting(int $userId, array $body): JsonResponse
+    {
+        FleetLedger::check(in_array($body['action'], ['seen', 'subscribe', 'unsubscribe'], true), 'Unknown operation.');
+
+        if ($body['action'] === 'seen') {
+            FleetLedger::check(is_int($body['seq'] ?? null) && $body['seq'] >= 0);
+            $seen = (int) DB::table('users')->where('id', $userId)->value('seen');
+            $latest = (int) (DB::table('audit')->max('seq') ?? 0);
+            DB::table('users')->where('id', $userId)->update(['seen' => max($seen, min($body['seq'], $latest))]);
+
+            return response()->json(['ok' => true]);
+        }
+
+        $endpoint = $body['endpoint'] ?? null;
+        FleetLedger::check(is_string($endpoint) && strlen($endpoint) <= 2048, 'Invalid notification endpoint.');
+        $parts = parse_url($endpoint);
+        $host = is_array($parts) ? strtolower((string) ($parts['host'] ?? '')) : '';
+        $allowedHost = in_array($host, ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com'], true)
+            || str_ends_with($host, '.notify.windows.com')
+            || str_ends_with($host, '.push.apple.com');
+        FleetLedger::check(
+            is_array($parts)
+                && ($parts['scheme'] ?? null) === 'https'
+                && $allowedHost
+                && strlen((string) ($parts['path'] ?? '')) > 2
+                && ! isset($parts['user'], $parts['pass'], $parts['port'], $parts['fragment']),
+            'This notification provider is not supported.'
+        );
+
+        if ($body['action'] === 'subscribe') {
+            $endpointHash = hash('sha256', $endpoint);
+            DB::table('push_devices')->updateOrInsert(
+                ['endpoint_hash' => $endpointHash],
+                ['endpoint' => $endpoint, 'user_id' => $userId, 'created' => (int) floor(microtime(true) * 1000)]
+            );
+        } else {
+            DB::table('push_devices')->where('endpoint_hash', hash('sha256', $endpoint))->where('user_id', $userId)->delete();
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function overview(int $adminId, int $now): array
+    {
+        $members = DB::table('members')->orderByDesc('created')->get();
+        $counts = array_fill(0, count(FleetLedger::NAMES), 0);
+        foreach ($members as $member) {
+            $state = FleetLedger::decodeState($member->portfolio);
+            foreach ($state['fleet'] as $bot) {
+                if (FleetLedger::day($now) < $bot['start'] + FleetLedger::TERM) {
+                    $counts[$bot['i']]++;
+                }
+            }
+        }
+        $latest = fn (bool $alerts) => DB::table('audit')->selectRaw(self::AUDIT_COLUMNS)
+            ->when($alerts, fn ($query) => $query->where('notify', true))
+            ->orderByDesc('seq')->limit(75)->get();
+        $events = $latest(false);
+        $alerts = $latest(true);
+        $seen = (int) DB::table('users')->where('id', $adminId)->value('seen');
+
+        return [
+            'counts' => $counts,
+            'members' => $members->map(fn ($member) => FleetLedger::summary($member, $now)),
+            'requests' => $this->requestRows(),
+            'applications' => DB::table('applications')->orderByDesc('created')->get(),
+            'events' => $events,
+            'alerts' => $alerts,
+            'seen' => $seen,
+            'unread' => DB::table('audit')->where('notify', true)->where('seq', '>', $seen)->count(),
+            'names' => FleetLedger::NAMES,
+            'costs' => FleetLedger::COSTS,
+            'day' => FleetLedger::day($now),
+            'key' => null,
+        ];
+    }
+
+    private function memberDetail(object $member, int $now, object $user, int $referralCount): array
+    {
+        $moves = DB::table('movements')->where('member', $member->id)->orderByDesc('id')->get()->all();
+        $requests = $this->requestRows($member->id);
+        $applications = DB::table('applications')->where('member', $member->id)->orderByDesc('created')->get();
+        $state = FleetLedger::decodeState($member->portfolio);
+        $referredUserIds = DB::table('users')->where('referred_by_id', $user->id)->pluck('id');
+        $referredMemberIds = DB::table('members')->whereIn('user_id', $referredUserIds)->pluck('id');
+        $referralActivations = $referredMemberIds->isEmpty()
+            ? 0
+            : DB::table('audit')->whereIn('member', $referredMemberIds)->where('action', 'Activated bot')->count();
+        $referralCommission = DB::table('movements')
+            ->where('member', $member->id)
+            ->where('label', 'like', 'Referral commission · %')
+            ->sum('amount');
+        $pilot = FleetLedger::publicView($member, $moves, $now);
+        $pilot['referralCode'] = $user->referral_code;
+        $pilot['referralCount'] = $referralCount;
+        $pilot['referralActivations'] = $referralActivations;
+        $pilot['referralCommission'] = (int) $referralCommission / 100;
+
+        return [
+            'pilot' => $pilot,
+            'version' => (int) $member->version,
+            'id' => $member->id,
+            'referralCount' => $referralCount,
+            'requests' => $requests,
+            'applications' => $applications,
+            'day' => FleetLedger::day($now),
+        ];
+    }
+
+    private function creditReferralCommission(object $user, array $body, array $outcome, string $operation, int $now): void
+    {
+        $inviterId = DB::table('users')->where('id', $user->id)->value('referred_by_id');
+        if (! $inviterId) {
+            return;
+        }
+
+        $inviterUser = DB::table('users')->where('id', $inviterId)->lockForUpdate()->first();
+        FleetLedger::check((bool) ($inviterUser && ! $inviterUser->is_admin), 'Referral account is unavailable. Please contact support.', 409);
+
+        $inviter = DB::table('members')->where('user_id', $inviterId)->lockForUpdate()->first();
+        FleetLedger::check((bool) $inviter, 'Referral wallet is unavailable. Please contact support.', 409);
+
+        $botIndex = $body['bot'];
+        $amount = intdiv(FleetLedger::COSTS[$botIndex] * 100 * FleetLedger::REFERRAL_PERCENT, 100);
+        $state = FleetLedger::decodeState($inviter->portfolio);
+        $state['base'] += $amount;
+        $version = (int) $inviter->version + 1;
+        $referralOperation = $operation.':referral';
+        $description = FleetLedger::NAMES[$botIndex].' activation · '.FleetLedger::REFERRAL_PERCENT.'% virtual commission';
+
+        DB::table('audit')->insert([
+            'operation' => $referralOperation,
+            'actor' => $user->email,
+            'role' => 'Member',
+            'member' => $inviter->id,
+            'version' => $version,
+            'action' => 'Referral commission',
+            'description' => $description,
+            'amount' => $amount,
+            'ref' => $outcome['ref'],
+            'at' => $now,
+            'notify' => false,
+        ]);
+
+        $updated = DB::table('members')
+            ->where('id', $inviter->id)
+            ->where('version', $inviter->version)
+            ->update([
+                'portfolio' => json_encode($state, JSON_THROW_ON_ERROR),
+                'version' => $version,
+            ]);
+        FleetLedger::check($updated === 1, 'Referral wallet changed. Please retry the activation.', 409);
+
+        DB::table('movements')->insert([
+            'member' => $inviter->id,
+            'operation' => $referralOperation,
+            'label' => 'Referral commission · '.FleetLedger::NAMES[$botIndex],
+            'amount' => $amount,
+            'at' => $now,
+        ]);
+    }
+
+    private function uploadTopupQr(object $member, object $user, array $body, string $operation, int $now, ?string &$qrPath): array
+    {
+        FleetLedger::check(is_string($body['request'] ?? null) && Str::isUuid($body['request']), 'Choose a top-up request.');
+        $request = DB::table('requests')
+            ->where('id', $body['request'])
+            ->where('member', $member->id)
+            ->lockForUpdate()
+            ->first();
+        FleetLedger::check((bool) ($request && $request->kind === 'deposit' && $request->status === 'pending' && $request->qr_required), 'Top-up request is unavailable.', 409);
+        FleetLedger::check(! $request->qr_image, 'A QR code is already attached to this request.', 409);
+
+        [$bytes, $mime] = $this->decodeImage($body['image'] ?? null);
+        $extension = match ($mime) {
+            'image/png' => 'png',
+            'image/jpeg' => 'jpg',
+            'image/webp' => 'webp',
+            default => '',
+        };
+        FleetLedger::check($extension !== '', 'Use a PNG, JPG or WebP QR image.');
+
+        $qrPath = 'topup-qr/'.$request->id.'.'.$extension;
+        $disk = Storage::disk(config('fleet.receipts_disk'));
+        FleetLedger::check($disk->put($qrPath, $bytes, ['visibility' => 'private']), 'Could not store the QR image.', 503);
+
+        $updatedRequest = DB::table('requests')
+            ->where('id', $request->id)
+            ->where('status', 'pending')
+            ->whereNull('qr_image')
+            ->update(['qr_image' => $qrPath]);
+        FleetLedger::check($updatedRequest === 1, 'Top-up request changed. Refresh and try again.', 409);
+
+        $version = (int) $member->version + 1;
+        DB::table('audit')->insert([
+            'operation' => $operation,
+            'actor' => $user->email,
+            'role' => 'Admin',
+            'member' => $member->id,
+            'version' => $version,
+            'action' => 'Top-up QR uploaded',
+            'description' => 'Admin uploaded a QR image for the pending top-up',
+            'amount' => 0,
+            'ref' => $request->id,
+            'at' => $now,
+            'notify' => false,
+        ]);
+        $updatedMember = DB::table('members')
+            ->where('id', $member->id)
+            ->where('version', $member->version)
+            ->update(['version' => $version]);
+        FleetLedger::check($updatedMember === 1, 'Member record changed. Refresh and try again.', 409);
+
+        return ['action' => 'QR uploaded', 'value' => 0, 'ref' => $request->id];
+    }
+
+    private function adminMemberDetail(object $member, int $now): array
+    {
+        $state = FleetLedger::decodeState($member->portfolio);
+        $moves = DB::table('movements')->where('member', $member->id)->orderByDesc('id')->get()->all();
+
+        return FleetLedger::summary($member, $now) + [
+            'requests' => $this->requestRows($member->id),
+            'applications' => DB::table('applications')->where('member', $member->id)->orderByDesc('created')->get(),
+            'signins' => DB::table('audit')->select(['at', 'action'])->where('member', $member->id)->whereIn('action', ['Registered', 'Signed in'])->orderByDesc('seq')->get(),
+            'fleet' => $state['fleet'],
+            'transactions' => FleetLedger::transactions($state, $moves, $now),
+            'day' => FleetLedger::day($now),
+        ];
+    }
+
+    private function findMember(mixed $id): object
+    {
+        FleetLedger::check(is_string($id) && Str::isUuid($id), 'Choose a member.');
+        $member = DB::table('members')->where('id', $id)->first();
+        FleetLedger::check((bool) $member, 'Member not found.', 404);
+
+        return $member;
+    }
+
+    private function requestRows(?string $memberId = null): Collection
+    {
+        return DB::table('requests')
+            ->selectRaw('id,member,kind,amount,channel,note,receipt IS NOT NULL AS attached,qr_image IS NOT NULL AS qr_uploaded,qr_required,confirmed,status,created,reviewed,reason')
+            ->when($memberId, fn ($query) => $query->where('member', $memberId))
+            ->orderByDesc('created')
+            ->get();
+    }
+
+    private function decodeImage(mixed $value): array
+    {
+        FleetLedger::check(is_string($value) && strlen($value) < 2_820_000, 'Use a PNG, JPEG or WebP demo image under 2 MB.');
+        if (! preg_match('/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+\/=]+)$/', $value, $matches)) {
+            FleetLedger::check(false, 'Use a PNG, JPEG or WebP image.');
+        }
+        $bytes = base64_decode($matches[2], true);
+        FleetLedger::check($bytes !== false && strlen($bytes) > 16 && strlen($bytes) <= 2 * 1024 * 1024, 'Invalid receipt image.');
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        FleetLedger::check($mime === 'image/'.$matches[1] || ($matches[1] === 'jpeg' && $mime === 'image/jpeg'), 'Invalid receipt image.');
+        FleetLedger::check(@getimagesizefromstring($bytes) !== false, 'Invalid receipt image.');
+
+        return [$bytes, $mime];
+    }
+}

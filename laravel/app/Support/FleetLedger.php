@@ -1,0 +1,377 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Str;
+use RuntimeException;
+
+final class FleetLedger
+{
+    public const NAMES = ['Pixel', 'Echo', 'Spark', 'Bolt', 'Nova', 'Nexus', 'Titan', 'Omega'];
+
+    public const COSTS = [300, 800, 1500, 3000, 5000, 8000, 12000, 20000];
+
+    private const RATES = [75, 216, 435, 930, 1650, 2800, 4400, 8000];
+
+    public const TERM = 60;
+
+    public const REFERRAL_PERCENT = 30;
+
+    private const DAY_MS = 86_400_000;
+
+    private const MANILA_OFFSET_MS = 28_800_000;
+
+    public static function newState(): array
+    {
+        return ['base' => 5000, 'held' => 0, 'fleet' => [], 'members' => 0, 'payout' => 'GCash'];
+    }
+
+    public static function day(int $milliseconds): int
+    {
+        return (int) floor(($milliseconds + 28_800_000) / 86_400_000);
+    }
+
+    public static function figures(array $state, int $now): array
+    {
+        $available = $state['base'];
+        $invested = 0;
+        $active = 0;
+
+        foreach ($state['fleet'] as $bot) {
+            $elapsed = self::creditCount($bot, $now);
+            $available += $elapsed * self::RATES[$bot['i']] * 100;
+            if ($elapsed < self::TERM) {
+                $active++;
+                if (! $bot['granted']) {
+                    $invested += self::COSTS[$bot['i']] * 100;
+                }
+            }
+        }
+
+        return ['available' => $available, 'held' => $state['held'], 'invested' => $invested, 'active' => $active];
+    }
+
+    public static function summary(object|array $member, int $now): array
+    {
+        $member = (array) $member;
+        $id = (string) $member['id'];
+        $state = self::decodeState($member['portfolio']);
+
+        return [
+            'id' => $id,
+            'licence' => 'U'.strtoupper(substr(str_replace('-', '', $id), 0, 12)),
+            'email' => $member['email'],
+            'name' => $member['name'],
+            'created' => (int) $member['created'],
+            'login' => (int) $member['login'],
+            'version' => (int) $member['version'],
+            ...self::figures($state, $now),
+        ];
+    }
+
+    public static function publicView(object|array $member, array $rows, int $now): array
+    {
+        $member = (array) $member;
+        $state = self::decodeState($member['portfolio']);
+        $entries = self::transactions($state, $rows, $now);
+        $log = array_map(fn (array $entry) => [
+            $entry['label'],
+            $entry['amount'] / 100,
+            self::day((int) $entry['at']),
+        ], $entries);
+        $fleet = array_map(fn (array $bot) => [
+            ...$bot,
+            'last' => $bot['start'] + self::creditCount($bot, $now),
+            'paid' => self::creditCount($bot, $now),
+            'lastCreditAt' => self::lastCreditAt($bot)
+                + max(0, self::creditCount($bot, $now) - self::legacyPaid($bot)) * self::DAY_MS,
+        ], $state['fleet']);
+
+        return [
+            'members' => $state['members'],
+            'payout' => $state['payout'],
+            'name' => $member['name'],
+            'licence' => 'U'.strtoupper(substr(str_replace('-', '', (string) $member['id']), 0, 12)),
+            'balance' => self::figures($state, $now)['available'] / 100,
+            'held' => $state['held'] / 100,
+            'fleet' => $fleet,
+            'log' => $log,
+        ];
+    }
+
+    public static function transactions(array $state, array $rows, int $now): array
+    {
+        $entries = array_map(fn ($entry) => (array) $entry, $rows);
+
+        foreach ($state['fleet'] as $bot) {
+            $legacyPaid = self::legacyPaid($bot);
+            $credited = self::creditCount($bot, $now);
+            for ($cycle = 1; $cycle <= $credited; $cycle++) {
+                $at = $cycle <= $legacyPaid
+                    ? ($bot['start'] + $cycle) * self::DAY_MS - self::MANILA_OFFSET_MS
+                    : self::lastCreditAt($bot) + ($cycle - $legacyPaid) * self::DAY_MS;
+                $entries[] = [
+                    'label' => self::NAMES[$bot['i']].' output',
+                    'amount' => 100 * self::RATES[$bot['i']],
+                    'at' => $at,
+                ];
+            }
+        }
+
+        usort($entries, fn (array $left, array $right) => $right['at'] <=> $left['at']);
+
+        return $entries;
+    }
+
+    public static function apply(array &$state, array $body, int $now, ?object $request = null, ?string $memberId = null, ?string &$memberName = null): array
+    {
+        $today = self::day($now);
+        $initial = self::figures($state, $now);
+        $movement = [];
+        $action = '';
+        $description = '';
+        $value = 0;
+        $ref = '';
+        $newRequest = null;
+        $decision = null;
+        $confirmation = false;
+        $cancellation = false;
+        $application = null;
+
+        $add = static function (string $label, int $amount) use (&$state, &$movement, $now): void {
+            self::check(self::figures($state, $now)['available'] + $amount >= 0, 'Insufficient available credits.', 409);
+            $state['base'] += $amount;
+            $movement[] = [$label, $amount];
+        };
+        $reason = static fn (): string => self::field($body['reason'] ?? null, 3, 240, 'Reason');
+
+        switch ($body['action'] ?? '') {
+            case 'signin':
+                $action = 'Signed in';
+                break;
+            case 'rename':
+                $memberName = self::field($body['name'] ?? null, 1, 18, 'Name');
+                self::check((bool) preg_match('/^[a-zA-Z0-9 _-]+$/', $memberName), 'Use letters, numbers, spaces, underscores or hyphens.');
+                $action = 'Changed display name';
+                $description = $memberName;
+                break;
+            case 'payout':
+                self::check(in_array($body['channel'] ?? null, ['GCash', 'Maya'], true));
+                $state['payout'] = $body['channel'];
+                $action = 'Changed simulated wallet';
+                $description = $state['payout'];
+                break;
+            case 'claim':
+                self::check(($state['claim'] ?? null) !== $today, 'Already claimed today.', 409);
+                $state['claim'] = $today;
+                $action = 'Daily check-in';
+                $value = random_int(2, 10) * 100;
+                $add('Check-in reward', $value);
+                break;
+            case 'spin':
+                self::check(($state['claim'] ?? null) === $today && ($state['spin'] ?? null) !== $today, 'Check in first. One spin per day.', 409);
+                $state['spin'] = $today;
+                $action = 'Capsule claim';
+                $value = random_int(1, 20) * 100;
+                $add('Capsule reward', $value);
+                break;
+            case 'gift':
+                self::check(empty($state['gift']) && in_array(strtoupper(trim((string) ($body['code'] ?? ''))), ['ZCASH', 'GRIDBOT'], true), 'Code invalid or already used.');
+                $state['gift'] = true;
+                $action = 'Gift claim';
+                $value = 30000;
+                $add('Gift code', $value);
+                break;
+            case 'adjust':
+                self::check(in_array($body['direction'] ?? null, ['credit', 'deduct'], true));
+                $description = $reason();
+                $value = self::amount($body['amount'] ?? null) * ($body['direction'] === 'credit' ? 1 : -1);
+                $action = $value > 0 ? 'Admin credit' : 'Admin deduction';
+                $add($action, $value);
+                break;
+            case 'grant':
+            case 'activate':
+                $index = $body['bot'] ?? null;
+                $isGrant = $body['action'] === 'grant';
+                self::check(is_int($index) && $index >= 0 && $index < count(self::NAMES), 'Select a bot.');
+                self::check(count($state['fleet']) < 500, 'This fleet has reached the 500 bot limit.');
+                if ($isGrant) {
+                    self::check(in_array($body['funding'] ?? null, ['free', 'wallet'], true), 'Choose how to fund this activation.');
+                }
+                $free = $isGrant && $body['funding'] === 'free';
+                $value = $free ? 0 : -self::COSTS[$index] * 100;
+                $action = $free ? 'Granted bot' : ($isGrant ? 'Activated for member' : 'Activated bot');
+                $description = self::NAMES[$index].' · L'.($index + 1).($isGrant ? ' · '.$reason() : '');
+                $ref = (string) Str::uuid();
+                $state['fleet'][] = [
+                    'i' => $index,
+                    'unit' => $ref,
+                    'start' => $today,
+                    'activated' => $now,
+                    'legacyPaid' => 0,
+                    'lastCreditAt' => $now,
+                    'granted' => $free,
+                ];
+                $add(($free ? 'Granted ' : 'Activated ').self::NAMES[$index], $value);
+                break;
+            case 'request':
+                self::check(in_array($body['kind'] ?? null, ['deposit', 'withdrawal'], true));
+                $deposit = $body['kind'] === 'deposit';
+                $value = self::amount($body['amount'] ?? null, $deposit ? 50000 : 100000);
+                self::check($value >= ($deposit ? 30000 : 100), $deposit ? 'Minimum deposit is 300 virtual credits.' : 'Minimum withdrawal is 1 virtual credit.');
+                self::check(in_array($body['channel'] ?? null, $deposit ? ['InstaPay', 'GCash', 'Maya'] : ['GCash', 'Maya'], true), 'Choose a supported demo method.');
+                if (! $deposit) {
+                    $add('Withdrawal held', -$value);
+                    $state['held'] += $value;
+                }
+                $ref = (string) Str::uuid();
+                $action = ucfirst($body['kind']).' requested';
+                $description = $body['channel'].' simulation';
+                $newRequest = [
+                    'id' => $ref,
+                    'kind' => $body['kind'],
+                    'amount' => $value,
+                    'channel' => $body['channel'],
+                    'note' => self::field($body['note'] ?? '', 0, 180, 'Note'),
+                ];
+                break;
+            case 'review':
+                self::check($request && $request->member === $memberId && $request->status === 'pending', 'Request has already been reviewed or is unavailable.', 409);
+                self::check(in_array($body['decision'] ?? null, ['approved', 'rejected'], true));
+                $decision = $body['decision'];
+                $approve = $decision === 'approved';
+                if ($request->kind === 'deposit' && $approve && $request->qr_required) {
+                    self::check((bool) $request->qr_image, 'The admin QR code has not been uploaded yet.', 409);
+                }
+                $ref = $request->id;
+                $value = (int) $request->amount;
+                $action = ucfirst($request->kind).' '.$decision;
+                $description = self::field($body['reason'] ?? '', $approve ? 0 : 3, 240, 'Review note');
+                if ($request->kind === 'deposit') {
+                    if ($approve) {
+                        $add('Top-up · '.$request->channel.' simulation', $value);
+                    }
+                } else {
+                    self::check($initial['held'] >= $value, 'Held balance needs reconciliation.', 409);
+                    $state['held'] -= $value;
+                    if (! $approve) {
+                        $add('Withdrawal released', $value);
+                    } else {
+                        $movement[] = ['Withdrawal completed', 0];
+                    }
+                }
+                break;
+            case 'confirm_topup':
+                self::check($request && $request->member === $memberId && $request->kind === 'deposit'
+                    && $request->status === 'pending' && $request->qr_required, 'Top-up request is unavailable.', 409);
+                self::check((bool) $request->qr_image, 'The admin QR code is still loading.', 409);
+                self::check(! (bool) $request->confirmed, 'This top-up was already confirmed.', 409);
+                $confirmation = true;
+                $ref = $request->id;
+                $action = 'Top-up confirmed';
+                $description = 'Member confirmed the virtual top-up';
+                break;
+            case 'cancel_topup':
+                self::check($request && $request->member === $memberId && $request->kind === 'deposit'
+                    && $request->status === 'pending' && $request->qr_required, 'Top-up request is unavailable.', 409);
+                self::check(! (bool) $request->confirmed, 'A confirmed top-up cannot be edited.', 409);
+                $cancellation = true;
+                $ref = $request->id;
+                $action = 'Top-up request cancelled';
+                $description = 'Member cancelled the pending virtual top-up';
+                break;
+            case 'apply':
+                $application = [
+                    'id' => (string) Str::uuid(),
+                    'city' => self::field($body['city'] ?? null, 2, 80, 'Location'),
+                    'proposal' => self::field($body['proposal'] ?? null, 5, 800, 'Proposal'),
+                ];
+                $ref = $application['id'];
+                $action = 'Franchise application';
+                $description = $application['city'];
+                break;
+            default:
+                self::check(false, 'Unknown action.');
+        }
+
+        $balances = self::figures($state, $now);
+        self::check($balances['available'] >= 0 && $balances['held'] >= 0, 'Balance out of range.', 409);
+
+        return compact('action', 'description', 'value', 'ref', 'newRequest', 'decision', 'confirmation', 'cancellation', 'application', 'movement')
+            + ['notify' => in_array($action, ['Daily check-in', 'Capsule claim', 'Gift claim'], true)
+                || $newRequest !== null
+                || $confirmation
+                || $application !== null];
+    }
+
+    public static function amount(mixed $value, int $max = 1_000_000): int
+    {
+        self::check(is_string($value) && preg_match('/^\d{1,7}(?:\.\d{1,2})?$/', $value), 'Use a positive amount with up to two decimals.');
+        [$units, $decimal] = array_pad(explode('.', $value, 2), 2, '');
+        $cents = ((int) $units * 100) + (int) str_pad($decimal, 2, '0');
+        self::check($cents > 0 && $cents <= $max * 100, 'Use an amount above zero and up to '.number_format($max).'.');
+
+        return $cents;
+    }
+
+    public static function field(mixed $value, int $min, int $max, string $label = 'Text'): string
+    {
+        $text = is_string($value) ? trim($value) : '';
+        self::check(mb_strlen($text) >= $min && mb_strlen($text) <= $max, $label.' must contain '.$min.' to '.$max.' characters.');
+
+        return $text;
+    }
+
+    public static function decodeState(mixed $value): array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+
+        $state = json_decode((string) $value, true);
+        if (! is_array($state)) {
+            throw new RuntimeException('Invalid fleet portfolio data.');
+        }
+
+        return $state;
+    }
+
+    private static function creditCount(array $bot, int $now): int
+    {
+        $legacyPaid = self::legacyPaid($bot);
+        $lastCreditAt = self::lastCreditAt($bot);
+        $cyclesSinceLastCredit = $now >= $lastCreditAt
+            ? (int) floor(($now - $lastCreditAt) / self::DAY_MS)
+            : 0;
+
+        return min(self::TERM, $legacyPaid + $cyclesSinceLastCredit);
+    }
+
+    private static function legacyPaid(array $bot): int
+    {
+        return min(self::TERM, max(0, (int) ($bot['legacyPaid'] ?? 0)));
+    }
+
+    private static function lastCreditAt(array $bot): int
+    {
+        if (isset($bot['lastCreditAt']) && is_numeric($bot['lastCreditAt'])) {
+            return (int) $bot['lastCreditAt'];
+        }
+
+        $legacyPaid = self::legacyPaid($bot);
+        if ($legacyPaid > 0) {
+            return ((int) $bot['start'] + $legacyPaid) * self::DAY_MS - self::MANILA_OFFSET_MS;
+        }
+
+        return isset($bot['activated']) && is_numeric($bot['activated'])
+            ? (int) $bot['activated']
+            : (int) $bot['start'] * self::DAY_MS - self::MANILA_OFFSET_MS;
+    }
+
+    public static function check(bool $valid, string $message = 'Invalid request.', int $status = 400): void
+    {
+        if (! $valid) {
+            throw new FleetRuleException($message, $status);
+        }
+    }
+}
