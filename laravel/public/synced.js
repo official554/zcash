@@ -199,10 +199,8 @@ const synced=(()=>{
   modal.querySelectorAll('.methods button').forEach((button,key)=>button.setAttribute('aria-pressed',String(key===index)))
  }
  async function reviewTopup(){
-  if(!pendingTopup.validAmount(topupAmount)){
-   pendingTopup={amount:topupAmount,channel:topupMethod}
-  }
-  if(!pendingTopup)return
+  if(!simulator.validAmount(topupAmount))return
+  pendingTopup={amount:topupAmount,channel:topupMethod}
   const amount=pendingTopup.amount,channel=pendingTopup.channel,button=modal.querySelector('.primary')
   if(button)button.disabled=true
   await act('request',{kind:'deposit',amount,channel,note:''},topupWaiting)
