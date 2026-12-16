@@ -1,1 +1,1 @@
-{"type":"module","dependencies":{"three":"0.180.0","pusher-js":"8.6.0","esbuild":"0.28.2"},"scripts":{"build":"cd .. && node source/models.mjs && esbuild source/center.js --bundle --minify --format=esm --outfile=public/ops/center.js"}}
+{"type":"module","dependencies":{"three":"0.180.0","esbuild":"0.28.2"},"scripts":{"build":"cd .. && node source/models.mjs && esbuild source/center.js --bundle --minify --format=esm --outfile=public/ops/center.js"}}

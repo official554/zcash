@@ -351,7 +351,7 @@ function fleet(){
   const left=Math.max(0,simulator.term-last+start)
   return `<button class="fleet-item op-link" onclick="openCenter(${slot})">
    ${botAvatar(i)}
-   <div><b>${bots[i]} · L${i+1}</b><small>View Bot Operations →</small></div>
+   <div><b>${bots[i]} · L${i+1}</b><span class="active op-action">View Bot Operations</span></div>
    <span>${left?left+'d left':'Finished'}</span>
   </button>`
  }).join('')
@@ -615,7 +615,7 @@ async function openCenter(slot){
  modal.innerHTML='<div id="operations">Loading workstation…</div>'
  const host=$('#operations')
  try{
- const module=await import('./ops/center.js?v=fleet-24h-cycle-2')
+ const module=await import('./ops/center.js?v=fleet-24h-cycle-3')
  if(host.isConnected&&modal.open)module.open(host,bot,slot,bots[bot.i],cost[bot.i],simulator,fleet)
  }catch(e){console.error(e);host.innerHTML='Could not load 3D tools. <button onclick="fleet()">Back to fleet</button>'}
 }

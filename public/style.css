@@ -630,6 +630,7 @@ dialog:has(> .me-about)>.row{position:sticky;top:0;padding:18px 0 12px;backgroun
 
 .fleet-list .op-link{width:100%;text-align:left;background:transparent;color:#172140;border-radius:0;white-space:normal}
 .op-link small{color:#2357cc;font-weight:700}
+.fleet-list .op-action{display:inline-flex;margin-top:6px;padding:10px 14px;border-radius:34px;font-size:13px;font-weight:700}
 dialog.center-modal{background:#09101e;color:#fff;padding:0;width:min(850px,100%);max-width:100%;max-height:96dvh;overscroll-behavior:contain;border:1px solid #2d3e55;border-radius:22px}
 #operations{font:500 14px/1.5 'Plus Jakarta Sans',sans-serif;color:#c1cde1;text-align:left}
 #operations button{display:grid;place-items:center;background:#1d2a40;color:white;padding:0;min-width:38px;height:38px;font-size:22px;border-radius:12px}
