@@ -158,7 +158,7 @@ function dailyPanel(homeView=false){
  const timer=active?`<span class="credit-clock" role="timer" aria-label="Time to next credit">${countdown(nextAt)}</span>`:''
  const notice=active?'Each bot credits every 24 hours from its last credit':'Activate a bot to start a 60-cycle schedule.'
  return `<div class="daily-panel${homeView?' wide daily-home':''}">
-  <div class="daily-head"><h2>Daily interest</h2><span class="demo-label">Virtual credits</span></div>
+  <div class="daily-head"><h2>Daily interest</h2><span class="demo-label">Credits</span></div>
   <div class="daily-values">
    <div><small>Credited today</small><strong>${money(posted)}</strong></div>
    <div><small>Next credit</small><strong>${money(next)}</strong></div>
@@ -217,8 +217,8 @@ function historyList(filter='',limit=9999){
  return list.slice(0,limit).map(([t,n,d])=>{
   const name=activityName(t)
   const label=simulator.isOutput(t)?name.replace(/ output$/,' · Daily interest')
-   :name.replace(/^Top-up · (InstaPay|GCash|Maya) simulation$/,'Virtual top-up · $1')
-        .replace(/^Withdrawal · (GCash|Maya) simulation$/,'Virtual withdrawal · $1')
+   :name.replace(/^Top-up · (InstaPay|GCash|Maya) $/,'Top-up · $1')
+        .replace(/^Withdrawal · (GCash|Maya) $/,'Withdrawal · $1')
   const date=new Date(d*86400000).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})
   return `<div class="item ledger-row"><span class="symbol">${n>0?'🪙':'🤖'}</span>
    <span>${label}<small>${date}</small></span>
@@ -227,7 +227,7 @@ function historyList(filter='',limit=9999){
 }
 function activity(f=''){
  const title=f==='Interest'?'Daily interest':f?f+' history':'Activity'
- pop(title,`<p>Virtual credits · Manila time</p><div class="stack">${historyList(f)}</div>`)
+ pop(title,`<p>Credits · Manila time</p><div class="stack">${historyList(f)}</div>`)
  modal.className='activity-view'
  modal.dataset.filter=f
 }
@@ -242,7 +242,7 @@ function sourceList(parts){
 function showDay(d){
  const {total,parts}=breakdown(d)
  const label=new Date(d*86400000).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
- pop(label,`<p>Virtual credits earned</p><h1>${money(total)}</h1><div class="earn-list">${sourceList(parts)}</div>`+btn('View activity','activity()','primary'))
+ pop(label,`<p>Credits earned</p><h1>${money(total)}</h1><div class="earn-list">${sourceList(parts)}</div>`+btn('View activity','activity()','primary'))
 }
 function weekPanel(){
  const end=day(),days=Array.from({length:7},(_,i)=>breakdown(end-6+i))
@@ -269,7 +269,7 @@ function home(){
  <div class="miner-stage">${miner}</div>
  <div class="welcome-data"><h1>Good ${greeting}, <span>${pilot}</span></h1>
  ${btn(icon(1)+count+(count===1?' bot':' bots')+' in fleet','fleet()','fleet-count')}
- <div class="earn-number"><p>Virtual credits earned today</p><strong style="--digits:${money(total).length}">${money(total)}</strong></div>
+ <div class="earn-number"><p>Credits earned today</p><strong style="--digits:${money(total).length}">${money(total)}</strong></div>
  </div>
  ${btn((count?'View my fleet':'Activate your first bot'),count?'fleet()':'go(1)','primary')}
  </section>
@@ -299,7 +299,7 @@ function dashboardHeader(){
 }
 
 function claim(){if(synced.active)return synced.act('claim');if(s.claim==day())return pop('Already claimed','<p>Come back tomorrow for another reward.</p>');s.claim=day();reward('Check-in reward',2+Math.floor(Math.random()*9))}
-function reward(t,n){log(t,n);render();pop(art('giftbox',36)+t,'<p>'+money(n)+' added to your virtual wallet.</p>')}
+function reward(t,n){log(t,n);render();pop(art('giftbox',36)+t,'<p>'+money(n)+' added to your wallet.</p>')}
 function spin(){if(synced.active)return synced.act('spin');if(s.claim!==day()||s.spin==day())return pop('Lucky capsules','<p>'+(s.claim!==day()?'Check in to unlock a spin.':'Your next spin unlocks with tomorrow’s check-in.')+'</p>'+(s.claim!==day()?btn('Check in','claim()','primary'):''));s.spin=day();reward('Capsule reward',Math.ceil(Math.random()*20))}
 function gift(){pop('Gift code','<input aria-label="Gift code" placeholder="Enter code"><small>Try ZCASH for a one-time bonus.</small>'+btn('Redeem','redeem()','primary'))}
 function redeem(){if(synced.active)return synced.act('gift',{code:$('dialog input').value});if(s.gift||!['ZCASH','GRIDBOT'].includes($('dialog input').value.trim().toUpperCase()))return $('dialog small').textContent=s.gift?'Already redeemed.':'Invalid code.';s.gift=true;reward('Gift code',300)}
@@ -353,7 +353,7 @@ function fleet(){
  }).join('')
  pop('My fleet',dailyPanel()+
   `<div class="stack fleet-list">${listing||'<p>Your fleet is empty.</p>'}</div>
-  <p>Virtual credits only. Each bot runs for 60 days. Unused wallet credits earn no interest.</p>
+  <p>Each bot runs for 60 days. Unused wallet credits earn no interest.</p>
   <div class="daily-actions">${btn('Interest history',"activity('Interest')",'link')}${btn('Browse bots','browseBots()','active')}</div>`)
  modal.className='fleet-view'
 }
@@ -361,14 +361,14 @@ function wallet(mode=0,i=-1){
  if(synced.active)return synced.wallet(mode,i)
  if(mode===1)return startCredit(i)
  if(mode===0){
-  pop('Virtual wallet',`<h1>${money(s.balance)}</h1><p>Credits have no cash value.</p>`+
+  pop('Wallet',`<h1>${money(s.balance)}</h1><p>Credits have no cash value.</p>`+
    dailyPanel()+`<div class="two">${btn('Top up','wallet(1)','active')}${btn('Withdraw','wallet(-1)','stat')}</div>`+
    row(btn('Top-up history',"activity('Top-up')",'link'),btn('Interest history',"activity('Interest')",'link')))
   modal.className='wallet-view'
   return
  }
  const destination=s.payout==='Maya'?'Maya':'GCash'
- pop('Virtual wallet',`<h1>${money(s.balance)}</h1><p>Simulated withdrawal to ${destination}. No money will be transferred.</p><input type="number" aria-label="Amount" min="1" value="10"><small></small>`+btn('Simulate withdrawal','withdrawDemo()','primary'))
+ pop('Wallet',`<h1>${money(s.balance)}</h1><p>Withdrawal to ${destination}. Will be transferred.</p><input type="number" aria-label="Amount" min="1" value="10"><small></small>`+btn('Simulate withdrawal','withdrawDemo()','primary'))
 }
 function topupLoginRequired(){
  pop('Synced account required','<p>Admin-managed QR top-ups require a Laravel account. Sign in or create an account to submit a top-up request. Existing browser-local data is not imported.</p>'+
@@ -383,14 +383,14 @@ function withdrawDemo(){
  wallet()
 }
 function team(){
- if(!synced.active)return '<section class="team"><h2>Referral program</h2><p>Referral links are available for synced accounts. Create an account to invite people and track virtual commissions.</p>'+btn('Create synced account',"location.assign('/register?return_to=%2F%3Fsync%3D1')",'primary')+'</section>'
+ if(!synced.active)return '<section class="team"><h2>Referral program</h2><p>Referral links are available for synced accounts. Create an account to invite people and track commissions.</p>'+btn('Create synced account',"location.assign('/register?return_to=%2F%3Fsync%3D1')",'primary')+'</section>'
  if(!s.referralCode)return '<section class="team"><h2>Referral program</h2><p>Your referral link is not available yet. Refresh your account or contact support.</p></section>'
  const count=s.referralCount||0,activations=s.referralActivations||0,commission=s.referralCommission||0
  return '<section class="team">'+row('<div><label>Direct referrals</label><div class="big">'+count+'</div></div>',miner)+
-  '<div class="pair">'+stat('Bot activations',activations)+stat('Virtual commissions',money(commission))+'</div>'+
+  '<div class="pair">'+stat('Bot activations',activations)+stat('Commissions',money(commission))+'</div>'+
   btn('Copy referral link','copyLink(this)','primary')+'<p class="center">Referral code · '+s.referralCode+'</p></section>'+
   '<div class="stack"><section><h2>Referral commissions</h2><h1 class="green">'+money(sum([day(),day()-6,0][period],'Referral commission ·'))+'</h1><div class="tabs">'+['Today','This week','Total'].map((t,i)=>btn(t,'period='+i+';render()',period===i?'on':'')).join('')+'</div>'+
-  btn('Commission history',"activity('Referral')",'link')+'</section><section><h2>How referrals work</h2><p>Earn a 30% virtual commission on each paid bot activation by someone you directly referred. Sign-ups alone do not earn commissions, and there are no multi-level commissions. Virtual credits have no cash value.</p></section></div>'
+  btn('Commission history',"activity('Referral')",'link')+'</section><section><h2>How referrals work</h2><p>Earn a 30% Commission on each paid bot activation by someone you directly referred. Sign-ups alone do not earn commissions, and there are no multi-level commissions.</p></section></div>'
 }
 async function copyLink(el){
  if(!s.referralCode)return pop('Referral link unavailable','<p>Refresh your account and try again.</p>')
@@ -404,7 +404,7 @@ async function copyLink(el){
 }
 function edit(){pop('Edit profile','<input aria-label="Display name" maxlength="18" value="'+s.name+'">'+btn('Save','renamePilot()','primary'))}
 function renamePilot(){if(synced.active)return synced.act('rename',{name:$('dialog input').value});s.name=$('dialog input').value.replace(/[^a-zA-Z0-9 _-]/g,'').trim()||'Pilot';save();modal.close();render()}
-function messages(){s.read=true;save();render();pop('Messages','<h3>Welcome to Zcash</h3><p>Use gift code ZCASH for ₱300 in virtual credits.</p><h3>Fleet guide</h3><p>Each bot posts virtual output every 24 hours after activation for up to 60 cycles. Your profile saves your fleet and virtual credits.</p>')}
+function messages(){s.read=true;save();render();pop('Messages','<h3>Welcome to Zcash</h3><p>Use gift code ZCASH for ₱300 in credits.</p><h3>Fleet guide</h3><p>Each bot posts loutput every 24 hours after activation for up to 60 cycles. Your profile saves your fleet and credits.</p>')}
 
 var lastView, pageMotion
 function render(){
@@ -478,10 +478,10 @@ function details(i){
  const subtitle=role?'<p class="bot-role">'+role+'</p>':''
  const step=(n,e,t,d,v)=>'<div class="step"><span>'+e+'</span><label>0'+n+'</label><h2>'+t+'</h2><p>'+d+'</p><strong>'+money(v)+(n===2?' <small>per day</small>':'')+'</strong></div>'
  $('header').innerHTML='<button aria-label="Back to showroom" onclick="backBots()"><svg viewBox="0 0 24 24"><path d="M15 5L8 12L15 19" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button><b>'+name+'</b>'
- $('nav').innerHTML='<div><small>Virtual balance</small><br><b>'+money(s.balance)+'</b></div>'+btn('Activate this bot','activate('+i+')','primary')
- $('main').innerHTML='<div class="portrait" style="--tone:'+tone+'">'+botImage(i)+'</div><div class="spec"><h1>'+name+'</h1>'+subtitle+'<p>'+money(cost[i])+' · 60 days · Virtual credits</p></div><div class="columns"><div class="steps"><label>How it works</label>'+
- step(1,'👛','Activate once','Use '+money(cost[i])+' from your virtual wallet to activate '+bots[i]+'.',cost[i])+
- step(2,'🤖','Daily virtual output','Every 24 hours after activation, this bot adds '+simulator.percent(i)+' of its price in virtual credits for up to 60 cycles.',rate[i])+
+ $('nav').innerHTML='<div><small>Balance</small><br><b>'+money(s.balance)+'</b></div>'+btn('Activate this bot','activate('+i+')','primary')
+ $('main').innerHTML='<div class="portrait" style="--tone:'+tone+'">'+botImage(i)+'</div><div class="spec"><h1>'+name+'</h1>'+subtitle+'<p>'+money(cost[i])+' · 60 days · Credits</p></div><div class="columns"><div class="steps"><label>How it works</label>'+
+ step(1,'👛','Activate once','Use '+money(cost[i])+' from your wallet to activate '+bots[i]+'.',cost[i])+
+ step(2,'🤖','Daily output','Every 24 hours after activation, this bot adds '+simulator.percent(i)+' of its price in credits for up to 60 cycles.',rate[i])+
  step(3,'🪙','Your total output','Across 60 cycles, generated output equals '+(total/cost[i]*100).toLocaleString('en-US',{maximumFractionDigits:2})+'% of the activation cost.',total)+
  '</div><div class="stack"><section class="sim"><span style="float:right;font-size:32px">🪙</span><h2>Output simulator</h2><p>Drag to see how many credits you collect by each day.</p><div class="center"><label for="duration" id="elapsed"></label><output id="result" for="duration"></output></div><input id="duration" type="range" min="1" max="60" oninput="simulate(this.value)"><div class="row"><small>Day 1</small><b id="day"></b><small>Day 60</small></div><div class="preset">'+[7,15,60].map(n=>btn(n+' days','simulate('+n+')')).join('')+'</div><p>These simulated credits have no cash value.</p></section><section><h2>What’s included</h2>'+['Daily output','Level '+(i+1),'Automatic wallet credits'].map(t=>'<div class="included">'+t+'</div>').join('')+'</section><section><h2>About this bot</h2><p>'+bots[i]+' is a level '+(i+1)+' '+(i===0?'starter':i<5?'advanced':'premium')+' bot. After activation, track its remaining days in My fleet and see each credit in Activity. The cycle ends after 60 days.</p></section></div></div>'
  simulate(days)
@@ -495,13 +495,13 @@ function panel(style,html){
 function sheet(i){
  const low=s.balance<cost[i]
  panel('botSheet',botAvatar(i)+`<h2>${bots[i]} · L${i+1}</h2>
-  <b class="green">+${money(rate[i])} in virtual credits every 24 hours</b>
+  <b class="green">+${money(rate[i])} in credits every 24 hours</b>
   <div class="priceBox">
    ${row('<small>Bot price</small>','<b>'+money(cost[i])+'</b>')}
    ${row('<small>Available balance</small>','<b class="'+(low?'shortfall':'green')+'">'+money(s.balance)+'</b>')}
-   ${row('<small>Daily virtual output</small>','<b>'+simulator.percent(i)+'</b>')}
+   ${row('<small>Daily output</small>','<b>'+simulator.percent(i)+'</b>')}
   </div>
-  <p>${low?'You need '+money(cost[i]-s.balance)+' more in virtual credits to activate this bot.':'Your first virtual credit arrives 24 hours after activation. Output repeats every 24 hours for up to 60 cycles.'}</p>`+
+  <p>${low?'You need '+money(cost[i]-s.balance)+' more in credits to activate this bot.':'Your first credit arrives 24 hours after activation. Output repeats every 24 hours for up to 60 cycles.'}</p>`+
   btn(low?icon(4)+' Top up first':'Confirm activation',low?'startCredit('+i+')':'activate('+i+',true)','primary')+
   btn('Cancel','modal.close()','link'))
  modal.dataset.bot=String(i)
