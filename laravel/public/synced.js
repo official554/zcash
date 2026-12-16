@@ -327,9 +327,5 @@ const synced=(()=>{
     'Send application',fields=>act('apply',Object.fromEntries(fields)))
   for(const a of data.applications)modal.insertAdjacentHTML('beforeend','<article class="sync-slip"><b>'+escape(a.city)+'</b><small>Submitted · '+date(a.created)+'</small><p>'+escape(a.proposal)+'</p></article>')
  }
- function tools(){
-  return '<div class="me-group"><div class="sync-tools"><strong>Laravel account</strong>'+
-   btn('Wallet requests','synced.requests()')+'</div></div>'
- }
- return {shouldStart,connect,leave,save,act,tools,applications,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,chooseTopupMethod,reviewTopup,cancelTopup,refresh,get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,applications,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,chooseTopupMethod,reviewTopup,cancelTopup,refresh,get active(){return !!data}}
 })()

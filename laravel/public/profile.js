@@ -99,7 +99,6 @@ const profile=(()=>{
     </div>
    </div>
    <div class="me-groups">
-    ${synced.tools()}
     ${groups}
     ${btn(line('exit')+'Log out','account.leave()','me-logout')}
    </div>
