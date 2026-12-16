@@ -433,7 +433,6 @@ function routeBot(){
  render()
  scrollTo(0,back&&selected<0?previousScroll:0)
  updateTitle()
- if(topup)startCredit()
 }
 function updateTitle(){
  document.body.classList.toggle('condensed',selected>=0&&scrollY>235)

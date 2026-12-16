@@ -5,6 +5,10 @@ import vm from 'node:vm'
 
 const script=readFileSync(new URL('../laravel/public/synced.js',import.meta.url),'utf8')
 const accountScript=readFileSync(new URL('../laravel/public/account.js',import.meta.url),'utf8')
+const appScripts=[
+ readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),
+ readFileSync(new URL('../laravel/public/app.js',import.meta.url),'utf8')
+]
 
 test('synced dashboard script initializes before the app creates its modal',()=>{
  const context=vm.createContext({})
@@ -15,6 +19,10 @@ test('synced dashboard script initializes before the app creates its modal',()=>
 test('sync failures offer retry instead of returning to the simulator',()=>{
  assert.match(script,/<a href="\/\?sync=1">Try again<\/a>/)
  assert.doesNotMatch(script,/Return to simulator/)
+})
+
+test('both app bundles avoid an undefined topup variable during navigation',()=>{
+ for(const appScript of appScripts)assert.doesNotMatch(appScript,/\bif\s*\(\s*topup\s*\)/)
 })
 
 test('unauthenticated app visits redirect into Laravel account flow',()=>{
