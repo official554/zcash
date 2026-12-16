@@ -12,6 +12,11 @@ test('synced dashboard script initializes before the app creates its modal',()=>
  assert.equal(vm.runInContext('typeof synced',context),'object')
 })
 
+test('sync failures offer retry instead of returning to the simulator',()=>{
+ assert.match(script,/<a href="\/\?sync=1">Try again<\/a>/)
+ assert.doesNotMatch(script,/Return to simulator/)
+})
+
 test('unauthenticated app visits redirect into Laravel account flow',()=>{
  const redirects=[]
  const context=vm.createContext({

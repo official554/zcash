@@ -18,13 +18,16 @@ const synced=(()=>{
    location.assign('/')
   }catch(e){showFailure(e.message||'Could not sign out. Reload and try again.')}
  }
- function showFailure(message){
+ function showFailure(message,signInRequired=false){
   data=null;put(flag,'');s=null
   modal.close()
   document.body.classList.remove('detail','condensed','profile-view')
   document.body.classList.add('account-page')
   $('header').innerHTML=$('nav').innerHTML=''
-  $('main').innerHTML='<section class="sync-login"><h2>Synced account</h2><p>'+escape(message)+'</p><a target="_top" href="'+signin+'">Sign in with email</a><a href="/">Return to simulator</a></section>'
+  const action=signInRequired
+   ?'<a target="_top" href="'+signin+'">Sign in again</a>'
+   :'<a href="/?sync=1">Try again</a>'
+  $('main').innerHTML='<section class="sync-login"><h2>Could not open your fleet</h2><p>'+escape(message)+'</p>'+action+'</section>'
  }
  async function api(suffix='',body){
   const opts={cache:'no-store',credentials:'same-origin',headers:{'Accept':'application/json'}}
@@ -52,18 +55,18 @@ const synced=(()=>{
   $('main').innerHTML='<section class="sync-login" role="status">Opening your fleet…</section>'
   try{
    if(new URLSearchParams(location.search).get('sync')==='1'){
-    history.replaceState(null,'',location.pathname+location.hash)
     put(flag,'')
     await api('',{action:'signin'})
     // Switching modes clears only the old auto-login marker.
     try{sessionStorage.removeItem('gridbot.active');localStorage.removeItem('gridbot.active')}catch{}
    }
    await load(true)
+   if(new URLSearchParams(location.search).get('sync')==='1')history.replaceState(null,'',location.pathname+location.hash)
    selected=-1;page=period=0
    document.body.classList.remove('account-page')
    $('meta[name="theme-color"]').content='#17181b'
    routeBot()
-  }catch(e){showFailure(e.message)}
+  }catch(e){showFailure(e.message,e.status===401)}
   finally{busy=false}
  }
  async function refresh(manual=false){
@@ -81,7 +84,7 @@ const synced=(()=>{
      else if(modal.classList.contains('topup-wait'))topupWaiting(modal.dataset.request)
     }
    }
-  }catch(e){if(e.status===401||e.status===404)showFailure(e.message);else if(manual)pop('Refresh failed','<p>'+escape(e.message)+'</p>')}
+  }catch(e){if(e.status===401||e.status===404)showFailure(e.message,e.status===401);else if(manual)pop('Refresh failed','<p>'+escape(e.message)+'</p>')}
   finally{reading=false}
  }
  function scheduleRefresh(){
