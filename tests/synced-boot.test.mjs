@@ -25,6 +25,12 @@ test('both app bundles avoid an undefined topup variable during navigation',()=>
  for(const appScript of appScripts)assert.doesNotMatch(appScript,/\bif\s*\(\s*topup\s*\)/)
 })
 
+test('synced top-up views define the credit header helper they use',()=>{
+ assert.match(script,/function creditHeader\(title,action\)/)
+ assert.match(script,/creditHeader\('Top up'/)
+ assert.match(script,/creditHeader\('Top-up history'/)
+})
+
 test('unauthenticated app visits redirect into Laravel account flow',()=>{
  const redirects=[]
  const context=vm.createContext({

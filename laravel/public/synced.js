@@ -134,6 +134,9 @@ const synced=(()=>{
     btn('Wallet requests','synced.requests()','primary')+btn('Transactions','activity()','link'))
   modal.className='wallet-view'
  }
+ function creditHeader(title,action){
+  return '<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+title+'</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'
+ }
  function topupForm(preserve=false){
   if(preserve&&pendingTopup){
    topupAmount=pendingTopup.amount
