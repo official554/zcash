@@ -205,6 +205,7 @@ const account=(()=>{
   }
   $('#pilot-email').value=address
   if(signup)$('#invite-code').value=invite
+  const strike=()=>window.minerMotion?.strike($('.gate-logo'))
   const form=$('#entry-form')
   const error=$('#entry-error')
   form.oninput=()=>{
