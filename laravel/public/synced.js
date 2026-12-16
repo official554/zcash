@@ -308,15 +308,19 @@ const synced=(()=>{
  }
  function requestForm(kind,i){
   const deposit=kind==='deposit',channels=deposit?['GCash','Maya','InstaPay']:['GCash','Maya']
+  const optionalFields=deposit
+   ?'<label>Note (optional)<input name="note" maxlength="180" placeholder="For the reviewer"></label>'+
+    '<label>Receipt (optional)<input type="file" name="file" accept="image/png,image/webp,image/jpeg"></label><small>PNG, JPG or WebP up to 2 MB.</small>'
+   :''
+  const accountField=deposit?'':'<label>Account number<input name="account_number" type="tel" inputmode="tel" autocomplete="off" maxlength="64" placeholder="Enter account number" required></label>'
   form(deposit?'Request a deposit':'Request a withdrawal',
    (deposit?'The admin reviews your top-up.':'The requested amount is will be processed')+' Earned funds only.',
    '<label>Amount<input name="amount" required type="number" inputmode="decimal" min="'+(deposit?300:1)+'" max="'+(deposit?50000:Math.min(100000,s.balance))+'" step=".01" placeholder="'+(deposit?'300 – 50,000':'Available '+money(s.balance))+'" value="'+(deposit?simulator.suggestedTopUp(i,s.balance):'')+'"></label>'+
-   '<label>Payment method<select name="channel">'+channels.map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
-   '<label>Note (optional)<input name="note" maxlength="180" placeholder="For the reviewer"></label>'+
-   '<label>Receipt (optional)<input type="file" name="file" accept="image/png,image/webp,image/jpeg"></label><small>PNG, JPG or WebP up to 2 MB.</small>',
+   '<label>Payment Method<select name="channel">'+channels.map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
+   accountField+optionalFields,
    'Submit for review',async fields=>{
-    const image=await receiptData(fields.get('file'))
-    await act('request',{kind,amount:fields.get('amount'),note:fields.get('note'),channel:fields.get('channel'),image})
+    const image=deposit?await receiptData(fields.get('file')):''
+    await act('request',{kind,amount:fields.get('amount'),channel:fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
  function applications(){

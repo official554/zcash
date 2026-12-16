@@ -332,6 +332,7 @@ export default function Dashboard(){
     <div className="slip">
      <div className="between"><h3 className="cap">{open.request.kind}</h3><Status state={open.request.status}/></div>
      <strong>{money(open.request.amount)}</strong><small>Virtual credits · {open.request.channel}</small>
+     {open.request.account_number&&<small>Account number · {open.request.account_number}</small>}
      <p>Submitted {date(open.request.created)}</p><small>Ref {open.request.id}</small>
      {open.request.note&&<p>{open.request.note}</p>}
      {open.request.reviewed&&<p>Reviewed {date(open.request.reviewed)}<br/>{open.request.reason}</p>}

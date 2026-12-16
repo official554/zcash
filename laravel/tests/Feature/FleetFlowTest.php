@@ -134,11 +134,22 @@ final class FleetFlowTest extends TestCase
             'kind' => 'withdrawal',
             'amount' => '20.50',
             'channel' => 'GCash',
+        ])->assertStatus(400);
+
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $memberId,
+            'version' => $version,
+            'kind' => 'withdrawal',
+            'amount' => '20.50',
+            'channel' => 'GCash',
+            'account_number' => '09171234567',
         ])->assertOk();
 
         $held = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->assertSame(29.5, $held['pilot']['balance']);
         $this->assertSame(20.5, $held['pilot']['held']);
+        $this->assertSame('09171234567', $held['requests'][0]['account_number']);
 
         $requestId = $held['requests'][0]['id'];
         $version = $held['version'];

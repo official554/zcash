@@ -220,6 +220,7 @@ final class FleetLedger
                 $value = self::amount($body['amount'] ?? null, $deposit ? 50000 : 100000);
                 self::check($value >= ($deposit ? 30000 : 100), $deposit ? 'Minimum deposit is 300 virtual credits.' : 'Minimum withdrawal is 1 virtual credit.');
                 self::check(in_array($body['channel'] ?? null, $deposit ? ['InstaPay', 'GCash', 'Maya'] : ['GCash', 'Maya'], true), 'Choose a supported payment method.');
+                $accountNumber = $deposit ? null : self::field($body['account_number'] ?? '', 1, 64, 'Account number');
                 if (! $deposit) {
                     $add('Withdrawal held', -$value);
                     $state['held'] += $value;
@@ -232,6 +233,7 @@ final class FleetLedger
                     'kind' => $body['kind'],
                     'amount' => $value,
                     'channel' => $body['channel'],
+                    'account_number' => $accountNumber,
                     'note' => self::field($body['note'] ?? '', 0, 180, 'Note'),
                 ];
                 break;

@@ -351,6 +351,7 @@ final class FleetController
                             'kind' => $outcome['newRequest']['kind'],
                             'amount' => $outcome['newRequest']['amount'],
                             'channel' => $outcome['newRequest']['channel'],
+                            'account_number' => $outcome['newRequest']['account_number'],
                             'note' => $outcome['newRequest']['note'],
                             'receipt' => $receiptPath,
                             'qr_image' => null,
@@ -641,7 +642,7 @@ final class FleetController
     private function requestRows(?string $memberId = null): Collection
     {
         return DB::table('requests')
-            ->selectRaw('id,member,kind,amount,channel,note,receipt IS NOT NULL AS attached,qr_image IS NOT NULL AS qr_uploaded,qr_required,confirmed,status,created,reviewed,reason')
+            ->selectRaw('id,member,kind,amount,channel,account_number,note,receipt IS NOT NULL AS attached,qr_image IS NOT NULL AS qr_uploaded,qr_required,confirmed,status,created,reviewed,reason')
             ->when($memberId, fn ($query) => $query->where('member', $memberId))
             ->orderByDesc('created')
             ->get();
