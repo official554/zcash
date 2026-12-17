@@ -11,7 +11,7 @@ final class FleetLedger
 
     public const COSTS = [300, 800, 1500, 3000, 5000, 8000, 12000, 20000];
 
-    private const RATES = [75, 208, 390, 780, 1300, 2160, 3240, 5400];
+    private const TIER_PERCENT = [25, 26, 26, 26, 26, 27, 27, 27];
 
     public const TERM = 60;
 
@@ -31,6 +31,11 @@ final class FleetLedger
         return (int) floor(($milliseconds + 28_800_000) / 86_400_000);
     }
 
+    private static function dailyRate(int $index): int
+    {
+        return (int) round(self::COSTS[$index] * self::TIER_PERCENT[$index] / 100);
+    }
+
     public static function figures(array $state, int $now): array
     {
         $available = $state['base'];
@@ -39,7 +44,7 @@ final class FleetLedger
 
         foreach ($state['fleet'] as $bot) {
             $elapsed = self::creditCount($bot, $now);
-            $available += $elapsed * self::RATES[$bot['i']] * 100;
+            $available += $elapsed * self::dailyRate($bot['i']) * 100;
             if ($elapsed < self::TERM) {
                 $active++;
                 if (! $bot['granted']) {
@@ -125,7 +130,7 @@ final class FleetLedger
 
             return $randomState / 4294967296;
         };
-        $target = self::RATES[$index] * 100;
+        $target = self::dailyRate($index) * 100;
         $limit = $cycleStart + (int) floor(self::DAY_MS * 0.98);
         $time = $cycleStart + min(8500, (int) floor(self::DAY_MS * 0.3));
         $events = [];
@@ -178,7 +183,7 @@ final class FleetLedger
                     : self::lastCreditAt($bot) + ($cycle - $legacyPaid) * self::DAY_MS;
                 $entries[] = [
                     'label' => self::NAMES[$bot['i']].' output',
-                    'amount' => 100 * self::RATES[$bot['i']],
+                    'amount' => 100 * self::dailyRate($bot['i']),
                     'at' => $at,
                 ];
             }

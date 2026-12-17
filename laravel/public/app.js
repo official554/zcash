@@ -511,9 +511,9 @@ function details(i){
  $('nav').innerHTML='<div><small>Balance</small><br><b>'+money(s.balance)+'</b></div>'+btn('Activate this bot','activate('+i+')','primary')
  $('main').innerHTML='<div class="portrait" style="--tone:'+tone+'">'+botImage(i)+'</div><div class="spec"><h1>'+name+'</h1>'+subtitle+'<p>'+money(cost[i])+' · 60 days · Credits</p></div><div class="columns"><div class="steps"><label>How it works</label>'+
  step(1,'👛','Activate once','Use '+money(cost[i])+' from your wallet to activate '+bots[i]+'.',cost[i])+
- step(2,'🤖','Daily output','Every 24 hours after activation, this bot adds '+simulator.percent(i)+' of its price in credits for up to 60 cycles.',rate[i])+
- step(3,'🪙','Your total output','Across 60 cycles, generated output equals '+(total/cost[i]*100).toLocaleString('en-US',{maximumFractionDigits:2})+'% of the activation cost.',total)+
- '</div><div class="stack"><section class="sim"><span style="float:right;font-size:32px">🪙</span><h2>Output simulator</h2><p>Drag to see how many credits you collect by each day.</p><div class="center"><label for="duration" id="elapsed"></label><output id="result" for="duration"></output></div><input id="duration" type="range" min="1" max="60" oninput="simulate(this.value)"><div class="row"><small>Day 1</small><b id="day"></b><small>Day 60</small></div><div class="preset">'+[7,15,60].map(n=>btn(n+' days','simulate('+n+')')).join('')+'</div><p>These simulated credits have no cash value.</p></section><section><h2>What’s included</h2>'+['Daily output','Level '+(i+1),'Automatic wallet credits'].map(t=>'<div class="included">'+t+'</div>').join('')+'</section><section><h2>About this bot</h2><p>'+bots[i]+' is a level '+(i+1)+' '+(i===0?'starter':i<5?'advanced':'premium')+' bot. After activation, track its remaining days in My fleet and see each credit in Activity. The cycle ends after 60 days.</p></section></div></div>'
+ step(2,'🤖','Daily output','Every 24 hours after activation, this bot adds '+money(rate[i])+' in credits for up to 60 cycles.',rate[i])+
+ step(3,'🪙','Your total output','Across 60 cycles, this bot can generate '+money(total)+' in credits.',total)+
+ '</div><div class="stack"><section class="sim"><span style="float:right;font-size:32px">🪙</span><h2>Output simulator</h2><p>Drag to see how many credits you collect by each day.</p><div class="center"><label for="duration" id="elapsed"></label><output id="result" for="duration"></output></div><input id="duration" type="range" min="1" max="60" oninput="simulate(this.value)"><div class="row"><small>Day 1</small><b id="day"></b><small>Day 60</small></div><div class="preset">'+[7,15,60].map(n=>btn(n+' days','simulate('+n+')')).join('')+'</div></section><section><h2>What’s included</h2>'+['Daily output','Level '+(i+1),'Automatic wallet credits'].map(t=>'<div class="included">'+t+'</div>').join('')+'</section><section><h2>About this bot</h2><p>'+bots[i]+' is a level '+(i+1)+' '+(i===0?'starter':i<5?'advanced':'premium')+' bot. After activation, track its remaining days in My fleet and see each credit in Activity. The cycle ends after 60 days.</p></section></div></div>'
  simulate(days)
 }
 function panel(style,html){
@@ -529,7 +529,6 @@ function sheet(i){
   <div class="priceBox">
    ${row('<small>Bot price</small>','<b>'+money(cost[i])+'</b>')}
    ${row('<small>Available balance</small>','<b class="'+(low?'shortfall':'green')+'">'+money(s.balance)+'</b>')}
-   ${row('<small>Daily output</small>','<b>'+simulator.percent(i)+'</b>')}
   </div>
   <p>${low?'You need '+money(cost[i]-s.balance)+' more in credits to activate this bot.':'Your first credit arrives 24 hours after activation. Output repeats every 24 hours for up to 60 cycles.'}</p>`+
   btn(low?icon(4)+' Top up first':'Confirm activation',low?'startCredit('+i+')':'activate('+i+',true)','primary')+

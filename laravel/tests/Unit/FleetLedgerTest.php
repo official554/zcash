@@ -45,7 +45,8 @@ final class FleetLedgerTest extends TestCase
     {
         $activated = (int) (strtotime('2026-12-15T09:00:00+00:00') * 1000);
 
-        foreach ([75, 208, 390, 780, 1300, 2160, 3240, 5400] as $index => $dailyRate) {
+        foreach ([25, 26, 26, 26, 26, 27, 27, 27] as $index => $percentage) {
+            $dailyRate = (int) round(FleetLedger::COSTS[$index] * $percentage / 100);
             $state = FleetLedger::newState();
             $state['fleet'][] = [
                 'i' => $index,
