@@ -289,7 +289,7 @@ function home(){
    <div><small>Mining status</small><h2>${mining.active?'Your bots are working':'No active bots'}</h2>
     <p><i class="home-live-dot"></i>${mining.active} active ${mining.active===1?'bot':'bots'}</p></div>
   </div>
-  <div class="home-mining-summary"><span>Next bot credit</span><strong>${mining.active?money(mining.next):'—'}</strong></div>
+  <div class="home-mining-summary"><span>Current earned</span><strong id="home-current-earned" data-slot="${activeBots.length?s.fleet.indexOf(activeBots[0]):-1}">—</strong></div>
   ${btn(mining.active?'View my crew':'Browse bots',mining.active?'fleet()':'go(1)','home-fleet-link')}
  </section>
  <section class="home-metrics" aria-label="Mining summary">
@@ -500,11 +500,52 @@ function render(){
  $('header').classList.toggle('home-header',homeDashboard)
  document.body.classList.toggle('profile-view',me)
  document.title=me?'Me · ZEC worker':'ZEC worker'
- if(selected>=0)return details(selected)
+ if(selected>=0){stopCurrentEarned();return details(selected)}
  dashboardHeader()
  $('main').innerHTML=me?profile.view():'<div class="grid '+['home-grid','bot-grid','team-grid'][page]+'">'+[home,catalog,team][page]()+'</div>'
+ const currentEarned=$('#home-current-earned')
+ if(currentEarned)watchCurrentEarned(Number(currentEarned.dataset.slot))
+ else stopCurrentEarned()
 }
-let selected=-1,previousScroll=0,days=7
+let selected=-1,previousScroll=0,days=7,currentEarnedTimer=0,currentEarnedSlot=-1,currentEarnedRequest=0,currentEarnedBusy=false
+function stopCurrentEarned(){
+ clearInterval(currentEarnedTimer)
+ currentEarnedTimer=0
+ currentEarnedSlot=-1
+ currentEarnedRequest++
+}
+function watchCurrentEarned(slot){
+ if(!synced.active||!Number.isSafeInteger(slot)||slot<0){
+  stopCurrentEarned()
+  return
+ }
+ if(currentEarnedSlot===slot&&currentEarnedTimer)return
+ stopCurrentEarned()
+ currentEarnedSlot=slot
+ const update=async()=>{
+  if(currentEarnedBusy)return
+  currentEarnedBusy=true
+  const request=currentEarnedRequest
+  try{
+   const preview=await synced.preview(slot)
+   if(request!==currentEarnedRequest||currentEarnedSlot!==slot)return
+   const cents=preview.earned_cents
+   if(cents!==null&&(!Number.isSafeInteger(cents)||cents<0))throw Error('Invalid current earnings preview.')
+   const display=$('#home-current-earned')
+   if(display)display.textContent=cents===null?'—':money(cents/100)
+  }catch(error){
+   if(request===currentEarnedRequest&&currentEarnedSlot===slot){
+    console.error('Could not refresh current mining earnings.',error)
+    const display=$('#home-current-earned')
+    if(display)display.textContent='Unavailable'
+   }
+  }finally{
+   currentEarnedBusy=false
+  }
+ }
+ update()
+ currentEarnedTimer=setInterval(update,5000)
+}
 const botHash=name=>'#bots/'+name.toLowerCase()
 function openBot(i){
  previousScroll=scrollY
