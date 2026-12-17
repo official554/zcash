@@ -642,7 +642,7 @@ final class FleetFlowTest extends TestCase
             ->assertSee('Log in', false)
             ->assertSee('<meta property="og:title" content="ZEC worker">', false)
             ->assertSee('Create new', false)
-            ->assertSee('/icons/embossed-gold-zcash-coin.png', false);
+            ->assertSee('/zcash-favicon-128.png?v=logo-1', false);
 
         $this->get('/login/form')
             ->assertOk()

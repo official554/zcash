@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#181a1e">
     <title>{{ $mode === 'setup' ? 'Set up your PIN' : 'Enter your PIN' }} · ZEC worker</title>
-    <link rel="icon" type="image/jpeg" href="/bots/pwa.jpeg?v=pwa-1">
+    <link rel="icon" type="image/png" sizes="128x128" href="/zcash-favicon-128.png?v=logo-1">
     <link rel="stylesheet" href="/pin.css?v=1">
 </head>
 <body class="pin-page">

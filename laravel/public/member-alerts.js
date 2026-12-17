@@ -14,7 +14,7 @@ self.addEventListener('push', event => event.waitUntil((async () => {
 
     await self.registration.showNotification(notification.title, {
         body: notification.body,
-        icon: '/icons/blue-tile-192.png',
+        icon: '/icons/zcash-192.png?v=logo-1',
         tag: notification.tag,
         renotify: true,
         data: { url: notification.url },
