@@ -15,10 +15,10 @@ const profile=(()=>{
  const picture=name=>name==='checkin'?art('checkin',32):name==='gift'?art('gift-code',32):name==='lottery'?art('lottery',32):name==='team'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs.team}"/></svg>`:name==='bell'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>`:`<svg class="me-art" viewBox="0 0 48 48" aria-hidden="true"><use href="icons/profile.svg#${name}"/></svg>`
  const menu=[
   ['History',[['receipt','Top-up history',"activity('Top-up')"],['paper','Withdrawal history',"activity('Withdrawal')"]]],
-   ['Account',[['payout','Payout wallet','profile.payout()'],['mail','Messages','messages()']]],
+   ['Account',[['payout','Payout wallet','fleetProfile.payout()'],['mail','Messages','messages()']]],
   ['Activities',[['checkin','Daily check-in','checkin()'],['lottery','Lucky capsules','spin()'],['gift','Gift code','gift()'],['team','My team','go(2)']]],
-  ['Services',[['support','Support','profile.support()'],['about','About Zcash','profile.about()']]],
-  ['Settings',[['key','Change password','account.changePassword()'],['bell','Browser notifications','profile.notifications()'],['edit','Edit profile','edit()'],['app','Get the app','profile.install()']]]
+  ['Services',[['support','Support','fleetProfile.support()'],['about','About Zcash','fleetProfile.about()']]],
+  ['Settings',[['key','Change password','account.changePassword()'],['bell','Browser notifications','fleetProfile.notifications()'],['edit','Edit profile','edit()'],['app','Get the app','fleetProfile.install()']]]
  ]
  function navigation(){
   const card='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="22" height="18" rx="4" fill="currentColor"/><circle cx="8" cy="10" r="3" fill="var(--blue)"/><path d="M14 9h5m-5 3h4M6 16h12" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"/></svg>'
@@ -56,7 +56,7 @@ const profile=(()=>{
   return `<div class="me-dashboard">
    <section class="licence-card" aria-label="Pilot profile">
      <div class="licence-top"><span class="me-kicker">Pilot licence</span>
-      <button type="button" class="licence-refresh" aria-label="Refresh fleet" onclick="profile.refresh()">${line('refresh')}</button>
+      <button type="button" class="licence-refresh" aria-label="Refresh fleet" onclick="fleetProfile.refresh()">${line('refresh')}</button>
      </div>
      <span class="licence-chip" aria-hidden="true"></span>
      <div class="licence-owner">
@@ -92,7 +92,7 @@ const profile=(()=>{
     const registration=await navigator.serviceWorker.getRegistration('/')
     const subscription=await registration?.pushManager.getSubscription()
     pop('Browser notifications','<p>'+(subscription?'Interest credit notifications are on for this browser.':'Get notified when bot interest is credited.')+'</p>'+
-     (subscription?btn('Turn off notifications','profile.disableNotifications()','primary'):btn('Enable notifications','profile.enableNotifications()','primary')))
+     (subscription?btn('Turn off notifications','fleetProfile.disableNotifications()','primary'):btn('Enable notifications','fleetProfile.enableNotifications()','primary')))
    }catch(error){pop('Browser notifications','<p>'+(error.message||'Could not check notification settings.')+'</p>')}
   }
   async function enableNotifications(){
@@ -163,7 +163,7 @@ const profile=(()=>{
    <details open><summary>iPhone or iPad</summary><p>Open Zcash in Safari. Tap Share, then Add to Home Screen and Add.</p></details>
    <details><summary>Android</summary><p>Open Zcash in Chrome. Tap the menu and choose Add to Home screen or Install app.</p></details>
    <details><summary>Desktop</summary><p>In Chrome or Edge, open the browser menu and look for Install Zcash or Create shortcut.</p></details>
-   </div>`+btn('Copy app link','profile.copyApp(this)','primary'))
+   </div>`+btn('Copy app link','fleetProfile.copyApp(this)','primary'))
  }
  async function copyApp(button){
   const url=location.origin+location.pathname
@@ -172,3 +172,4 @@ const profile=(()=>{
  }
  return {view,navigation,refresh,payout,notifications,enableNotifications,disableNotifications,support,about,install,copyApp}
 })()
+window.fleetProfile=profile
