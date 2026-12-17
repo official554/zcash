@@ -131,7 +131,7 @@ function botAvatar(i){
  return `<span class="bubble" aria-hidden="true" style="background:${tone} ${crop} no-repeat"></span>`
 }
 
-const paths=['M4 11L12 4L20 11V21H15V14H9V21H4Z','M12 3V7M10 3H14M4 7H20V20H4ZM1 12V16M23 12V16M9 12V14M15 12V14','M12 3a3 3 0 1 0 .01 0M5 15a3 3 0 1 0 .01 0M19 15a3 3 0 1 0 .01 0M12 9V12L5 15M12 12L19 15','M12 3a4 4 0 1 0 .01 0M4 21Q4 14 12 14T20 21Z','M3 5H19V8H3V5V20H21V8H18M21 12H15V16H21','M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20Q12 23 14 20']
+const paths=['M4 11L12 4L20 11V21H15V14H9V21H4Z','M12 3V7M10 3H14M4 7H20V20H4ZM1 12V16M23 12V16M9 12V14M15 12V14','M12 3a3 3 0 1 0 .01 0M5 15a3 3 0 1 0 .01 0M19 15a3 3 0 1 0 .01 0M12 9V12L5 15M12 12L19 15','M12 3a4 4 0 1 0 .01 0M4 21Q4 14 12 14T20 21Z','M3 5H19V8H3V5V20H21V8H18M21 12H15V16H21','M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20Q12 23 14 20','M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z','M12 3A9 9 0 1 0 12.01 3M16.5 7.5L13.5 13.5L7.5 16.5L10.5 10.5Z','M5 12H19M12 5L19 12L12 19']
 const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>',btn=(t,a,c='')=>'<button class="'+c+'" onclick="'+a+'">'+t+'</button>',row=(a,b)=>'<div class="row">'+a+b+'</div>',item=(e,t,d,a,b='')=>btn('<span class="symbol">'+e+'</span><span>'+t+'<small>'+d+'</small></span>'+(b?'<span class="tag">'+b+'</span>':''),a,'item'),stat=(l,v)=>'<div class="stat"><label>'+l+'</label><b>'+v+'</b></div>'
 let s,page=0,period=0
 const save=()=>account.save(s)
@@ -259,20 +259,20 @@ function weekPanel(){
 }
 function home(){
  const {total,parts}=breakdown(day()),claimed=s.claim===day()
- const count=s.fleet.length,referrals=s.referralCount||0
- const pilot=s.name.replace(/[^a-zA-Z0-9 _-]/g,'').trim()||'Pilot'
- const hour=new Date(Date.now()+8*3600000).getUTCHours()
- const greeting=hour<12?'morning':hour<18?'afternoon':'evening'
+ const referrals=s.referralCount||0
  const one=total?parts[0]*100/total:0,two=total?(parts[0]+parts[1])*100/total:0
  const mix=total?`conic-gradient(${palette[0]} ${one}%,${palette[1]} ${one}% ${two}%,${palette[2]} ${two}%)`:'var(--edge)'
  return `<section class="welcome-wallet">
- <div class="miner-stage">${miner}</div>
- <div class="welcome-data"><h1>Good ${greeting}, <span>${pilot}</span></h1>
- ${btn(icon(1)+count+(count===1?' bot':' bots')+' in fleet','fleet()','fleet-count')}
- <div class="earn-number"><p>Credits earned today</p><strong style="--digits:${money(total).length}">${money(total)}</strong></div>
- </div>
- ${btn((count?'View my fleet':'Activate your first bot'),count?'fleet()':'go(1)','primary')}
+ <div class="welcome-data"><h1>Zcash Miner</h1><p>AI-powered mining bots<br>for consistent earnings.</p>
+ ${btn('Activate Bot '+icon(8),'go(1)','primary')}
+ </div><div class="miner-stage">${miner}</div>
  </section>
+ <div class="home-shortcuts" aria-label="Quick actions">
+ ${btn('<span class="home-shortcut-icon"><img src="icons/zcash-48.png" width="42" height="42" alt=""></span><span>Deposit<br>Credits</span>','wallet(1)','home-shortcut')}
+ ${btn('<span class="home-shortcut-icon">'+icon(1)+'</span><span>My Bots</span>','fleet()','home-shortcut')}
+ ${btn('<span class="home-shortcut-icon">'+icon(2)+'</span><span>Team</span>','go(2)','home-shortcut')}
+ ${btn('<span class="home-shortcut-icon">'+art('giftbox',42)+'</span><span>Perks</span>','scrollPerks()','home-shortcut')}
+ </div>
  ${weekPanel()}
  ${dailyPanel(true)}
  <div class="stack snapshots">
@@ -283,19 +283,34 @@ function home(){
  <div class="join-stats"><span>Commission today <b>${money(sum(day(),'Referral commission ·'))}</b></span><span>${referrals} direct ${referrals===1?'referral':'referrals'}</span></div>
  ${item(art('trophy'),'Referred bot activations',(s.referralActivations||0)+' activations','go(2)',money(s.referralCommission||0))}</section>
  </div>
- <section class="missions"><div class="row"><h2>Today’s missions</h2><small>${claimed?'Checked in':'Reward ready'}</small></div>
+ <section class="missions" id="home-perks"><div class="row"><h2>Today’s missions</h2><small>${claimed?'Checked in':'Reward ready'}</small></div>
  ${item(art('checkin'),'Daily check-in','₱2.00 – ₱10.00','claim()',claimed?'Done':'Claim')}
  ${item(art('lottery'),'Lucky capsules','One spin per check-in','spin()',s.spin===day()?'Done':'Play')}
  ${item(art('gift-code'),'Gift code','Exchange a code for a reward','gift()','Enter')}
  ${item(art('sparkles'),'Invite','Build your team','go(2)','Open')}</section>
  <section class="wide recent"><div class="row"><h2>Recent activity</h2>${btn('View all','activity()','link')}</div>${historyList('',3)}</section>`
 }
+function scrollPerks(){
+ document.getElementById('home-perks')?.scrollIntoView({
+  behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',
+  block:'start'
+ })
+}
 function dashboardHeader(){
  const title=page?'<h1>'+['','Bot showroom','My team','Me'][page]+'</h1>':wordmark
  const primary=page===3?'<button class="me-helper" type="button" aria-label="Open Zcash help" onclick="profile.support()"><img src="pilot.svg" alt=""></button>':page===1?btn(icon(1)+'My fleet · '+s.fleet.length,'fleet()','show-fleet'):btn(icon(4)+(s.hideBalance?'••••••':money(s.balance)),'wallet()','wallet')
  const bell=btn(icon(5)+(s.read?'':'<span class="badge">2</span>'),'messages()','round').replace('<button','<button aria-label="Messages"')
  $('header').innerHTML=title+'<div class="header-tools">'+primary+bell+'</div>'
- $('nav').innerHTML=['Home','Bots','Team','Me'].map((t,i)=>`<button onclick="go(${i})" ${i===page?'class="active" aria-current="page"':''}>${icon(i)}${t}</button>`).join('')
+ const links=[
+  ['Home',0,'go(0)',page===0],
+  ['Category',6,'go(1)',page===1],
+  ['Discover',7,'activity()',false],
+  ['Assets',4,'wallet()',false],
+  ['Account',3,'go(3)',page===3],
+ ]
+ $('nav').innerHTML=links.map(([label,glyph,action,active])=>
+  `<button onclick="${action}" ${active?'class="active" aria-current="page"':''}>${icon(glyph)}<span>${label}</span></button>`
+ ).join('')
 }
 
 function claim(){if(synced.active)return synced.act('claim');if(s.claim==day())return pop('Already claimed','<p>Come back tomorrow for another reward.</p>');s.claim=day();reward('Check-in reward',2+Math.floor(Math.random()*9))}

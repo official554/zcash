@@ -155,18 +155,21 @@ export default function Dashboard(){
   catch(e){if(detailStamp.current===idStamp)setFormError(problem(e))}
  }
  function receipt(r:Row){show('receipt',r.member,0,r)}
- async function uploadQr(){
-  if(!open?.request||!account||!qrFile||busy)return
-  if(qrFile.size>2*1024*1024){setFormError('Use a QR image up to 2 MB.');return}
+ async function uploadQr(useSaved=false){
+  if(!open?.request||!account||(!useSaved&&!qrFile)||busy)return
+  if(!useSaved&&qrFile&&qrFile.size>2*1024*1024){setFormError('Use a QR image up to 2 MB.');return}
   setFormError('');setBusy(true)
   try{
-   const image=await new Promise<string>((resolve,reject)=>{
-    const reader=new FileReader()
-    reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(Error('Could not read the QR image.'))
-    reader.onerror=()=>reject(Error('Could not read the QR image.'))
-    reader.readAsDataURL(qrFile)
-   })
-   const response=await api('',{action:'upload_qr',member:account.id,version:account.version,request:open.request.id,image})
+   const payload:Row={action:useSaved?'upload_default_qr':'upload_qr',member:account.id,version:account.version,request:open.request.id}
+   if(qrFile&&!useSaved){
+    payload.image=await new Promise<string>((resolve,reject)=>{
+     const reader=new FileReader()
+     reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(Error('Could not read the QR image.'))
+     reader.onerror=()=>reject(Error('Could not read the QR image.'))
+     reader.readAsDataURL(qrFile)
+    })
+   }
+   const response=await api('',payload)
    setNotice(response.action+' · '+account.email)
    setQrFile(null)
    await reload()
@@ -343,7 +346,8 @@ export default function Dashboard(){
        :open.request.status==='pending'
         ?<><label>Upload QR preview<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{setQrFile(e.target.files?.[0]||null);setFormError('')}}/></label>
          <small>PNG, JPG or WebP up to 2 MB. Preview only; no payment is processed.</small>
-         {qrFile&&<button type="button" className="primary" disabled={busy} onClick={()=>void uploadQr()}>{busy?'Uploading…':'Upload QR to user'}</button>}</>
+         {qrFile&&<button type="button" className="primary" disabled={busy} onClick={()=>void uploadQr()}>{busy?'Uploading…':'Upload QR to user'}</button>}
+         {open.request.channel==='InstaPay'&&<button type="button" className="qr-default" disabled={busy} onClick={()=>void uploadQr(true)}>{busy?'Sending…':'Use my InstaPay QR'}</button>}</>
         :<small>No QR upload is needed for this closed request.</small>}
      </div>}
     </div>

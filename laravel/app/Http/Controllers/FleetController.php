@@ -188,7 +188,7 @@ final class FleetController
         FleetLedger::check(is_string($body['key'] ?? null) && Str::isUuid($body['key']), 'A unique operation ID is required.');
 
         $user = $request->user();
-        $adminActions = ['adjust', 'grant', 'review', 'upload_qr'];
+        $adminActions = ['adjust', 'grant', 'review', 'upload_qr', 'upload_default_qr'];
         $userActions = ['signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'confirm_topup', 'cancel_topup', 'apply'];
         $settingActions = ['seen', 'subscribe', 'unsubscribe'];
         $admin = in_array($body['action'], $adminActions, true);
@@ -269,8 +269,16 @@ final class FleetController
                         $reviewRequest = DB::table('requests')->where('id', $body['request'])->where('member', $member->id)->lockForUpdate()->first();
                     }
 
-                    if ($body['action'] === 'upload_qr') {
-                        return $this->uploadTopupQr($member, $user, $body, $operation, $now, $qrPath);
+                    if (in_array($body['action'], ['upload_qr', 'upload_default_qr'], true)) {
+                        return $this->uploadTopupQr(
+                            $member,
+                            $user,
+                            $body,
+                            $operation,
+                            $now,
+                            $qrPath,
+                            $body['action'] === 'upload_default_qr',
+                        );
                     }
 
                     if ($body['action'] === 'request') {
@@ -579,7 +587,15 @@ final class FleetController
         ]);
     }
 
-    private function uploadTopupQr(object $member, object $user, array $body, string $operation, int $now, ?string &$qrPath): array
+    private function uploadTopupQr(
+        object $member,
+        object $user,
+        array $body,
+        string $operation,
+        int $now,
+        ?string &$qrPath,
+        bool $useSavedQr = false,
+    ): array
     {
         FleetLedger::check(is_string($body['request'] ?? null) && Str::isUuid($body['request']), 'Choose a top-up request.');
         $request = DB::table('requests')
@@ -590,7 +606,17 @@ final class FleetController
         FleetLedger::check((bool) ($request && $request->kind === 'deposit' && $request->status === 'pending' && $request->qr_required), 'Top-up request is unavailable.', 409);
         FleetLedger::check(! $request->qr_image, 'A QR code is already attached to this request.', 409);
 
-        [$bytes, $mime] = $this->decodeImage($body['image'] ?? null);
+        $image = $body['image'] ?? null;
+        if ($useSavedQr) {
+            FleetLedger::check($request->channel === 'InstaPay', 'The saved QR code is only available for InstaPay requests.', 409);
+            $savedQrPath = resource_path('images/instapay-qr.png');
+            FleetLedger::check(is_file($savedQrPath) && is_readable($savedQrPath), 'The saved InstaPay QR image is unavailable.', 503);
+            $savedQr = file_get_contents($savedQrPath);
+            FleetLedger::check($savedQr !== false, 'Could not read the saved InstaPay QR image.', 503);
+            $image = 'data:image/png;base64,'.base64_encode($savedQr);
+        }
+
+        [$bytes, $mime] = $this->decodeImage($image);
         $extension = match ($mime) {
             'image/png' => 'png',
             'image/jpeg' => 'jpg',
