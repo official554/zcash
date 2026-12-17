@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#181a1e">
+    <title>{{ $mode === 'setup' ? 'Set up your PIN' : 'Enter your PIN' }} · ZEC worker</title>
+    <link rel="icon" type="image/jpeg" href="/bots/pwa.jpeg?v=pwa-1">
+    <link rel="stylesheet" href="/pin.css?v=1">
+</head>
+<body class="pin-page">
+    <div class="pin-curtain" aria-hidden="true"></div>
+    <main class="pin-screen">
+        <header class="pin-topbar">
+            @if ($mode === 'login')
+                <a class="pin-back" href="{{ route('login.form', ['return_to' => $returnTo]) }}" aria-label="Use email and password">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                </a>
+            @else
+                <span class="pin-back-spacer"></span>
+            @endif
+            <span class="pin-badge"><i aria-hidden="true"></i>ZEC worker</span>
+        </header>
+
+        <div class="pin-logo"><img src="/zcash-logo.png" alt=""></div>
+        <h1 class="pin-title">
+            {{ $mode === 'setup' ? 'Set up your' : 'Enter your' }}
+            <span>PIN</span>
+        </h1>
+        <p class="pin-subtitle">
+            {{ $mode === 'setup' ? 'Choose a 4-digit PIN for this account.' : 'Unlock your mining dashboard.' }}
+        </p>
+
+        <form class="pin-form" method="post" action="{{ $mode === 'setup' ? route('pin.setup') : route('pin.login') }}" id="pinForm">
+            @csrf
+            <input type="hidden" name="return_to" value="{{ $returnTo }}">
+            <input type="hidden" name="pin" id="pinValue">
+            @if ($mode === 'setup')
+                <input type="hidden" name="pin_confirmation" id="pinConfirmation">
+            @endif
+
+            <div class="pin-slots" id="pinSlots" role="group" aria-label="4-digit PIN entry, 0 of 4 digits entered">
+                @for ($slot = 0; $slot < 4; $slot++)
+                    <div class="pin-slot{{ $slot === 0 ? ' is-active' : '' }}"><span class="pin-digit"></span></div>
+                @endfor
+            </div>
+            <p class="pin-status" id="pinStatus" role="status" aria-live="polite">@error('pin'){{ $message }}@enderror</p>
+
+            <div class="pin-keypad" id="pinKeypad" role="group" aria-label="PIN keypad">
+                @foreach (['1', '2', '3', '4', '5', '6', '7', '8', '9'] as $digit)
+                    <button class="pin-key" type="button" data-digit="{{ $digit }}">{{ $digit }}</button>
+                @endforeach
+                <button class="pin-key pin-key-action" type="button" data-action="clear">Clear</button>
+                <button class="pin-key" type="button" data-digit="0">0</button>
+                <button class="pin-key pin-key-action" type="button" data-action="backspace" aria-label="Delete last digit">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6m0-6 6 6"/></svg>
+                </button>
+            </div>
+            <button type="submit" class="pin-hidden-submit">Continue</button>
+        </form>
+
+        <footer class="pin-footer">
+            <button class="pin-text-button" type="button" id="toggleReveal" aria-pressed="false">Show PIN</button>
+            @if ($mode === 'login')
+                <a class="pin-link" href="{{ route('login.form', ['return_to' => $returnTo]) }}">Use email and password</a>
+            @else
+                <form method="post" action="{{ route('logout') }}">
+                    @csrf
+                    <button class="pin-link" type="submit">Sign out</button>
+                </form>
+            @endif
+        </footer>
+    </main>
+    <script>
+        (() => {
+            const mode = @json($mode);
+            const form = document.getElementById('pinForm');
+            const slots = Array.from(document.querySelectorAll('.pin-slot'));
+            const keypad = document.getElementById('pinKeypad');
+            const status = document.getElementById('pinStatus');
+            const valueField = document.getElementById('pinValue');
+            const confirmField = document.getElementById('pinConfirmation');
+            const reveal = document.getElementById('toggleReveal');
+            let pin = '';
+            let firstPin = '';
+            let confirming = false;
+            let busy = false;
+            let revealed = false;
+
+            function render() {
+                slots.forEach((slot, index) => {
+                    const filled = index < pin.length;
+                    slot.classList.toggle('is-filled', filled);
+                    slot.classList.toggle('is-active', !busy && index === pin.length);
+                    slot.querySelector('.pin-digit').textContent = filled ? pin[index] : '';
+                });
+                document.getElementById('pinSlots').classList.toggle('is-revealed', revealed);
+                document.getElementById('pinSlots').setAttribute(
+                    'aria-label',
+                    `4-digit PIN entry, ${pin.length} of 4 digits entered`
+                );
+            }
+
+            function finishEntry() {
+                if (mode === 'setup' && !confirming) {
+                    firstPin = pin;
+                    pin = '';
+                    confirming = true;
+                    status.textContent = 'Enter your PIN once more to confirm.';
+                    render();
+                    return;
+                }
+
+                if (mode === 'setup' && pin !== firstPin) {
+                    firstPin = '';
+                    pin = '';
+                    confirming = false;
+                    status.textContent = 'Those PINs did not match. Choose a PIN and try again.';
+                    const group = document.getElementById('pinSlots');
+                    group.classList.add('is-error');
+                    setTimeout(() => group.classList.remove('is-error'), 450);
+                    render();
+                    return;
+                }
+
+                valueField.value = mode === 'setup' ? firstPin : pin;
+                if (confirmField) confirmField.value = pin;
+                busy = true;
+                keypad.querySelectorAll('button').forEach(button => button.disabled = true);
+                form.requestSubmit();
+            }
+
+            function addDigit(digit) {
+                if (busy || pin.length >= 4) return;
+                pin += digit;
+                status.textContent = '';
+                render();
+                if (pin.length === 4) setTimeout(finishEntry, 100);
+            }
+
+            keypad.addEventListener('click', event => {
+                const button = event.target.closest('button');
+                if (!button || button.disabled || busy) return;
+                if (button.dataset.digit !== undefined) addDigit(button.dataset.digit);
+                if (button.dataset.action === 'clear') {
+                    pin = '';
+                    status.textContent = '';
+                    render();
+                }
+                if (button.dataset.action === 'backspace') {
+                    pin = pin.slice(0, -1);
+                    status.textContent = '';
+                    render();
+                }
+            });
+
+            document.addEventListener('keydown', event => {
+                if (event.ctrlKey || event.metaKey || event.altKey || busy) return;
+                if (/^[0-9]$/.test(event.key)) {
+                    event.preventDefault();
+                    addDigit(event.key);
+                } else if (event.key === 'Backspace') {
+                    pin = pin.slice(0, -1);
+                    status.textContent = '';
+                    render();
+                } else if (event.key === 'Escape' || event.key === 'Delete') {
+                    pin = '';
+                    status.textContent = '';
+                    render();
+                }
+            });
+
+            document.addEventListener('paste', event => {
+                if (busy) return;
+                const pasted = (event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+                if (!pasted) return;
+                event.preventDefault();
+                pin = pasted;
+                render();
+                if (pin.length === 4) setTimeout(finishEntry, 100);
+            });
+
+            reveal.addEventListener('click', () => {
+                revealed = !revealed;
+                reveal.setAttribute('aria-pressed', String(revealed));
+                reveal.textContent = revealed ? 'Hide PIN' : 'Show PIN';
+                render();
+            });
+
+            render();
+        })();
+    </script>
+</body>
+</html>

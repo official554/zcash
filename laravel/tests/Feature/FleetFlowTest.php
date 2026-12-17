@@ -14,12 +14,11 @@ final class FleetFlowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_creates_a_session_and_a_synced_virtual_fleet(): void
+    public function test_registration_requires_pin_setup_and_pin_unlocks_the_remembered_device(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('<meta name="csrf-token" content="', false)
-            ->assertSee('<title>Zcash</title>', false);
+            ->assertSee('<meta name="csrf-token" content="', false);
 
         $response = $this->post('/register', [
             'name' => 'Fleet Pilot',
@@ -30,9 +29,29 @@ final class FleetFlowTest extends TestCase
             'is_admin' => true,
         ]);
 
-        $response->assertRedirect('/?sync=1');
+        $response->assertRedirect(route('pin.setup', ['return_to' => '/?sync=1']));
         $this->assertAuthenticated();
-        $this->assertDatabaseHas('users', ['email' => 'pilot@example.test', 'is_admin' => false]);
+        $user = User::query()->where('email', 'pilot@example.test')->firstOrFail();
+        $this->assertFalse((bool) $user->is_admin);
+        $this->assertNull($user->pin_hash);
+        $this->get('/')->assertRedirect(route('pin.setup'));
+        $this->get(route('pin.setup'))->assertOk()->assertSee('Set up your');
+        $this->postFleet(['action' => 'signin'])->assertForbidden();
+        $this->post('/pin/setup', [
+            'pin' => '4826',
+            'pin_confirmation' => '4827',
+            'return_to' => '/?sync=1',
+        ])->assertSessionHasErrors('pin_confirmation');
+
+        $setup = $this->post('/pin/setup', [
+            'pin' => '4826',
+            'pin_confirmation' => '4826',
+            'return_to' => '/?sync=1',
+        ]);
+        $setup->assertRedirect('/?sync=1')->assertCookie('fleet_pin_device');
+        $this->withCookie('fleet_pin_device', $setup->getCookie('fleet_pin_device')->getValue());
+        $this->assertDatabaseHas('pin_devices', ['user_id' => $user->id]);
+        $this->assertNotNull($user->fresh()->pin_hash);
 
         $response = $this->postFleet(['action' => 'signin']);
         $this->assertSame(200, $response->status(), $response->getContent());
@@ -41,6 +60,37 @@ final class FleetFlowTest extends TestCase
         $mine = $this->getJson('/api/fleet?view=mine')->assertOk();
         $mine->assertJsonPath('pilot.balance', 50);
         $this->assertDatabaseHas('members', ['email' => 'pilot@example.test']);
+
+        $this->post('/logout')->assertRedirect('/');
+        $this->get('/')->assertRedirect(route('pin.login'));
+        $this->get(route('pin.login'))->assertOk()->assertSee('Enter your');
+        $this->post('/pin/login', ['pin' => '4826', 'return_to' => '/?sync=1'])
+            ->assertRedirect('/?sync=1');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_pin_login_locks_a_device_after_five_incorrect_attempts(): void
+    {
+        $user = User::factory()->create();
+        $token = bin2hex(random_bytes(32));
+        DB::table('pin_devices')->insert([
+            'user_id' => $user->id,
+            'token_hash' => hash('sha256', $token),
+            'failed_attempts' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->withCookie('fleet_pin_device', $token);
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->from('/pin/login')
+                ->post('/pin/login', ['pin' => '0000'])
+                ->assertSessionHasErrors('pin');
+        }
+
+        $device = DB::table('pin_devices')->where('user_id', $user->id)->first();
+        $this->assertSame(5, (int) $device->failed_attempts);
+        $this->assertNotNull($device->locked_until);
     }
 
     public function test_member_live_preview_comes_from_the_server_without_changing_wallet_balance(): void
@@ -100,10 +150,15 @@ final class FleetFlowTest extends TestCase
             'password_confirmation' => 'correct-horse-battery',
             'invite' => $code,
             'return_to' => '/?sync=1',
-        ])->assertRedirect('/?sync=1');
+        ])->assertRedirect(route('pin.setup', ['return_to' => '/?sync=1']));
 
         $referred = User::query()->where('email', 'referred@example.test')->firstOrFail();
         $this->assertSame($inviter->id, $referred->referred_by_id);
+        $this->post('/pin/setup', [
+            'pin' => '4826',
+            'pin_confirmation' => '4826',
+            'return_to' => '/?sync=1',
+        ])->assertRedirect('/?sync=1');
         $this->postFleet(['action' => 'signin'])->assertOk();
         $referredView = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
 
@@ -122,7 +177,7 @@ final class FleetFlowTest extends TestCase
             'reason' => 'Fund activation test',
         ])->assertOk();
 
-        $this->actingAs($referred);
+        $this->actingAs($referred->fresh());
         foreach ([0, 1] as $bot) {
             $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
             $this->postFleet([

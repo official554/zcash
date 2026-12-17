@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in — Zcash Bot Mining</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-base: #1d1f23;
+      --bg-edge: #181a1e;
+      --gold-light: #ffd053;
+      --gold-main: #f9b11f;
+      --gold-deep: #e89b10;
+      --green-glow: #4ade80;
+      --danger: #f87171;
+      --text-white: #ffffff;
+      --text-subtitle: #b3bcc6;
+      --text-muted: #a1a6af;
+      --border-subtle: rgba(255, 255, 255, 0.14);
+      --glass-bg: rgba(255, 255, 255, 0.045);
+      --glass-hover: rgba(255, 255, 255, 0.09);
+
+      /* Curtain controls (matches landing page) */
+      --curtain-duration: 12s;
+      --curtain-strength: 1;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 20px 28px;
+      background: radial-gradient(
+        circle at 50% 26%,
+        #23272c 0%,
+        var(--bg-base) 54%,
+        var(--bg-edge) 100%
+      );
+      color: var(--text-white);
+      font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+
+    /* Fixed background layer for sweeping translucent curtains */
+    .curtain-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .curtain {
+      position: absolute;
+      top: -10%;
+      bottom: -10%;
+      left: 0;
+      width: clamp(280px, 52vw, 720px);
+      background:
+        linear-gradient(
+          90deg,
+          rgba(255, 218, 128, 0) 0%,
+          rgba(255, 224, 152, calc(0.03 * var(--curtain-strength))) 16%,
+          rgba(255, 226, 158, calc(0.08 * var(--curtain-strength))) 30%,
+          rgba(255, 232, 174, calc(0.145 * var(--curtain-strength))) 50%,
+          rgba(255, 224, 152, calc(0.08 * var(--curtain-strength))) 70%,
+          rgba(255, 218, 128, calc(0.03 * var(--curtain-strength))) 84%,
+          rgba(255, 210, 100, 0) 100%
+        ),
+        radial-gradient(
+          ellipse 58% 66% at 50% 54%,
+          rgba(255, 212, 102, calc(0.13 * var(--curtain-strength))) 0%,
+          rgba(255, 220, 138, calc(0.05 * var(--curtain-strength))) 52%,
+          rgba(255, 220, 138, 0) 82%
+        );
+      -webkit-mask-image: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.6) 0%,
+        rgba(0, 0, 0, 0.92) 26%,
+        #000 66%,
+        rgba(0, 0, 0, 0.85) 84%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.6) 0%,
+        rgba(0, 0, 0, 0.92) 26%,
+        #000 66%,
+        rgba(0, 0, 0, 0.85) 84%,
+        transparent 100%
+      );
+      filter: blur(22px);
+      transform-origin: center center;
+      will-change: transform, opacity;
+      opacity: 0;
+      animation: curtainSweep var(--curtain-duration) linear infinite;
+    }
+
+    .curtain--primary {
+      animation-delay: 0s;
+    }
+
+    .curtain--secondary {
+      width: clamp(320px, 58vw, 800px);
+      background:
+        linear-gradient(
+          90deg,
+          rgba(255, 218, 128, 0) 0%,
+          rgba(218, 224, 198, calc(0.03 * var(--curtain-strength))) 18%,
+          rgba(248, 228, 170, calc(0.075 * var(--curtain-strength))) 34%,
+          rgba(255, 230, 168, calc(0.125 * var(--curtain-strength))) 50%,
+          rgba(248, 222, 152, calc(0.07 * var(--curtain-strength))) 68%,
+          rgba(255, 210, 100, 0) 100%
+        ),
+        radial-gradient(
+          ellipse 56% 62% at 50% 48%,
+          rgba(255, 216, 118, calc(0.1 * var(--curtain-strength))) 0%,
+          rgba(160, 225, 180, calc(0.035 * var(--curtain-strength))) 48%,
+          rgba(255, 216, 118, 0) 80%
+        );
+      animation-delay: calc(var(--curtain-duration) * -0.46);
+    }
+
+    @keyframes curtainSweep {
+      0% {
+        transform: translate3d(calc(118vw - 50%), 0, 0) scaleX(0.75);
+        opacity: 0;
+      }
+      18% {
+        transform: translate3d(calc(84vw - 50%), 0, 0) scaleX(0.92);
+        opacity: 0.78;
+      }
+      45% {
+        transform: translate3d(calc(50vw - 50%), 0, 0) scaleX(1.08);
+        opacity: 1;
+      }
+      72% {
+        transform: translate3d(calc(18vw - 50%), 0, 0) scaleX(1.38);
+        opacity: 0.58;
+      }
+      92% {
+        transform: translate3d(calc(-14vw - 50%), 0, 0) scaleX(1.62);
+        opacity: 0;
+      }
+      100% {
+        transform: translate3d(calc(-24vw - 50%), 0, 0) scaleX(1.68);
+        opacity: 0;
+      }
+    }
+
+    /* Main centered container */
+    .screen {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    /* Top navigation bar */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .back-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      color: var(--text-white);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--glass-hover);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .back-btn:active {
+      transform: scale(0.95);
+    }
+
+    .back-btn:focus-visible {
+      outline: 2px solid var(--gold-light);
+      outline-offset: 2px;
+    }
+
+    .worker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(74, 222, 128, 0.24);
+      background: rgba(20, 32, 26, 0.55);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: #c7d6cc;
+    }
+
+    .worker-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green-glow);
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.75);
+    }
+
+    /* Compact logo emblem */
+    .logo-wrap {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      margin-bottom: 12px;
+      display: grid;
+      place-items: center;
+    }
+
+    .logo-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(46, 213, 115, 0.26) 40%,
+        rgba(46, 213, 115, 0.08) 65%,
+        rgba(46, 213, 115, 0) 78%
+      );
+      filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .logo-svg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
+    }
+
+    /* Heading */
+    .title {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .title .accent {
+      background: linear-gradient(180deg, #ffca2c 0%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      font-size: 0.86rem;
+      color: var(--text-subtitle);
+    }
+
+    /* 4-Digit PIN indicator slots */
+    .pin-slots {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .pin-slot {
+      width: 56px;
+      height: 62px;
+      border-radius: 15px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.035);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      display: grid;
+      place-items: center;
+      position: relative;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    /* Subtle dot inside slot when filled */
+    .pin-slot::after {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold-main) 100%);
+      box-shadow: 0 0 12px rgba(255, 208, 83, 0.55);
+      transform: scale(0);
+      opacity: 0;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pin-digit {
+      position: relative;
+      z-index: 1;
+      font-size: 1.45rem;
+      font-weight: 600;
+      color: var(--text-white);
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      user-select: none;
+    }
+
+    /* Next active slot highlight */
+    .pin-slot.is-active {
+      border-color: rgba(255, 208, 83, 0.72);
+      background: rgba(255, 208, 83, 0.05);
+      box-shadow: 0 0 0 3px rgba(255, 208, 83, 0.12);
+    }
+
+    /* Filled slot (masked mode) */
+    .pin-slot.is-filled {
+      border-color: rgba(255, 208, 83, 0.45);
+      background: rgba(255, 208, 83, 0.06);
+    }
+
+    .pin-slot.is-filled::after {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    /* Filled slot (revealed mode) */
+    .pin-slots.is-revealed .pin-slot.is-filled::after {
+      transform: scale(0);
+      opacity: 0;
+    }
+
+    .pin-slots.is-revealed .pin-slot.is-filled .pin-digit {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Error state */
+    .pin-slots.is-error {
+      animation: pinShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    .pin-slots.is-error .pin-slot {
+      border-color: rgba(248, 113, 113, 0.78);
+      background: rgba(248, 113, 113, 0.08);
+      box-shadow: 0 0 14px rgba(248, 113, 113, 0.22);
+    }
+
+    .pin-slots.is-error .pin-slot.is-filled::after {
+      background: var(--danger);
+      box-shadow: 0 0 12px rgba(248, 113, 113, 0.65);
+    }
+
+    /* Success state */
+    .pin-slots.is-success .pin-slot {
+      border-color: rgba(74, 222, 128, 0.85);
+      background: rgba(74, 222, 128, 0.09);
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.26);
+    }
+
+    .pin-slots.is-success .pin-slot.is-filled::after {
+      background: var(--green-glow);
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.85);
+    }
+
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-8px); }
+      36% { transform: translateX(8px); }
+      54% { transform: translateX(-6px); }
+      72% { transform: translateX(5px); }
+      88% { transform: translateX(-2px); }
+    }
+
+    /* Reserved status line prevents layout jump */
+    .status-msg {
+      margin-top: 12px;
+      margin-bottom: 16px;
+      min-height: 20px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color 0.16s ease;
+    }
+
+    .status-msg.is-error {
+      color: #fca5a5;
+    }
+
+    .status-msg.is-success {
+      color: #86efac;
+    }
+
+    /* Numeric keypad */
+    .keypad {
+      width: 100%;
+      max-width: 288px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .key {
+      height: 60px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      color: var(--text-white);
+      font-family: inherit;
+      font-size: 1.4rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        background-color 0.12s ease,
+        border-color 0.12s ease,
+        color 0.12s ease,
+        transform 0.1s ease,
+        box-shadow 0.14s ease;
+    }
+
+    .key:hover:not(:disabled) {
+      background: var(--glass-hover);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .key:active:not(:disabled),
+    .key.is-pressed:not(:disabled) {
+      transform: scale(0.94);
+      background: rgba(255, 208, 83, 0.16);
+      border-color: rgba(255, 208, 83, 0.65);
+      color: var(--gold-light);
+      box-shadow: 0 0 16px rgba(249, 177, 31, 0.22);
+    }
+
+    .key:focus-visible {
+      outline: 2px solid var(--gold-light);
+      outline-offset: 2px;
+    }
+
+    .key:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .key--action {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-subtitle);
+      background: rgba(255, 255, 255, 0.02);
+      border-color: rgba(255, 255, 255, 0.09);
+    }
+
+    /* Footer controls */
+    .footer-actions {
+      width: 100%;
+      max-width: 288px;
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+
+    .text-btn {
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .text-btn:hover {
+      color: var(--text-white);
+    }
+
+    .text-btn:focus-visible {
+      outline: 2px solid var(--gold-light);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    .text-btn--accent {
+      color: var(--gold-light);
+    }
+
+    .text-btn--accent:hover {
+      color: #ffe08a;
+    }
+
+    /* Bottom teal accent bar */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 5px;
+      z-index: 2;
+      background: linear-gradient(90deg, #3dd6a8 0%, #5ee0b8 28%, #6d9ea8 65%, #376d68 100%);
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .curtain {
+        animation: none;
+      }
+
+      .curtain--primary {
+        opacity: 1;
+        transform: translate3d(calc(50vw - 50%), 0, 0) scaleX(1.05);
+      }
+
+      .curtain--secondary {
+        display: none;
+      }
+
+      .pin-slots.is-error {
+        animation: none;
+      }
+    }
+
+    @media (max-height: 660px) {
+      .logo-wrap {
+        width: 64px;
+        height: 64px;
+        margin-bottom: 8px;
+      }
+
+      .pin-slots {
+        margin-top: 16px;
+      }
+
+      .pin-slot {
+        width: 52px;
+        height: 54px;
+      }
+
+      .status-msg {
+        margin-top: 8px;
+        margin-bottom: 12px;
+      }
+
+      .key {
+        height: 52px;
+      }
+
+      .footer-actions {
+        margin-top: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sweeping translucent gradient curtains -->
+  <div class="curtain-layer" aria-hidden="true">
+    <div class="curtain curtain--primary"></div>
+    <div class="curtain curtain--secondary"></div>
+  </div>
+
+  <main class="screen">
+    <header class="top-bar">
+      <a href="index.html" class="back-btn" aria-label="Back to welcome screen">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </a>
+
+      <div class="worker-badge">
+        <span class="worker-dot" aria-hidden="true"></span>
+        <span>ZEC worker</span>
+      </div>
+    </header>
+
+    <div class="logo-wrap" aria-hidden="true">
+      <svg
+        class="logo-svg"
+        viewBox="0 0 240 240"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <linearGradient id="goldRing" x1="35" y1="30" x2="205" y2="210" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffe785" />
+            <stop offset="28%" stop-color="#f5b828" />
+            <stop offset="60%" stop-color="#c98512" />
+            <stop offset="85%" stop-color="#f7c847" />
+            <stop offset="100%" stop-color="#b8760f" />
+          </linearGradient>
+          <radialGradient id="innerBg" cx="50%" cy="46%" r="55%">
+            <stop offset="0%" stop-color="#1f4634" />
+            <stop offset="68%" stop-color="#12211a" />
+            <stop offset="100%" stop-color="#0b130f" />
+          </radialGradient>
+          <linearGradient id="zGold" x1="120" y1="64" x2="120" y2="176" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffea7d" />
+            <stop offset="32%" stop-color="#f8b924" />
+            <stop offset="72%" stop-color="#e29812" />
+            <stop offset="100%" stop-color="#bf740a" />
+          </linearGradient>
+          <linearGradient id="robotWhite" x1="120" y1="84" x2="120" y2="165" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="55%" stop-color="#dde5ee" />
+            <stop offset="100%" stop-color="#94a3b8" />
+          </linearGradient>
+          <linearGradient id="visorGrad" x1="120" y1="98" x2="120" y2="134" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0a0f1c" />
+            <stop offset="100%" stop-color="#1e293b" />
+          </linearGradient>
+          <clipPath id="innerClip">
+            <circle cx="120" cy="120" r="73" />
+          </clipPath>
+          <filter id="eyeGlow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="2.6" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <circle cx="120" cy="120" r="93" fill="#0d1411" />
+        <circle cx="120" cy="120" r="83" stroke="url(#goldRing)" stroke-width="16" />
+        <circle cx="120" cy="120" r="90.5" stroke="#fff2a8" stroke-width="1.2" opacity="0.6" />
+        <circle cx="120" cy="120" r="75.5" stroke="#fff2a8" stroke-width="1.2" opacity="0.55" />
+        <circle cx="120" cy="120" r="74" fill="url(#innerBg)" stroke="#0e1713" stroke-width="2.5" />
+
+        <g clip-path="url(#innerClip)" stroke="#68d391" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.72">
+          <path d="M 76 62 H 116 M 124 62 H 164" />
+          <circle cx="120" cy="62" r="2.8" fill="#12211a" stroke="#9ae6b4" />
+          <path d="M 46 112 H 64 L 72 104" stroke="#d4b24e" />
+          <path d="M 44 128 H 60 L 66 136 V 150" />
+          <path d="M 54 148 L 62 140" stroke="#d4b24e" />
+          <circle cx="74" cy="102" r="2.4" fill="#12211a" />
+          <circle cx="66" cy="151" r="2.4" fill="#12211a" />
+          <path d="M 194 112 H 176 L 168 104" stroke="#d4b24e" />
+          <path d="M 196 128 H 180 L 174 136 V 150" />
+          <path d="M 186 148 L 178 140" stroke="#d4b24e" />
+          <circle cx="166" cy="102" r="2.4" fill="#12211a" />
+          <circle cx="174" cy="151" r="2.4" fill="#12211a" />
+          <path d="M 76 178 H 164" stroke="#38a169" opacity="0.5" />
+        </g>
+
+        <path
+          d="M 64 68 H 176 V 89 L 106 151 H 176 V 172 H 64 V 151 L 134 89 H 64 Z"
+          fill="url(#zGold)"
+          stroke="#111614"
+          stroke-width="4.5"
+          stroke-linejoin="round"
+          style="paint-order: stroke fill;"
+        />
+        <path
+          d="M 70 73 H 170 V 84 L 101 146"
+          stroke="#fff6b8"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          opacity="0.55"
+        />
+        <path
+          d="M 70 166 H 170"
+          stroke="#7d4a04"
+          stroke-width="2"
+          stroke-linecap="round"
+          opacity="0.45"
+        />
+
+        <path
+          d="M 96 147 C 96 164 104 176 120 176 C 136 176 144 164 144 147 Z"
+          fill="url(#robotWhite)"
+          stroke="#13191e"
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M 103 145 H 137 C 136 154 130 160 120 160 C 110 160 104 154 103 145 Z"
+          fill="#283546"
+          opacity="0.85"
+        />
+
+        <path d="M 111 86 C 111 80 129 80 129 86" fill="#2d3b4e" stroke="#13191e" stroke-width="2.6" />
+        <line x1="120" y1="81" x2="120" y2="69" stroke="#e2e8f0" stroke-width="3.6" stroke-linecap="round" />
+        <circle cx="120" cy="65" r="5" fill="#4ade80" stroke="#0f1b14" stroke-width="2" filter="url(#eyeGlow)" />
+        <circle cx="118.4" cy="63.4" r="1.4" fill="#ecfdf5" />
+
+        <g stroke="#13191e" stroke-width="2.6">
+          <rect x="74" y="105" width="13" height="26" rx="5.5" fill="#1e293b" />
+          <rect x="77.5" y="109.5" width="5" height="17" rx="2.5" fill="#4ade80" stroke="none" />
+          <rect x="153" y="105" width="13" height="26" rx="5.5" fill="#1e293b" />
+          <rect x="157.5" y="109.5" width="5" height="17" rx="2.5" fill="#4ade80" stroke="none" />
+        </g>
+
+        <rect
+          x="84"
+          y="85"
+          width="72"
+          height="59"
+          rx="24"
+          fill="url(#robotWhite)"
+          stroke="#13191e"
+          stroke-width="3.2"
+        />
+        <ellipse cx="120" cy="94" rx="22" ry="5" fill="#ffffff" opacity="0.72" />
+
+        <rect
+          x="93"
+          y="99"
+          width="54"
+          height="33"
+          rx="14"
+          fill="url(#visorGrad)"
+          stroke="#0f172a"
+          stroke-width="1.5"
+        />
+        <path
+          d="M 103 103 H 137 C 139 103 141 104.5 141 106.5 C 128 109 112 109 99 106.5 C 99 104.5 101 103 103 103 Z"
+          fill="#ffffff"
+          opacity="0.14"
+        />
+
+        <g filter="url(#eyeGlow)">
+          <path
+            d="M 102 117.5 C 102 109.5 115 109.5 115 117.5 C 115 119.5 112 118.2 108.5 118.2 C 105 118.2 102 119.5 102 117.5 Z"
+            fill="#4ade80"
+          />
+          <path
+            d="M 125 117.5 C 125 109.5 138 109.5 138 117.5 C 138 119.5 135 118.2 131.5 118.2 C 128 118.2 125 119.5 125 117.5 Z"
+            fill="#4ade80"
+          />
+          <ellipse cx="108.5" cy="113.8" rx="3.4" ry="1.4" fill="#d1fae5" opacity="0.85" />
+          <ellipse cx="131.5" cy="113.8" rx="3.4" ry="1.4" fill="#d1fae5" opacity="0.85" />
+        </g>
+      </svg>
+    </div>
+
+    <h1 class="title">Enter <span class="accent">PIN</span></h1>
+    <p class="subtitle">Unlock your mining bot dashboard</p>
+
+    <!-- 4-digit PIN display -->
+    <div
+      class="pin-slots"
+      id="pinSlots"
+      role="group"
+      aria-label="4-digit PIN entry, 0 of 4 digits entered"
+    >
+      <div class="pin-slot is-active"><span class="pin-digit"></span></div>
+      <div class="pin-slot"><span class="pin-digit"></span></div>
+      <div class="pin-slot"><span class="pin-digit"></span></div>
+      <div class="pin-slot"><span class="pin-digit"></span></div>
+    </div>
+
+    <p class="status-msg" id="statusMsg" aria-live="polite"></p>
+
+    <!-- Touch & click numeric keypad -->
+    <div class="keypad" id="keypad" role="group" aria-label="PIN keypad">
+      <button type="button" class="key" data-digit="1">1</button>
+      <button type="button" class="key" data-digit="2">2</button>
+      <button type="button" class="key" data-digit="3">3</button>
+      <button type="button" class="key" data-digit="4">4</button>
+      <button type="button" class="key" data-digit="5">5</button>
+      <button type="button" class="key" data-digit="6">6</button>
+      <button type="button" class="key" data-digit="7">7</button>
+      <button type="button" class="key" data-digit="8">8</button>
+      <button type="button" class="key" data-digit="9">9</button>
+
+      <button type="button" class="key key--action" data-action="clear" aria-label="Clear PIN">
+        Clear
+      </button>
+      <button type="button" class="key" data-digit="0">0</button>
+      <button type="button" class="key key--action" data-action="backspace" aria-label="Delete last digit">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" />
+          <line x1="18" y1="9" x2="12" y2="15" />
+          <line x1="12" y1="9" x2="18" y2="15" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="footer-actions">
+      <button type="button" class="text-btn" id="toggleReveal" aria-pressed="false">
+        <svg id="eyeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span id="revealLabel">Show PIN</span>
+      </button>
+
+      <a href="#forgot" class="text-btn text-btn--accent" id="forgotLink">Forgot PIN?</a>
+    </div>
+  </main>
+
+  <div class="bottom-bar" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      const PIN_LENGTH = 4;
+      const DEMO_PIN = "2468"; // Replace with server-side verification in production
+      const MAX_ATTEMPTS = 5;
+      const LOCKOUT_SECONDS = 30;
+
+      const pinSlotsEl = document.getElementById("pinSlots");
+      const slotEls = Array.from(pinSlotsEl.querySelectorAll(".pin-slot"));
+      const digitEls = Array.from(pinSlotsEl.querySelectorAll(".pin-digit"));
+      const statusMsg = document.getElementById("statusMsg");
+      const keypadEl = document.getElementById("keypad");
+      const keys = Array.from(keypadEl.querySelectorAll(".key"));
+      const toggleRevealBtn = document.getElementById("toggleReveal");
+      const revealLabel = document.getElementById("revealLabel");
+      const eyeIcon = document.getElementById("eyeIcon");
+      const forgotLink = document.getElementById("forgotLink");
+
+      const EYE_OPEN_PATH = `
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      `;
+      const EYE_OFF_PATH = `
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      `;
+
+      let pin = "";
+      let attempts = 0;
+      let isBusy = false;
+      let lockoutTimer = null;
+
+      function setStatus(message, type = "") {
+        statusMsg.textContent = message;
+        statusMsg.className = "status-msg" + (type ? ` is-${type}` : "");
+      }
+
+      function setKeypadDisabled(disabled) {
+        keys.forEach((key) => {
+          key.disabled = disabled;
+        });
+      }
+
+      function renderPin() {
+        slotEls.forEach((slot, index) => {
+          const hasDigit = index < pin.length;
+          slot.classList.toggle("is-filled", hasDigit);
+          slot.classList.toggle("is-active", !isBusy && !lockoutTimer && index === pin.length);
+          digitEls[index].textContent = hasDigit ? pin[index] : "";
+        });
+
+        pinSlotsEl.setAttribute(
+          "aria-label",
+          `4-digit PIN entry, ${pin.length} of ${PIN_LENGTH} digits entered`
+        );
+      }
+
+      function flashKey(selector) {
+        const el = keypadEl.querySelector(selector);
+        if (!el || el.disabled) return;
+        el.classList.add("is-pressed");
+        setTimeout(() => el.classList.remove("is-pressed"), 120);
+      }
+
+      function startLockout() {
+        let remaining = LOCKOUT_SECONDS;
+        setKeypadDisabled(true);
+        setStatus(`Too many attempts. Try again in ${remaining}s.`, "error");
+
+        lockoutTimer = setInterval(() => {
+          remaining -= 1;
+          if (remaining <= 0) {
+            clearInterval(lockoutTimer);
+            lockoutTimer = null;
+            attempts = 0;
+            setKeypadDisabled(false);
+            setStatus("");
+            renderPin();
+          } else {
+            setStatus(`Too many attempts. Try again in ${remaining}s.`, "error");
+          }
+        }, 1000);
+      }
+
+      function verifyPin() {
+        isBusy = true;
+        renderPin();
+
+        // Replace this check with a fetch('/api/verify-pin', ...) call in production
+        const isValid = pin === DEMO_PIN;
+
+        if (isValid) {
+          attempts = 0;
+          pinSlotsEl.classList.add("is-success");
+          setStatus("PIN accepted — unlocking worker…", "success");
+          setKeypadDisabled(true);
+
+          // In production, redirect instead of resetting:
+          // setTimeout(() => { window.location.href = "/dashboard"; }, 800);
+          setTimeout(() => {
+            pinSlotsEl.classList.remove("is-success");
+            pin = "";
+            isBusy = false;
+            setKeypadDisabled(false);
+            setStatus("");
+            renderPin();
+          }, 1800);
+          return;
+        }
+
+        attempts += 1;
+        pinSlotsEl.classList.add("is-error");
+        const remaining = MAX_ATTEMPTS - attempts;
+
+        if (remaining <= 0) {
+          setStatus("Too many incorrect attempts.", "error");
+        } else {
+          setStatus(
+            `Incorrect PIN (${remaining} ${remaining === 1 ? "attempt" : "attempts"} left)`,
+            "error"
+          );
+        }
+
+        setTimeout(() => {
+          pinSlotsEl.classList.remove("is-error");
+          pin = "";
+          isBusy = false;
+          if (remaining <= 0) {
+            startLockout();
+          }
+          renderPin();
+        }, 620);
+      }
+
+      function addDigit(digit) {
+        if (isBusy || lockoutTimer || pin.length >= PIN_LENGTH) return;
+        pin += digit;
+        setStatus("");
+        renderPin();
+
+        if (pin.length === PIN_LENGTH) {
+          setTimeout(verifyPin, 120);
+        }
+      }
+
+      function removeDigit() {
+        if (isBusy || lockoutTimer || pin.length === 0) return;
+        pin = pin.slice(0, -1);
+        setStatus("");
+        renderPin();
+      }
+
+      function clearPin() {
+        if (isBusy || lockoutTimer || pin.length === 0) return;
+        pin = "";
+        setStatus("");
+        renderPin();
+      }
+
+      // Pointer / tap input
+      keypadEl.addEventListener("click", (event) => {
+        const btn = event.target.closest(".key");
+        if (!btn || btn.disabled) return;
+
+        if (btn.dataset.digit !== undefined) {
+          addDigit(btn.dataset.digit);
+        } else if (btn.dataset.action === "backspace") {
+          removeDigit();
+        } else if (btn.dataset.action === "clear") {
+          clearPin();
+        }
+      });
+
+      // Physical keyboard support
+      document.addEventListener("keydown", (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+        if (/^[0-9]$/.test(event.key)) {
+          event.preventDefault();
+          flashKey(`[data-digit="${event.key}"]`);
+          addDigit(event.key);
+        } else if (event.key === "Backspace") {
+          event.preventDefault();
+          flashKey('[data-action="backspace"]');
+          removeDigit();
+        } else if (event.key === "Escape" || event.key === "Delete") {
+          event.preventDefault();
+          flashKey('[data-action="clear"]');
+          clearPin();
+        }
+      });
+
+      // Allow pasting a 4-digit PIN
+      document.addEventListener("paste", (event) => {
+        if (isBusy || lockoutTimer) return;
+        const text = (event.clipboardData?.getData("text") || "").replace(/\D/g, "");
+        if (!text) return;
+        event.preventDefault();
+        pin = text.slice(0, PIN_LENGTH);
+        setStatus("");
+        renderPin();
+        if (pin.length === PIN_LENGTH) {
+          setTimeout(verifyPin, 120);
+        }
+      });
+
+      // Toggle show / hide entered digits
+      toggleRevealBtn.addEventListener("click", () => {
+        const revealed = pinSlotsEl.classList.toggle("is-revealed");
+        toggleRevealBtn.setAttribute("aria-pressed", String(revealed));
+        revealLabel.textContent = revealed ? "Hide PIN" : "Show PIN";
+        eyeIcon.innerHTML = revealed ? EYE_OFF_PATH : EYE_OPEN_PATH;
+      });
+
+      // Forgot PIN placeholder
+      forgotLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        setStatus("Use your recovery phrase or contact support to reset.");
+      });
+
+      renderPin();
+    })();
+  </script>
+</body>
+</html>

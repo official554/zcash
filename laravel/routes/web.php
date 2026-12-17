@@ -2,11 +2,18 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FleetController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    if (auth()->user()?->is_admin) {
+Route::get('/', function (Request $request) {
+    $user = $request->user();
+
+    if ($user?->is_admin) {
         return redirect('/admin');
+    }
+
+    if (! $user && app(AuthController::class)->hasRememberedPinDevice($request)) {
+        return redirect()->route('pin.login');
     }
 
     $html = file_get_contents(public_path('fleet.html'));
@@ -23,11 +30,21 @@ Route::get('/', function () {
         ->header('Content-Security-Policy', "object-src 'none'; base-uri 'none'; form-action 'self'");
 });
 
-Route::view('/login', 'auth.welcome')->middleware('guest')->name('login');
+Route::get('/login', function (Request $request) {
+    if (app(AuthController::class)->hasRememberedPinDevice($request)) {
+        return redirect()->route('pin.login');
+    }
+
+    return view('auth.welcome');
+})->middleware('guest')->name('login');
 Route::view('/login/form', 'auth.form', ['mode' => 'login'])->middleware('guest')->name('login.form');
 Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:10,1']);
 Route::view('/register', 'auth.form', ['mode' => 'register'])->middleware('guest')->name('register');
 Route::post('/register', [AuthController::class, 'register'])->middleware(['guest', 'throttle:5,1']);
+Route::get('/pin/login', [AuthController::class, 'showPinLogin'])->middleware('guest')->name('pin.login');
+Route::post('/pin/login', [AuthController::class, 'pinLogin'])->middleware(['guest', 'throttle:10,1']);
+Route::get('/pin/setup', [AuthController::class, 'showPinSetup'])->middleware('auth')->name('pin.setup');
+Route::post('/pin/setup', [AuthController::class, 'savePin'])->middleware(['auth', 'throttle:5,1'])->name('pin.setup.store');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::get('/sync', function () {
     if (! auth()->check()) {
@@ -41,7 +58,7 @@ Route::get('/signout-with-chatgpt', function () {
 })->middleware('auth');
 
 Route::match(['get', 'post'], '/api/fleet', [FleetController::class, 'handle'])
-    ->middleware(['auth', 'throttle:120,1']);
+    ->middleware(['auth', 'member.pin', 'throttle:120,1']);
 
 Route::get('/admin', function () {
     abort_unless(auth()->user()?->is_admin, 403, 'Admin access required.');

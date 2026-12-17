@@ -17,6 +17,15 @@ class UserFactory extends Factory
      */
     protected static ?string $password;
 
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $user->forceFill([
+                'pin_hash' => Hash::make(hash_hmac('sha256', '1234', (string) config('app.key'))),
+            ])->save();
+        });
+    }
+
     /**
      * Define the model's default state.
      *

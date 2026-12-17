@@ -29,7 +29,7 @@
                 @endif
             </span>
             <h1>{{ $mode === 'register' ? 'Create new' : 'Log in' }}</h1>
-            <p>{{ $mode === 'register' ? 'Create an account to sync your fleet.' : 'Use your email and password to continue.' }}</p>
+            <p>{{ $mode === 'register' ? 'Create an account to sync your fleet. You will set a PIN next.' : 'Use your email and password to continue.' }}</p>
         </div>
         <form id="entry-form" method="post" action="{{ $mode === 'register' ? '/register' : '/login' }}">
             @csrf
@@ -66,10 +66,6 @@
                         <label for="password_confirmation">Confirm password</label>
                         <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required minlength="10">
                     </div>
-                </div>
-            @else
-                <div class="entry-options gate-fade">
-                    <label><input type="checkbox" name="remember" value="1">Stay logged in</label>
                 </div>
             @endif
             <div id="entry-error" role="alert">
