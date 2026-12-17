@@ -439,7 +439,9 @@ body:not(.account-page).home-dashboard .home-mining-card{
 @media(prefers-reduced-motion:reduce){.home-live-dot{animation:none}}
 .home-mining-summary{display:grid;gap:4px;text-align:right}
 .home-mining-summary span{font-size:10px;color:var(--muted)}
-.home-mining-summary strong{font-size:16px;color:#f3c85e;font-variant-numeric:tabular-nums}
+.home-mining-summary strong{font-size:16px;color:#f3c85e;font-variant-numeric:tabular-nums;transition:color .25s ease}
+.home-mining-summary strong.earned-increased,.home-mining-summary .home-earned-plus{color:#4fdaa2}
+.home-mining-summary .home-earned-plus{font-size:inherit}
 body:not(.account-page).home-dashboard .home-fleet-link{
  grid-column:1/-1;justify-self:start;min-height:30px;padding:4px 0;background:none;color:#f2bd4b;
  font-size:12px;font-weight:700

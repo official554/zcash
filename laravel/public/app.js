@@ -507,12 +507,35 @@ function render(){
  if(currentEarned)watchCurrentEarned(Number(currentEarned.dataset.slot))
  else stopCurrentEarned()
 }
-let selected=-1,previousScroll=0,days=7,currentEarnedTimer=0,currentEarnedSlot=-1,currentEarnedRequest=0,currentEarnedBusy=false
+let selected=-1,previousScroll=0,days=7,currentEarnedTimer=0,currentEarnedSlot=-1,currentEarnedRequest=0,currentEarnedBusy=false,currentEarnedValue=null,currentEarnedChangeTimer=0
 function stopCurrentEarned(){
  clearInterval(currentEarnedTimer)
+ clearTimeout(currentEarnedChangeTimer)
  currentEarnedTimer=0
+ currentEarnedChangeTimer=0
  currentEarnedSlot=-1
  currentEarnedRequest++
+ currentEarnedValue=null
+}
+function showCurrentEarned(display,cents){
+ const changed=cents!==null&&currentEarnedValue!==null&&cents!==currentEarnedValue
+ currentEarnedValue=cents
+ clearTimeout(currentEarnedChangeTimer)
+ display.classList.toggle('earned-increased',changed)
+ if(!changed){
+  display.textContent=cents===null?'—':money(cents/100)
+  return
+ }
+ const plus=document.createElement('span')
+ plus.className='home-earned-plus'
+ plus.setAttribute('aria-hidden','true')
+ plus.textContent='+'
+ display.replaceChildren(plus,document.createTextNode(money(cents/100)))
+ currentEarnedChangeTimer=setTimeout(()=>{
+  display.classList.remove('earned-increased')
+  plus.remove()
+  currentEarnedChangeTimer=0
+ },1100)
 }
 function watchCurrentEarned(slot){
  if(!synced.active||!Number.isSafeInteger(slot)||slot<0){
@@ -532,7 +555,7 @@ function watchCurrentEarned(slot){
    const cents=preview.earned_cents
    if(cents!==null&&(!Number.isSafeInteger(cents)||cents<0))throw Error('Invalid current earnings preview.')
    const display=$('#home-current-earned')
-   if(display)display.textContent=cents===null?'—':money(cents/100)
+   if(display)showCurrentEarned(display,cents)
   }catch(error){
    if(request===currentEarnedRequest&&currentEarnedSlot===slot){
     console.error('Could not refresh current mining earnings.',error)
