@@ -69,7 +69,7 @@ const synced=(()=>{
    if(new URLSearchParams(location.search).get('sync')==='1')history.replaceState(null,'',location.pathname+location.hash)
    selected=-1;page=period=0
    document.body.classList.remove('account-page')
-   $('meta[name="theme-color"]').content='#e0e9fb'
+   $('meta[name="theme-color"]').content='#141519'
    routeBot()
   }catch(e){showFailure(e.message,e.status===401)}
   finally{busy=false}

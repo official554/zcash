@@ -133,7 +133,7 @@ function botAvatar(i){
 
 const paths=['M4 11L12 4L20 11V21H15V14H9V21H4Z','M12 3V7M10 3H14M4 7H20V20H4ZM1 12V16M23 12V16M9 12V14M15 12V14','M12 3a3 3 0 1 0 .01 0M5 15a3 3 0 1 0 .01 0M19 15a3 3 0 1 0 .01 0M12 9V12L5 15M12 12L19 15','M12 3a4 4 0 1 0 .01 0M4 21Q4 14 12 14T20 21Z','M3 5H19V8H3V5V20H21V8H18M21 12H15V16H21','M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20Q12 23 14 20','M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z','M12 3A9 9 0 1 0 12.01 3M16.5 7.5L13.5 13.5L7.5 16.5L10.5 10.5Z','M5 12H19M12 5L19 12L12 19']
 const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>',btn=(t,a,c='')=>'<button class="'+c+'" onclick="'+a+'">'+t+'</button>',row=(a,b)=>'<div class="row">'+a+b+'</div>',item=(e,t,d,a,b='')=>btn('<span class="symbol">'+e+'</span><span>'+t+'<small>'+d+'</small></span>'+(b?'<span class="tag">'+b+'</span>':''),a,'item'),stat=(l,v)=>'<div class="stat"><label>'+l+'</label><b>'+v+'</b></div>'
-let s,page=0,period=0,shortcutPage=0
+let s,page=0,period=0
 const save=()=>account.save(s)
 function log(label,n,d=day()){
  simulator.add(s,label,n,d)
@@ -232,7 +232,6 @@ function activity(f=''){
  modal.dataset.filter=f
 }
 const miner='<span class="miner-art dash-miner"><img src="icons/cash-miner.webp" width="2048" height="2048" alt=""></span>'
-const heroMiner='<img class="dashboard-miner-image" src="icons/zcash-miner-hero.jpg?v=1" width="1536" height="1024" alt="Zcash mining robot holding a coin on a glowing platform">'
 const wordmark='<div class="brand fleet-brand"><b><span>Z</span>cash</b></div>'
 const sources=['Bots','Team','Perks']
 const palette=['#ffc149','#66d8dd','#bd9dff']
@@ -249,79 +248,57 @@ function weekPanel(){
  const end=day(),days=Array.from({length:7},(_,i)=>breakdown(end-6+i))
  const peak=Math.max(...days.map(v=>v.total),1)
  const week=sum(end-6)
- const bars=days.map(({total,parts},i)=>{
+ const points=days.map(({total},i)=>`${i*50},${96-total/peak*76}`).join(' ')
+ const dots=days.map(({total},i)=>`<circle cx="${i*50}" cy="${96-total/peak*76}" r="3.5"/>`).join('')
+ const labels=days.map(({total},i)=>{
   const date=end-6+i,label=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][(date+4)%7]
-  const segments=parts.map((v,k)=>v>0?`<i style="flex:${v};background:${palette[k]}"></i>`:'').join('')
-  return `<button onclick="showDay(${date})" title="${label} · ${money(total)}" aria-label="${label}, ${money(total)} earned" class="${i===6?'present':''}"><span class="column"><span style="height:${total?Math.max(5,total/peak*100):0}%">${segments}</span></span>${label}</button>`
+  return `<button onclick="showDay(${date})" title="${label} · ${money(total)}" aria-label="${label}, ${money(total)} earned" class="${i===6?'present':''}">${label}</button>`
  }).join('')
- return `<section class="weekly"><div class="row"><h2>This week</h2><small>Last 7 days</small></div>
+ return `<section class="weekly home-performance"><div class="row"><h2>Mining performance</h2><small>Last 7 days</small></div>
  <div class="week-totals"><strong>${money(week)}</strong><small>Daily average ${money(week/7)}</small></div>
- <div class="week-bars">${bars}</div><div class="week-key">${sources.map((t,i)=>`<span style="--dot:${palette[i]}">${t}</span>`).join('')}</div></section>`
-}
-function shortcutCards(index){
- const pages=[
-  [
-   ['<span class="quick-coins"><i class="quick-coin tall"></i><i class="quick-coin short"></i></span>','Deposit<br>Credits','wallet(1)'],
-   ['<span class="quick-bot"><i class="quick-antenna"></i><i class="quick-ears"></i><i class="quick-face"></i></span>','My Bots','fleet()'],
-   ['<span class="quick-team"><i class="quick-person left"></i><i class="quick-person right"></i><i class="quick-person center"></i></span>','Team','go(2)'],
-   ['<span class="quick-gift"><i class="quick-bow left"></i><i class="quick-bow right"></i></span>','Perks','scrollPerks()'],
-  ],
-  [
-   ['<span class="quick-extra">↗</span>','Activity','activity()'],
-   ['<span class="quick-extra">◷</span>','History','wallet()'],
-   ['<span class="quick-extra">?</span>','Support','profile.support()'],
-   ['<span class="quick-extra">⚙</span>','Settings','go(3)'],
-  ],
- ]
- return pages[index].map(([artwork,label,action])=>
-  btn('<span class="home-shortcut-art" aria-hidden="true">'+artwork+'</span><span>'+label+'</span>',action,'home-shortcut')
- ).join('')
-}
-function homeShortcuts(){
- return '<div class="home-shortcuts" aria-label="Quick actions">'+shortcutCards(shortcutPage)+'</div>'+
-  '<div class="home-pagers" role="group" aria-label="Quick action pages">'+[0,1].map(index=>
-   '<button type="button" class="home-page-dot '+(index===shortcutPage?'active':'')+'" aria-label="Quick actions page '+(index+1)+'" aria-pressed="'+(index===shortcutPage)+'" onclick="setShortcutPage('+index+')"></button>'
-  ).join('')+'</div>'
-}
-function setShortcutPage(index){
- if(index!==0&&index!==1)return
- shortcutPage=index
- const shortcuts=$('.home-shortcuts')
- if(!shortcuts)return
- shortcuts.innerHTML=shortcutCards(index)
- document.querySelectorAll('.home-page-dot').forEach((button,i)=>{
-  const active=i===index
-  button.classList.toggle('active',active)
-  button.setAttribute('aria-pressed',String(active))
- })
+ <div class="performance-chart"><svg viewBox="0 0 300 108" role="img" aria-label="Mining earnings trend for the last seven days">
+  <path class="performance-grid" d="M0 20H300M0 58H300M0 96H300"/>
+  <polyline points="${points}"/><g>${dots}</g>
+ </svg></div><div class="performance-days">${labels}</div></section>`
 }
 function home(){
- const {total,parts}=breakdown(day()),claimed=s.claim===day()
- const referrals=s.referralCount||0
- const one=total?parts[0]*100/total:0,two=total?(parts[0]+parts[1])*100/total:0
- const mix=total?`conic-gradient(${palette[0]} ${one}%,${palette[1]} ${one}% ${two}%,${palette[2]} ${two}%)`:'var(--edge)'
- return `<section class="welcome-wallet">
- <div class="welcome-data"><h1>Zcash Miner</h1><p>AI-powered mining bots<br>for your crypto workflow.</p>
- ${btn('Activate Bot '+icon(8),'go(1)','primary')}
- </div><div class="miner-stage">${heroMiner}</div>
+ const {total}=breakdown(day()),mining=simulator.daily(s)
+ const activeBots=s.fleet.filter(bot=>{
+  if(!Number.isInteger(bot.i)||bot.i<0||bot.i>=bots.length)return false
+  const legacyPaid=Number.isInteger(bot.legacyPaid)?bot.legacyPaid:
+   Number.isInteger(bot.last)&&Number.isInteger(bot.start)?bot.last-bot.start:0
+  return Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)<simulator.term
+ })
+ const featured=activeBots[0]?.i??s.fleet.find(bot=>Number.isInteger(bot.i)&&bot.i>=0&&bot.i<bots.length)?.i??0
+ const dailyOutput=activeBots.reduce((amount,bot)=>amount+rate[bot.i],0)
+ const miningTotal=s.log.reduce((amount,[label,value])=>
+  amount+(value>0&&simulator.isOutput(label)?value:0),0)
+ const amount=s.hideBalance?'••••••':money(s.balance)
+ return `<section class="home-wallet-card">
+  <div class="home-wallet-heading"><div><small>Available balance</small><span>My wallet</span></div>${icon(4)}</div>
+  <strong class="home-wallet-balance">${amount}</strong>
+  <div class="home-wallet-actions">
+   ${btn('Deposit','wallet(1)','primary')}
+   ${btn('Withdraw','wallet(-1)','home-secondary')}
+   ${btn('Transactions','activity()','home-secondary')}
+  </div>
  </section>
- ${homeShortcuts()}
+ <section class="home-mining-card">
+  <div class="home-mining-main">${botAvatar(featured)}
+   <div><small>Mining status</small><h2>${mining.active?'Your bots are working':'No active bots'}</h2>
+    <p><i class="home-live-dot"></i>${mining.active} active ${mining.active===1?'bot':'bots'}</p></div>
+  </div>
+  <div class="home-mining-summary"><span>Next bot credit</span><strong>${mining.active?money(mining.next):'—'}</strong></div>
+  ${btn(mining.active?'View my fleet':'Browse bots',mining.active?'fleet()':'go(1)','home-fleet-link')}
+ </section>
+ <section class="home-metrics" aria-label="Mining summary">
+  <div class="home-metric"><small>Today’s earnings</small><strong>${money(total)}</strong></div>
+  <div class="home-metric"><small>Total mining earnings</small><strong>${money(miningTotal)}</strong></div>
+  <div class="home-metric"><small>Active miners</small><strong>${activeBots.length}</strong></div>
+  <div class="home-metric"><small>Bot output per day</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
+ </section>
  ${weekPanel()}
- ${dailyPanel(true)}
- <div class="stack snapshots">
- <section><h2>Today’s mix</h2><div class="split-today">
- <div class="donut" style="--digits:${money(total).length};background:${mix}"><b>${money(total)}</b></div>
- <div class="earn-list">${sourceList(parts)}</div></div></section>
- <section class="reward-panel"><div class="row"><h2>Referral rewards</h2>${btn('Team','go(2)','link')}</div>
- <div class="join-stats"><span>Commission today <b>${money(sum(day(),'Referral commission ·'))}</b></span><span>${referrals} direct ${referrals===1?'referral':'referrals'}</span></div>
- ${item(art('trophy'),'Referred bot activations',(s.referralActivations||0)+' activations','go(2)',money(s.referralCommission||0))}</section>
- </div>
- <section class="missions" id="home-perks"><div class="row"><h2>Today’s missions</h2><small>${claimed?'Checked in':'Reward ready'}</small></div>
- ${item(art('checkin'),'Daily check-in','₱2.00 – ₱10.00','claim()',claimed?'Done':'Claim')}
- ${item(art('lottery'),'Lucky capsules','One spin per check-in','spin()',s.spin===day()?'Done':'Play')}
- ${item(art('gift-code'),'Gift code','Exchange a code for a reward','gift()','Enter')}
- ${item(art('sparkles'),'Invite','Build your team','go(2)','Open')}</section>
- <section class="wide recent"><div class="row"><h2>Recent activity</h2>${btn('View all','activity()','link')}</div>${historyList('',3)}</section>`
+`
 }
 function scrollPerks(){
  document.getElementById('home-perks')?.scrollIntoView({
@@ -337,10 +314,10 @@ function dashboardHeader(){
  $('header').innerHTML=title+'<div class="header-tools">'+primary+bell+'</div>'
  const links=[
   ['Home',0,'go(0)',page===0],
-  ['Category',6,'go(1)',page===1],
-  ['Discover',7,'activity()',false],
-  ['Assets',4,'wallet()',false],
-  ['Account',3,'go(3)',page===3],
+  ['Miners',6,'go(1)',page===1],
+  ['Activity',7,'activity()',false],
+  ['Wallet',4,'wallet()',false],
+  ['Profile',3,'go(3)',page===3],
  ]
  $('nav').innerHTML=links.map(([label,glyph,action,active])=>
   `<button onclick="${action}" ${active?'class="active" aria-current="page"':''}>${icon(glyph)}<span>${label}</span></button>`
