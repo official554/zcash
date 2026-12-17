@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/jpeg" href="/bots/pwa.jpeg?v=pwa-1">
+    <script src="/browser-guards.js?v=1" defer></script>
     <meta name="theme-color" content="#17181b">
     <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#17181b">
+    <script src="/browser-guards.js?v=1" defer></script>
     <link rel="icon" type="image/jpeg" href="/bots/pwa.jpeg?v=pwa-1">
     <title>Welcome · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">
