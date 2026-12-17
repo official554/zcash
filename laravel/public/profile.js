@@ -83,7 +83,8 @@ const profile=(()=>{
    save()
    pop('Payout wallet',`<p>${s.payout} is selected for simulated withdrawals.</p>`+btn('Done','modal.close()','primary'))
   }
-  async function notifications(){
+ }
+ async function notifications(){
    if(!synced.active)return pop('Browser notifications','<p>Sign in to your synced account to enable interest notifications.</p>')
    if(!synced.pushKey)return pop('Browser notifications','<p>Push notifications are not configured on this server yet.</p>')
    if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window))
@@ -124,7 +125,6 @@ const profile=(()=>{
     pop('Browser notifications','<p>Interest credit notifications are off for this browser.</p>'+btn('Done','modal.close()','primary'))
    }catch(error){pop('Browser notifications','<p>'+(error.message||'Could not disable notifications.')+'</p>')}
   }
- }
  function support(){
   pop('Support',`<div class="me-help">
    <details open><summary>Where are my bots?</summary><p>Open My fleet to see active bots and their remaining days. Each bot runs for 60 days.</p></details>

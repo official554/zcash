@@ -4,7 +4,7 @@ const synced=(()=>{
  const flag='fleet.synced', signin='/sync'
  const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
  const date=n=>new Date(n).toLocaleString('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'})
- let data=null,busy=false,reading=false,counter=0,refreshTimer=0,refreshStarted=false,topupAmount='300',topupMethod='InstaPay',pendingTopup=null
+ let data=null,busy=false,reading=false,counter=0,refreshTimer=0,refreshStarted=false,topupAmount='300',pendingTopup=null
  const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}}
  const put=(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}}
  const shouldStart=()=>new URLSearchParams(location.search).get('sync')==='1'||!!get(flag)
@@ -145,13 +145,8 @@ const synced=(()=>{
   return '<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+title+'</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'
  }
  function topupForm(preserve=false){
-  if(preserve&&pendingTopup){
-   topupAmount=pendingTopup.amount
-   topupMethod=simulator.methods.includes(pendingTopup.channel)?pendingTopup.channel:simulator.methods[0]
-  }else if(!preserve){
-   topupAmount='300'
-   topupMethod='InstaPay'
-  }
+  if(preserve&&pendingTopup)topupAmount=pendingTopup.amount
+  else if(!preserve)topupAmount='300'
   pendingTopup=null
   const quick=[300,800,1500,3000,5000,8000]
   panel('credit synced-credit',creditHeader('Top up','synced.wallet()')+
@@ -162,11 +157,6 @@ const synced=(()=>{
     '<small id="limits" aria-live="polite"></small>'+
     '<div class="quick">'+quick.map(n=>btn('₱'+n.toLocaleString('en-US'),'synced.setTopupAmount('+n+')')).join('')+'</div>'+
    '</section>'+
-   '<div class="row method-title"><b>Top-up method</b></div>'+
-   '<div class="methods" role="group" aria-label="Simulated methods">'+
-    simulator.methods.map((method,index)=>btn(index===0?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4M14 20h3M21 13v2M21 20v2"/></svg>InstaPay':escape(method),'synced.chooseTopupMethod('+index+')')).join('')+
-   '</div>'+
-   '<small class="credit-note">ZEC Credits  only.</small>'+
    '<div class="keys">'+[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map((value,index)=>btn(value,'synced.topupDigit('+index+')')).join('')+'</div>'+
    btn('Review top-up','synced.reviewTopup()','primary'))
   const field=modal.querySelector('#credits')
@@ -175,7 +165,6 @@ const synced=(()=>{
   field.onkeydown=event=>{if(event.key==='Enter')reviewTopup()}
   modal.querySelector('.keys button:last-child').setAttribute('aria-label','Delete digit')
   setTopupAmount(topupAmount)
-  chooseTopupMethod(simulator.methods.indexOf(topupMethod))
  }
  function setTopupAmount(value,typed=false){
   const text=String(value).replace(/^0+(?=\d)/,'').replace(/^\./,'0.')
@@ -200,14 +189,9 @@ const synced=(()=>{
   if(!/^\d{0,5}(\.\d{0,2})?$/.test(current+digit))return
   setTopupAmount(current+digit)
  }
- function chooseTopupMethod(index){
-  if(!simulator.methods[index])return
-  topupMethod=simulator.methods[index]
-  modal.querySelectorAll('.methods button').forEach((button,key)=>button.setAttribute('aria-pressed',String(key===index)))
- }
  async function reviewTopup(){
   if(!simulator.validAmount(topupAmount))return
-  pendingTopup={amount:topupAmount,channel:topupMethod}
+  pendingTopup={amount:topupAmount,channel:'InstaPay'}
   const amount=pendingTopup.amount,channel=pendingTopup.channel,button=modal.querySelector('.primary')
   if(button)button.disabled=true
   await act('request',{kind:'deposit',amount,channel,note:''},topupWaiting)
@@ -321,7 +305,7 @@ const synced=(()=>{
   }
  }
  function requestForm(kind,i){
-  const deposit=kind==='deposit',channels=deposit?['InstaPay']:['GCash','Maya']
+  const deposit=kind==='deposit'
   const optionalFields=deposit
    ?'<label>Note (optional)<input name="note" maxlength="180" placeholder="For the reviewer"></label>'+
     '<label>Receipt (optional)<input type="file" name="file" accept="image/png,image/webp,image/jpeg"></label><small>PNG, JPG or WebP up to 2 MB.</small>'
@@ -330,18 +314,12 @@ const synced=(()=>{
   form(deposit?'Request a deposit':'Request a withdrawal',
    deposit?'The admin reviews your top-up.':'',
    '<label>Amount<input name="amount" required type="number" inputmode="decimal" min="'+(deposit?300:1)+'" max="'+(deposit?50000:Math.min(100000,s.balance))+'" step=".01" placeholder="'+(deposit?'300 – 50,000':'Available '+money(s.balance))+'" value="'+(deposit?simulator.suggestedTopUp(i,s.balance):'')+'"></label>'+
-   '<label>Payment Method<select name="channel">'+channels.map(c=>'<option '+((deposit?c==='InstaPay':s.payout===c)?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
+   (deposit?'':'<label>Payment Method<select name="channel">'+['GCash','Maya'].map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>')+
    accountField+optionalFields,
    'Submit for review',async fields=>{
     const image=deposit?await receiptData(fields.get('file')):''
-    await act('request',{kind,amount:fields.get('amount'),channel:fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
+    await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- function applications(){
-  form('Franchise applications','Send a sample proposal to the simulator admin. Leave out personal information.',
-    '<label>City or area<input required name="city" minlength="2" maxlength="80"></label><label>Proposal<textarea required rows="4" name="proposal" minlength="5" maxlength="800"></textarea></label>',
-    'Send application',fields=>act('apply',Object.fromEntries(fields)))
-  for(const a of data.applications)modal.insertAdjacentHTML('beforeend','<article class="sync-slip"><b>'+escape(a.city)+'</b><small>Submitted · '+date(a.created)+'</small><p>'+escape(a.proposal)+'</p></article>')
- }
- return {shouldStart,connect,leave,save,act,applications,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,chooseTopupMethod,reviewTopup,cancelTopup,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

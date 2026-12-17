@@ -1,12 +1,12 @@
 'use client'
 import {useCallback,useEffect,useRef,useState, type ReactNode, type FormEvent} from 'react'
-import {LayoutDashboard, Wallet, Users, Bot, Store, Activity, Bell, ArrowDownLeft, ArrowUpRight,
+import {LayoutDashboard, Wallet, Users, Bot, Activity, Bell, ArrowDownLeft, ArrowUpRight,
  LockKeyhole, Layers, RefreshCw, Menu, X, Search, ArrowRight, ChevronRight, Paperclip, LogOut, Plus,
  CheckCheck, ShieldCheck, Inbox, ArrowUpRightSquare, BadgeCheck, CircleAlert} from 'lucide-react'
 type Row=Record<string,any>
 const pages=[
  ['overview','Dashboard',LayoutDashboard],['wallet','Wallet',Wallet],['bots','Bot activations',Bot],
- ['members','Members',Users],['franchises','Franchises',Store],['audit','Audit log',Activity],['alerts','Notifications',Bell]
+ ['members','Members',Users],['audit','Audit log',Activity],['alerts','Notifications',Bell]
 ] as const
 const photos=['sprout','scout','spark','bolt','mechanic','navigator','guardian','captain']
 const format=new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',minimumFractionDigits:2})
@@ -130,7 +130,7 @@ export default function Dashboard(){
   }
  },[data])
  if(!data)return <main className="denied">{error?<><h2>Couldn’t load administration</h2><p role="alert">{error}</p><a href="/admin">Sign in again</a></>:<p role="status">Loading fleet records…</p>}</main>
- const d=data,members:Row[]=d.members,requests:Row[]=d.requests,applications:Row[]=d.applications
+ const d=data,members:Row[]=d.members,requests:Row[]=d.requests
  const index=new Map(members.map(m=>[m.id,m]))
  const pending=requests.filter(r=>r.status==='pending'),deposits=pending.filter(r=>r.kind==='deposit'),withdrawals=pending.filter(r=>r.kind==='withdrawal')
  const match=(...fields:unknown[])=>fields.join(' ').toLowerCase().includes(search.trim().toLowerCase())
@@ -227,11 +227,6 @@ export default function Dashboard(){
    {r.description&&<small className="reason">{r.description}</small>}
    <small>{date(r.at)} · #{r.seq}</small></span><ChevronRight/></button>)}</div>:<Empty>No activity to display.</Empty>
  }
- function proposals(rows:Row[]){
-  return rows.length?<div className="list">{rows.map(a=><article className="proposal" key={a.id}>
-   <div className="between"><b>{a.city}</b><small>{date(a.created)}</small></div>
-   <p>{a.proposal}</p>{sheet!=='member'&&<button className="text" onClick={()=>member(a.member)}>{index.get(a.member)?.email}<ChevronRight/></button>}</article>)}</div>:<Empty>No franchise applications.</Empty>
- }
  const metrics=[
   {label:'Members',value:members.length,detail:'Synced accounts',icon:Users,go:()=>go('members')},
   {label:'Pending deposits',value:deposits.length,detail:money(sum(deposits,'amount')),icon:ArrowDownLeft,go:()=>go('wallet','deposit')},
@@ -308,8 +303,6 @@ export default function Dashboard(){
     <small>{d.counts[i]} active</small>
     <button disabled={!members.length} onClick={()=>show('grant','',i)}>Grant or activate<ArrowRight/></button>
    </article>)}</div></>}
-  {view==='franchises'&&<section className="box"><div className="heading between"><h2>Applications · {applications.length}</h2>{filterBar}</div>
-   {proposals(applications.filter(a=>matches(a.member,a.city,a.proposal)))}</section>}
   {(view==='audit'||alerts)&&<>
    {alerts&&<DevicePush k={d.key}/>}
    <section className="box"><div className="heading between"><h2>{alerts?'Inbox · '+d.unread+' unread':'Account activity'}</h2>{alerts?<button disabled={!d.unread} onClick={markRead}><CheckCheck/>Mark all read</button>:null}</div>
@@ -324,11 +317,10 @@ export default function Dashboard(){
     <p className="meta">Joined {date(detail.created)}<br/>Last sign-in {date(detail.login)}<br/>Pilot ID {detail.licence}</p>
     <div className="ledger">{['available','held','invested'].map(k=><div key={k}><small className="cap">{k}</small><b>{money(detail[k])}</b></div>)}</div>
     <div className="shortcuts"><button className="primary" onClick={()=>show('adjust',detail.id)}>Adjust balance</button><button onClick={()=>show('grant',detail.id)}>Activate bot</button></div>
-    <div className="tabs">{['Transactions','Sign-ins','Requests','Bots','Franchises'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</div>
+    <div className="tabs">{['Transactions','Sign-ins','Requests','Bots'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</button>)}</div>
     {tab==='Transactions'&&detail.transactions.map((t:Row,i:number)=><div className="line between" key={i}><span>{t.label}<small>{date(t.at)}</small></span><b>{money(t.amount)}</b></div>)}
     {tab==='Sign-ins'&&detail.signins.map((t:Row,i:number)=><div className="line between" key={i}><b>{t.action}</b><small>{date(t.at)}</small></div>)}
     {tab==='Requests'&&queue(detail.requests,'No wallet requests.')}
-    {tab==='Franchises'&&proposals(detail.applications)}
     {tab==='Bots'&&(detail.fleet.length?detail.fleet.map((b:Row)=><div key={b.unit} className="line between"><span>{d.names[b.i]} · {b.granted?'Granted':'Paid'}<small>{date(b.activated)}</small></span><b>{Math.max(0,60+b.start-d.day)} days left</b></div>):<Empty>No bots yet.</Empty>)}
    </>}
    {sheet==='member'&&!detail&&!formError&&<p>Loading member…</p>}
