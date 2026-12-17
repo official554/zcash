@@ -41,6 +41,29 @@ final class FleetLedgerTest extends TestCase
         ));
     }
 
+    public function test_starter_advanced_and_premium_bots_earn_their_daily_tier_rates(): void
+    {
+        $activated = (int) (strtotime('2026-12-15T09:00:00+00:00') * 1000);
+
+        foreach ([75, 208, 390, 780, 1300, 2160, 3240, 5400] as $index => $dailyRate) {
+            $state = FleetLedger::newState();
+            $state['fleet'][] = [
+                'i' => $index,
+                'start' => FleetLedger::day($activated),
+                'activated' => $activated,
+                'legacyPaid' => 0,
+                'lastCreditAt' => $activated,
+                'granted' => false,
+            ];
+
+            self::assertSame(
+                5_000 + $dailyRate * 100,
+                FleetLedger::figures($state, $activated + self::DAY_MS)['available'],
+                'Unexpected daily output for bot index '.$index
+            );
+        }
+    }
+
     public function test_legacy_calendar_credits_are_kept_then_resume_at_24_hour_intervals(): void
     {
         $activated = (int) (strtotime('2026-12-15T09:00:00+00:00') * 1000);
@@ -81,7 +104,7 @@ final class FleetLedgerTest extends TestCase
         ];
 
         self::assertSame(0, FleetLedger::previewEarnings($bot, 0, $activated));
-        self::assertSame(37_500, FleetLedger::previewEarnings($bot, 0, $activated + self::DAY_MS - 1));
+        self::assertSame(39_000, FleetLedger::previewEarnings($bot, 0, $activated + self::DAY_MS - 1));
         self::assertSame(0, FleetLedger::previewEarnings($bot, 0, $activated + self::DAY_MS));
         self::assertNull(FleetLedger::previewEarnings($bot, 0, $activated + FleetLedger::TERM * self::DAY_MS));
     }

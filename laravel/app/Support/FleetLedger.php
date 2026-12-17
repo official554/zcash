@@ -11,7 +11,7 @@ final class FleetLedger
 
     public const COSTS = [300, 800, 1500, 3000, 5000, 8000, 12000, 20000];
 
-    private const RATES = [75, 216, 435, 930, 1650, 2800, 4400, 8000];
+    private const RATES = [75, 208, 390, 780, 1300, 2160, 3240, 5400];
 
     public const TERM = 60;
 
@@ -125,7 +125,7 @@ final class FleetLedger
 
             return $randomState / 4294967296;
         };
-        $target = self::COSTS[$index] * 25;
+        $target = self::RATES[$index] * 100;
         $limit = $cycleStart + (int) floor(self::DAY_MS * 0.98);
         $time = $cycleStart + min(8500, (int) floor(self::DAY_MS * 0.3));
         $events = [];
