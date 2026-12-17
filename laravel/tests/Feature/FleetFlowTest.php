@@ -78,7 +78,7 @@ final class FleetFlowTest extends TestCase
 
         $this->assertIsInt($preview);
         $this->assertGreaterThanOrEqual(0, $preview);
-        $this->assertLessThanOrEqual(7_500, $preview);
+        $this->assertLessThanOrEqual(12_000, $preview);
         $this->assertSame($balance, $this->getJson('/api/fleet?view=mine')->assertOk()->json('pilot.balance'));
         $this->getJson('/api/fleet?view=preview&slot=1')->assertNotFound();
     }
@@ -245,7 +245,7 @@ final class FleetFlowTest extends TestCase
             'version' => $member['version'],
             'kind' => 'deposit',
             'amount' => '300.00',
-            'channel' => 'Maya',
+            'channel' => 'InstaPay',
             'image' => $image,
         ])->assertOk();
 
@@ -368,15 +368,16 @@ final class FleetFlowTest extends TestCase
         $this->postFleet(['action' => 'signin'])->assertOk();
         $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
 
-        $this->postFleet([
-            'action' => 'request',
-            'account' => $member['id'],
-            'version' => $member['version'],
+        $requestId = (string) Str::uuid();
+        DB::table('requests')->insert([
+            'id' => $requestId,
+            'member' => $member['id'],
             'kind' => 'deposit',
-            'amount' => '300.00',
+            'amount' => 30000,
             'channel' => 'Maya',
-        ])->assertOk();
-        $request = $this->getJson('/api/fleet?view=mine')->assertOk()->json()['requests'][0];
+            'qr_required' => true,
+            'created' => (int) (microtime(true) * 1000),
+        ]);
 
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
@@ -384,10 +385,38 @@ final class FleetFlowTest extends TestCase
             'action' => 'upload_default_qr',
             'member' => $member['id'],
             'version' => $adminMember['version'],
-            'request' => $request['id'],
+            'request' => $requestId,
         ])->assertStatus(409)->assertJsonPath('error', 'The saved QR code is only available for InstaPay requests.');
 
-        Storage::disk('local')->assertMissing('topup-qr/'.$request['id'].'.png');
+        Storage::disk('local')->assertMissing('topup-qr/'.$requestId.'.png');
+    }
+
+    public function test_deposit_requests_only_allow_instapay(): void
+    {
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+
+        foreach (['GCash', 'Maya'] as $channel) {
+            $this->postFleet([
+                'action' => 'request',
+                'account' => $member['id'],
+                'version' => $member['version'],
+                'kind' => 'deposit',
+                'amount' => '300.00',
+                'channel' => $channel,
+            ])->assertStatus(400)->assertJsonPath('error', 'Choose a supported payment method.');
+        }
+
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'kind' => 'deposit',
+            'amount' => '300.00',
+            'channel' => 'InstaPay',
+        ])->assertOk();
     }
 
     public function test_pending_topup_can_be_cancelled_before_qr_upload(): void

@@ -180,6 +180,7 @@ function refreshCredits(){
    if(modal.classList.contains('fleet-view'))fleet()
    else if(modal.classList.contains('wallet-view'))wallet()
    else if(modal.classList.contains('activity-view'))activity(modal.dataset.filter)
+   else if(modal.classList.contains('checkin-view'))checkin()
    else if(modal.classList.contains('botSheet'))sheet(Number(modal.dataset.bot))
    else if(modal.classList.contains('review'))reviewCredit()
    else if(modal.querySelector('#credits'))creditForm()
@@ -324,9 +325,60 @@ function dashboardHeader(){
  ).join('')
 }
 
-function claim(){if(synced.active)return synced.act('claim');if(s.claim==day())return pop('Already claimed','<p>Come back tomorrow for another reward.</p>');s.claim=day();reward('Check-in reward',2+Math.floor(Math.random()*9))}
+function claim(){
+ if(synced.active)return synced.act('claim')
+ if(s.claim==day())return checkin()
+ s.claim=day()
+ log('Check-in reward',2+Math.floor(Math.random()*9))
+ render()
+ checkin()
+}
+function checkin(){
+ const today=day(),history=new Set(s.log.filter(([label])=>label==='Check-in reward').map(([, ,date])=>date))
+ if(s.claim==today)history.add(today)
+ const monday=today-((new Date(today*86400000).getUTCDay()+6)%7)
+ const weekdays=Array.from({length:7},(_,i)=>monday+i)
+ const todayClaimed=history.has(today)
+ let streak=0,cursor=todayClaimed?today:today-1
+ while(history.has(cursor)){streak++;cursor--}
+ const calendar=weekdays.map((date,i)=>{
+  const dayDate=new Date(date*86400000),claimed=history.has(date),current=date===today
+  const weekday=dayDate.toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})
+  const content=claimed?botAvatar(i%artwork.length):String(dayDate.getUTCDate())
+  return `<div class="checkin-day${claimed?' checked':''}${current?' current':''}${date>today?' upcoming':''}">
+   <small>${weekday}</small><span>${content}</span>
+  </div>`
+ }).join('')
+ const robot=botAvatar(2).replace('class="bubble"','class="bubble checkin-robot"')
+ modal.className='checkin-view'
+ modal.innerHTML=`<div class="checkin-screen">
+  <div class="checkin-top">
+   <button type="button" class="checkin-back" aria-label="Back" onclick="modal.close()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+   <h2>Daily check-in</h2><span></span>
+  </div>
+  <section class="checkin-hero">
+   <div class="checkin-count"><small>Total days</small><strong>${history.size}</strong><span>days</span>
+    <b class="checkin-streak"><span aria-hidden="true">🔥</span>${streak}-day streak</b>
+   </div>
+   <span class="checkin-mascot" aria-hidden="true">${robot}</span>
+   <div class="checkin-reward"><span aria-hidden="true">🎁</span>Daily reward: ${money(2)} – ${money(10)}</div>
+  </section>
+  <h2 class="checkin-week-title">This week</h2>
+  <section class="checkin-week" aria-label="Check-in history for this week">${calendar}</section>
+  <button type="button" class="checkin-submit" ${todayClaimed?'disabled':''} onclick="claim()">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M8 3v4h8V3M8 3h8M8 13l3 3 8-8"/></svg>
+   ${todayClaimed?'Checked in today':'Check in for today'}
+  </button>
+  <details class="checkin-history">
+   <summary>Visit history<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+   <div class="stack">${historyList('Check-in reward')}</div>
+  </details>
+ </div>`
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
 function reward(t,n){log(t,n);render();pop(art('giftbox',36)+t,'<p>'+money(n)+' added to your wallet.</p>')}
-function spin(){if(synced.active)return synced.act('spin');if(s.claim!==day()||s.spin==day())return pop('Lucky capsules','<p>'+(s.claim!==day()?'Check in to unlock a spin.':'Your next spin unlocks with tomorrow’s check-in.')+'</p>'+(s.claim!==day()?btn('Check in','claim()','primary'):''));s.spin=day();reward('Capsule reward',Math.ceil(Math.random()*20))}
+function spin(){if(synced.active)return synced.act('spin');if(s.claim!==day()||s.spin==day())return pop('Lucky capsules','<p>'+(s.claim!==day()?'Check in to unlock a spin.':'Your next spin unlocks with tomorrow’s check-in.')+'</p>'+(s.claim!==day()?btn('Check in','checkin()','primary'):''));s.spin=day();reward('Capsule reward',Math.ceil(Math.random()*20))}
 function gift(){pop('Gift code','<input aria-label="Gift code" placeholder="Enter code"><small>Try ZCASH for a one-time bonus.</small>'+btn('Redeem','redeem()','primary'))}
 function redeem(){if(synced.active)return synced.act('gift',{code:$('dialog input').value});if(s.gift||!['ZCASH','GRIDBOT'].includes($('dialog input').value.trim().toUpperCase()))return $('dialog small').textContent=s.gift?'Already redeemed.':'Invalid code.';s.gift=true;reward('Gift code',300)}
 function highlightTier(index){

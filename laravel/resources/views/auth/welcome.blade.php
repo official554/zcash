@@ -9,16 +9,16 @@
     <title>Welcome · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">
     <meta name="twitter:title" content="ZEC worker">
-    <link rel="preload" as="image" href="/icons/embossed-gold-zcash-coin.png">
+    <link rel="preload" as="image" href="/zcash-logo.png">
     <link rel="stylesheet" href="/style.css?v=curtain-9">
-    <link rel="stylesheet" href="/auth.css?v=coin-2">
+    <link rel="stylesheet" href="/auth.css?v=coin-10">
 </head>
-<body class="account-page">
+<body class="account-page welcome-page">
 <main>
     <div class="gate gate-welcome">
         <div class="gate-brand">
             <span class="gate-logo coin-art">
-                <img src="/icons/embossed-gold-zcash-coin.png" width="1280" height="1280" alt="Embossed gold Zcash coin">
+                <img src="/zcash-logo.png" width="1200" height="1200" alt="Zcash Bot Mining logo">
             </span>
             <h1>Unleash the power of AI-driven crypto mining with intelligent bots.</h1>
         </div>
@@ -29,5 +29,6 @@
         <div class="gate-signature gate-fade">ZEC worker</div>
     </div>
 </main>
+<div class="welcome-bottom-bar" aria-hidden="true"></div>
 </body>
 </html>

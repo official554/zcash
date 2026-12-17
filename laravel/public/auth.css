@@ -69,6 +69,203 @@
     min-height: 0;
 }
 
+.account-page.welcome-page > main {
+    max-width: 390px;
+}
+
+.gate-welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    max-height: none;
+    min-height: 100svh;
+    padding-top: max(40px, env(safe-area-inset-top));
+    padding-bottom: max(48px, env(safe-area-inset-bottom));
+}
+
+.gate-welcome .gate-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+.gate-welcome .gate-logo {
+    position: relative;
+    width: min(560px, max(360px, min(72vw, 56svh)));
+    height: auto;
+    aspect-ratio: 1 / .68;
+    margin: 0;
+    overflow: hidden;
+    filter: none;
+}
+
+.gate-welcome .gate-logo img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    transform: translateY(-16%);
+}
+
+.gate-welcome h1 {
+    max-width: 340px;
+    margin: 28px auto 0;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
+}
+
+.gate-welcome .gate-start {
+    display: grid;
+    width: 100%;
+    max-width: 360px;
+    gap: 16px;
+    margin: 32px auto 0;
+}
+
+.gate-welcome .gate-start a {
+    height: 54px;
+    min-height: 54px;
+}
+
+.gate-welcome .gate-signature {
+    margin: 44px 0 0;
+    color: #a1a6af;
+    font-size: 14px;
+    letter-spacing: .01em;
+}
+
+body.account-page.welcome-page {
+    --curtain-duration: 12s;
+    --curtain-strength: 1;
+}
+
+body.account-page.welcome-page::before,
+body.account-page.welcome-page::after {
+    inset: -10% auto -10% 0;
+    width: clamp(280px, 52vw, 720px);
+    opacity: 0;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(255, 218, 128, 0) 0%,
+            rgba(255, 224, 152, calc(.03 * var(--curtain-strength))) 16%,
+            rgba(255, 226, 158, calc(.08 * var(--curtain-strength))) 30%,
+            rgba(255, 232, 174, calc(.145 * var(--curtain-strength))) 50%,
+            rgba(255, 224, 152, calc(.08 * var(--curtain-strength))) 70%,
+            rgba(255, 218, 128, calc(.03 * var(--curtain-strength))) 84%,
+            rgba(255, 210, 100, 0) 100%
+        ),
+        radial-gradient(
+            ellipse 58% 66% at 50% 54%,
+            rgba(255, 212, 102, calc(.13 * var(--curtain-strength))) 0%,
+            rgba(255, 220, 138, calc(.05 * var(--curtain-strength))) 52%,
+            rgba(255, 220, 138, 0) 82%
+        );
+    -webkit-mask-image: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, .6) 0%,
+        rgba(0, 0, 0, .92) 26%,
+        #000 66%,
+        rgba(0, 0, 0, .85) 84%,
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, .6) 0%,
+        rgba(0, 0, 0, .92) 26%,
+        #000 66%,
+        rgba(0, 0, 0, .85) 84%,
+        transparent 100%
+    );
+    filter: blur(22px);
+    animation: welcome-curtain-sweep var(--curtain-duration) linear infinite;
+}
+
+body.account-page.welcome-page::after {
+    width: clamp(320px, 58vw, 800px);
+    --curtain-opacity: .8;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(255, 218, 128, 0) 0%,
+            rgba(218, 224, 198, calc(.03 * var(--curtain-strength))) 18%,
+            rgba(248, 228, 170, calc(.075 * var(--curtain-strength))) 34%,
+            rgba(255, 230, 168, calc(.125 * var(--curtain-strength))) 50%,
+            rgba(248, 222, 152, calc(.07 * var(--curtain-strength))) 68%,
+            rgba(255, 210, 100, 0) 100%
+        ),
+        radial-gradient(
+            ellipse 56% 62% at 50% 48%,
+            rgba(255, 216, 118, calc(.1 * var(--curtain-strength))) 0%,
+            rgba(160, 225, 180, calc(.035 * var(--curtain-strength))) 48%,
+            rgba(255, 216, 118, 0) 80%
+        );
+    filter: blur(28px);
+    animation-delay: calc(var(--curtain-duration) * -.46);
+}
+
+.welcome-bottom-bar {
+    position: fixed;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #3dd6a8 0%, #5ee0b8 28%, #6d9ea8 65%, #376d68 100%);
+    pointer-events: none;
+}
+
+@keyframes welcome-curtain-sweep {
+    0%, 8% {
+        opacity: 0;
+        transform: translate3d(calc(-100% - 10vw), 0, 0) scaleX(.75);
+    }
+
+    18% {
+        opacity: calc(.78 * var(--curtain-opacity, 1));
+        transform: translate3d(-55%, 0, 0) scaleX(.92);
+    }
+
+    45% {
+        opacity: var(--curtain-opacity, 1);
+        transform: translate3d(calc(50vw - 50%), 0, 0) scaleX(1.08);
+    }
+
+    72% {
+        opacity: calc(.58 * var(--curtain-opacity, 1));
+        transform: translate3d(calc(100vw - 45%), 0, 0) scaleX(1.38);
+    }
+
+    92%, 100% {
+        opacity: 0;
+        transform: translate3d(100vw, 0, 0) scaleX(1.62);
+    }
+}
+
+@media (max-width: 430px) {
+    .gate-welcome .gate-logo {
+        width: min(430px, calc(100vw - 24px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.account-page.welcome-page::before {
+        animation: none;
+        opacity: .65;
+        transform: translate3d(calc(50vw - 50%), 0, 0) scaleX(1.05);
+    }
+
+    body.account-page.welcome-page::after {
+        display: none;
+    }
+}
+
 @keyframes gate-gold-float {
     0%, 100% {
         transform: translateY(0);

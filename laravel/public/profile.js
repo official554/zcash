@@ -15,7 +15,7 @@ const profile=(()=>{
  const picture=name=>name==='checkin'?art('checkin',32):name==='gift'?art('gift-code',32):name==='lottery'?art('lottery',32):name==='team'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs.team}"/></svg>`:`<svg class="me-art" viewBox="0 0 48 48" aria-hidden="true"><use href="icons/profile.svg#${name}"/></svg>`
  const menu=[
   ['History',[['receipt','Top-up history',"activity('Top-up')"],['paper','Withdrawal history',"activity('Withdrawal')"]]],
-  ['Activities',[['checkin','Daily check-in','claim()'],['lottery','Lucky capsules','spin()'],['gift','Gift code','gift()'],['team','My team','go(2)']]],
+  ['Activities',[['checkin','Daily check-in','checkin()'],['lottery','Lucky capsules','spin()'],['gift','Gift code','gift()'],['team','My team','go(2)']]],
   ['Services',[['support','Support','profile.support()'],['about','About Zcash','profile.about()']]],
   ['Settings',[['key','Change password','account.changePassword()'],['edit','Edit profile','edit()'],['app','Get the app','profile.install()']]]
  ]

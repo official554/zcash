@@ -520,3 +520,70 @@ body.profile-view dialog:has(> .me-about)>.row{background:var(--panel)}
  body:not(.account-page) :is(.item,.me-row,.op-link):hover{background:#2c2d33}
  body:not(.account-page) .week-bars button:hover .column{background:#36373e}
 }
+
+body:not(.account-page) dialog.checkin-view{
+ width:min(100%,520px);height:min(100dvh,920px);max-height:100dvh;padding:0;overflow:auto;
+ border:1px solid #34353b;border-radius:28px;background:#141519;overscroll-behavior:contain
+}
+body:not(.account-page) dialog.checkin-view::backdrop{background:#000b;backdrop-filter:blur(8px)}
+.checkin-screen{min-height:100%;padding:12px 20px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.checkin-top{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center;margin-bottom:12px}
+.checkin-top h2{font-size:17px}
+body:not(.account-page) .checkin-top button{
+ width:40px;height:40px;padding:0;border-radius:50%;background:#24252b;color:var(--ink);border:1px solid var(--edge)
+}
+.checkin-top button svg{width:20px;height:20px}
+body:not(.account-page) .checkin-hero{
+ position:relative;display:grid;grid-template-columns:1fr 115px;align-items:center;min-height:180px;
+ padding:18px;border:1px solid #51422b;border-radius:22px;
+ background:radial-gradient(ellipse at 92% 18%,#55401c99,transparent 52%),linear-gradient(135deg,#24252b,#1d1e23)
+}
+.checkin-count{display:grid;grid-template-columns:auto auto;align-items:baseline;justify-content:start;column-gap:8px}
+.checkin-count>small{grid-column:1/-1;color:#c2bcae;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.checkin-count>strong{font:700 49px/1 Sora,sans-serif;letter-spacing:-.06em;color:#f4f2ed}
+.checkin-count>span{font-size:14px;color:#c2bcae}
+.checkin-streak{grid-column:1/-1;display:flex;align-items:center;gap:7px;width:max-content;margin-top:8px;padding:7px 11px;
+ border-radius:18px;background:#4a3022;color:#ffd17a;font-size:12px}
+.checkin-streak span{font-size:15px}
+.checkin-mascot{display:grid;place-items:center}
+.checkin-mascot .checkin-robot{width:98px;height:98px;margin:0;border:2px solid #705727;box-shadow:0 10px 24px #0005}
+.checkin-reward{
+ grid-column:1/-1;display:flex;align-items:center;gap:7px;width:max-content;max-width:100%;
+ margin-top:14px;padding:8px 11px;border:1px solid #53442b;border-radius:18px;
+ background:#28251f;color:#f0d99d;font-size:12px
+}
+.checkin-reward span{font-size:15px}
+.checkin-week-title{margin:22px 0 10px;font-size:19px}
+body:not(.account-page) .checkin-week{
+ display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:10px 7px;
+ border:1px solid var(--edge);border-radius:20px;background:#1b1c21
+}
+.checkin-day{display:grid;justify-items:center;gap:7px;min-width:0}
+.checkin-day>small{font-size:10px;font-weight:650;text-transform:uppercase;color:#b1b1b7}
+.checkin-day>span{display:grid;place-items:center;width:100%;aspect-ratio:1;max-width:54px;border:1px solid transparent;border-radius:15px;
+ background:#27282e;color:#a6a7ae;font-size:14px}
+.checkin-day.current>span{background:#302a1d;border-color:#8e6d2c;color:#f2bd4b;font-weight:700}
+.checkin-day.upcoming>span{background:#222329;color:#73747c}
+.checkin-day .bubble{width:38px;height:38px;margin:0;border:1px solid #555047;box-shadow:none}
+body:not(.account-page) .checkin-submit{
+ display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;margin:14px 0 18px;
+ border-radius:28px;background:var(--gold);color:#211904;font-size:16px;font-weight:750;
+ box-shadow:0 7px 22px #efb63327,inset 0 1px #fff6
+}
+.checkin-submit svg{width:20px;height:20px}
+body:not(.account-page) .checkin-submit:disabled{background:#34353b;color:#a2a3aa;box-shadow:none}
+body:not(.account-page) .checkin-history{overflow:hidden;border:1px solid var(--edge);border-radius:18px;background:#1b1c21}
+.checkin-history summary{display:flex;align-items:center;justify-content:space-between;min-height:49px;padding:0 14px;cursor:pointer;list-style:none;font-weight:650}
+.checkin-history summary::-webkit-details-marker{display:none}
+.checkin-history summary svg{width:18px;height:18px;color:#b8b8bf;transition:transform .18s ease}
+.checkin-history[open] summary svg{transform:rotate(180deg)}
+.checkin-history .stack{max-height:250px;overflow:auto;padding:0 14px 10px}
+.checkin-history .ledger-row{border-top:1px solid var(--edge)}
+@media(max-width:540px){
+ body:not(.account-page) dialog.checkin-view{width:100%;height:100dvh;border:0;border-radius:0}
+ .checkin-screen{padding:10px 18px max(20px,env(safe-area-inset-bottom))}
+ .checkin-hero{min-height:168px;padding:16px}
+ .checkin-week{gap:3px;padding-inline:5px}
+ .checkin-day>span{border-radius:13px}
+ .checkin-day .bubble{width:34px;height:34px}
+}

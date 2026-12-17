@@ -84,6 +84,7 @@ const synced=(()=>{
      if(modal.classList.contains('wallet-view'))wallet()
      else if(modal.classList.contains('fleet-view'))fleet()
      else if(modal.classList.contains('activity-view'))activity(modal.dataset.filter)
+     else if(modal.classList.contains('checkin-view'))checkin()
      else if(modal.classList.contains('sync-history'))requests()
      else if(modal.classList.contains('botSheet'))sheet(Number(modal.dataset.bot))
      else if(modal.classList.contains('topup-wait'))topupWaiting(modal.dataset.request)
@@ -116,6 +117,7 @@ const synced=(()=>{
    saved=true
    await load(true)
    render()
+   if(action==='claim')return checkin()
    if(action==='activate')return fleet()
    if(action==='request')return afterRequest?afterRequest(result.ref):args.kind==='deposit'?topupHistory():requests()
    if(action==='cancel_topup')return topupForm(true)
@@ -145,7 +147,7 @@ const synced=(()=>{
  function topupForm(preserve=false){
   if(preserve&&pendingTopup){
    topupAmount=pendingTopup.amount
-   topupMethod=pendingTopup.channel
+   topupMethod=simulator.methods.includes(pendingTopup.channel)?pendingTopup.channel:simulator.methods[0]
   }else if(!preserve){
    topupAmount='300'
    topupMethod='InstaPay'
@@ -310,7 +312,7 @@ const synced=(()=>{
   }
  }
  function requestForm(kind,i){
-  const deposit=kind==='deposit',channels=deposit?['GCash','Maya','InstaPay']:['GCash','Maya']
+  const deposit=kind==='deposit',channels=deposit?['InstaPay']:['GCash','Maya']
   const optionalFields=deposit
    ?'<label>Note (optional)<input name="note" maxlength="180" placeholder="For the reviewer"></label>'+
     '<label>Receipt (optional)<input type="file" name="file" accept="image/png,image/webp,image/jpeg"></label><small>PNG, JPG or WebP up to 2 MB.</small>'
@@ -319,7 +321,7 @@ const synced=(()=>{
   form(deposit?'Request a deposit':'Request a withdrawal',
    deposit?'The admin reviews your top-up.':'',
    '<label>Amount<input name="amount" required type="number" inputmode="decimal" min="'+(deposit?300:1)+'" max="'+(deposit?50000:Math.min(100000,s.balance))+'" step=".01" placeholder="'+(deposit?'300 – 50,000':'Available '+money(s.balance))+'" value="'+(deposit?simulator.suggestedTopUp(i,s.balance):'')+'"></label>'+
-   '<label>Payment Method<select name="channel">'+channels.map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
+   '<label>Payment Method<select name="channel">'+channels.map(c=>'<option '+((deposit?c==='InstaPay':s.payout===c)?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
    accountField+optionalFields,
    'Submit for review',async fields=>{
     const image=deposit?await receiptData(fields.get('file')):''

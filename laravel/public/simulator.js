@@ -3,7 +3,7 @@ const simulator=(()=>{
  const bots=['Pixel','Echo','Spark','Bolt','Nova','Nexus','Titan','Omega']
  const botModels=['Sprout','Scout','Courier','Builder','Mechanic','Navigator','Guardian','Captain']
  const cost=[300,800,1500,3000,5000,8000,12000,20000]
- const tierPercent=[25,26,26,26,26,27,27,27]
+ const tierPercent=[40,41,41,41,41,43,43,43]
  const rate=cost.map((price,i)=>Math.round(price*tierPercent[i]/100))
  const term=60,dayMs=86400000,offset=8*3600000
  const day=(now=Date.now())=>Math.floor((now+offset)/dayMs)
@@ -101,7 +101,7 @@ const simulator=(()=>{
   }
   return {total:(parts[0]+parts[1]+parts[2])/100,parts:parts.map(n=>n/100)}
  }
- const methods=['InstaPay','GCash','Maya']
+ const methods=['InstaPay']
  const suggestedTopUp=(i,balance)=>i<0?'':String(Math.max(300,(cents(cost[i])-cents(balance))/100))
  function validAmount(value){
   return /^\d{1,5}(?:\.\d{0,2})?$/.test(String(value))&&Number(value)>=300&&Number(value)<=50000

@@ -11,7 +11,7 @@ final class FleetLedger
 
     public const COSTS = [300, 800, 1500, 3000, 5000, 8000, 12000, 20000];
 
-    private const TIER_PERCENT = [25, 26, 26, 26, 26, 27, 27, 27];
+    private const TIER_PERCENT = [40, 41, 41, 41, 41, 43, 43, 43];
 
     public const TERM = 60;
 
@@ -290,7 +290,7 @@ final class FleetLedger
                 $deposit = $body['kind'] === 'deposit';
                 $value = self::amount($body['amount'] ?? null, $deposit ? 50000 : 100000);
                 self::check($value >= ($deposit ? 30000 : 100), $deposit ? 'Minimum deposit is 300 virtual credits.' : 'Minimum withdrawal is 1 virtual credit.');
-                self::check(in_array($body['channel'] ?? null, $deposit ? ['InstaPay', 'GCash', 'Maya'] : ['GCash', 'Maya'], true), 'Choose a supported payment method.');
+                self::check(in_array($body['channel'] ?? null, $deposit ? ['InstaPay'] : ['GCash', 'Maya'], true), 'Choose a supported payment method.');
                 $accountNumber = $deposit ? null : self::field($body['account_number'] ?? '', 1, 64, 'Account number');
                 if (! $deposit) {
                     $add('Withdrawal held', -$value);
