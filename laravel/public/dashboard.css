@@ -1,10 +1,10 @@
-/* Shared light dashboard surfaces with gold actions and mint navigation. */
+/* Shared dark dashboard surfaces with gold actions and navigation. */
 body:not(.account-page){
-  --blue:#12c99a;--ink:#171a28;--muted:#697386;--edge:#e5e9f2;--panel:#fff;
-  --raised:#f4f6fb;--tint:#e9fbf5;--gold:linear-gradient(110deg,#ffd451,#ffb21f);
-  --dots:radial-gradient(#5263be12 .85px,transparent 1.1px) 0 0/16px 16px;
-  color-scheme:light;color:var(--ink);accent-color:var(--blue);min-height:100dvh;
-  background:radial-gradient(ellipse at 50% 0%,#fff 0%,#f2f6ff 56%,#f8faff 100%) fixed;
+  --blue:#f2bd4b;--ink:#f4f2ed;--muted:#a2a3aa;--edge:#34353b;--panel:#1b1c21;
+  --raised:#292a30;--tint:#302a1d;--gold:linear-gradient(110deg,#fbd56a,#e7a92f);
+  --dots:radial-gradient(#d2b36718 .85px,transparent 1.1px) 0 0/16px 16px;
+  color-scheme:dark;color:var(--ink);accent-color:var(--blue);min-height:100dvh;
+  background:radial-gradient(ellipse at 50% 0%,#202126 0%,#15161a 56%,#101114 100%) fixed;
 }
 body:not(.account-page) :is(section,article,dialog,.daily-home,.me-list,.sync-tools){
   color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:21px;box-shadow:0 6px 20px #0001
@@ -18,11 +18,11 @@ body:not(.account-page) button:enabled:active{transform:scale(.975)}
 body:not(.account-page) button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 body:not(.account-page) button:disabled{cursor:default}
 body:not(.account-page) :is(button.primary,.daily-actions button.active,dialog button.active,dialog .fleet-list .op-action,.me-wallet .me-topup){
- background:var(--gold);color:#211904;font-weight:780;box-shadow:0 4px 16px #ffb93610,inset 0 1px #fff4;border-radius:13px
+ background:var(--gold);color:#211904;font-weight:780;box-shadow:0 4px 16px #ffb93620,inset 0 1px #fff4;border-radius:13px
 }
 body:not(.account-page) :is(.link,.sync-tools button,.sync-tools a,.credit-clock,.daily-values>div+div strong,.info .row>b){color:var(--blue);background:transparent}
-body:not(.account-page) :is(.tag,.chip,.demo-label,.quick button),body:not(.account-page) .wallet:after{background:#fff3d4;color:#885c00}
-body:not(.account-page) :is(.green,.success-mark){color:#00876b}
+body:not(.account-page) :is(.tag,.chip,.demo-label,.quick button),body:not(.account-page) .wallet:after{background:#3b321f;color:#f2c65d}
+body:not(.account-page) :is(.green,.success-mark){color:#55d9a5}
 body:not(.account-page) :is(.tabs,.stat,.daily-panel:not(.daily-home),.priceBox){background:var(--raised);border-radius:14px}
 body:not(.account-page) .tabs button{color:var(--muted);background:none;border-radius:10px}
 body:not(.account-page) .tabs button.on{color:var(--blue);background:var(--raised)}
@@ -36,7 +36,7 @@ body:not(.account-page) .link svg{width:16px;height:16px}
 
 /* Shared navigation */
 body:not(.account-page,.detail)>header,body.condensed.detail>header{
- background:#ffffffed;backdrop-filter:blur(18px);border-bottom:1px solid var(--edge);
+ background:#15161aed;backdrop-filter:blur(18px);border-bottom:1px solid var(--edge);
 }
 body:not(.account-page,.detail)>header{
  height:80px;padding:0 max(5%,(100% - 1080px)/2);gap:8px
@@ -54,7 +54,7 @@ body:not(.account-page) .header-tools button{display:flex;font-size:14px;min-hei
 body:not(.account-page) .header-tools .round{width:42px;flex:none;border-radius:50%}
 .header-tools .badge{top:-4px;right:-3px;line-height:17px;font-size:11px;padding:0;width:17px;background:#f04452;color:white}
 .header-tools .unread-dot{top:-2px;right:-2px;width:11px;height:11px;padding:0;border:2px solid #fff;border-radius:50%;font-size:0;line-height:1}
-body:not(.account-page,.detail)>nav{background:#ffffffed;box-shadow:0 5px 22px #33436b14;gap:5px;top:14px;border:1px solid #e8ebf3}
+body:not(.account-page,.detail)>nav{background:#1b1c21ed;box-shadow:0 5px 22px #0004;gap:5px;top:14px;border:1px solid var(--edge)}
 body:not(.account-page,.detail)>nav button:not(.active){color:var(--muted)}
 body:not(.account-page,.detail)>nav button{color:var(--muted);background:none;box-shadow:none;font-weight:670;padding-inline:15px;border-radius:12px}
 body:not(.account-page,.detail)>nav button.active{color:var(--blue);background:var(--tint)}
@@ -71,10 +71,10 @@ body:not(.account-page,.detail)>main{margin-top:24px}
  body:not(.account-page,.detail)>main{margin-top:14px;width:min(92%,590px);margin-bottom:calc(94px + env(safe-area-inset-bottom))}
  body:not(.account-page,.detail)>nav{
   top:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:min(94%,500px);padding:6px;gap:3px;
-  border-radius:25px;background:#ffffffed;backdrop-filter:blur(20px);border:1px solid #e5e9f2;box-shadow:0 9px 28px #293e681c
+  border-radius:25px;background:#1b1c21ed;backdrop-filter:blur(20px);border:1px solid var(--edge);box-shadow:0 9px 28px #0005
  }
  body:not(.account-page,.detail)>nav button{padding:6px 2px;height:55px;font-size:12px;gap:4px;border-radius:17px}
- body:not(.account-page,.detail)>nav button.active{background:transparent;color:var(--blue)}
+ body:not(.account-page,.detail)>nav button.active{background:#302a1d;color:var(--blue)}
  header .fleet-brand{font-size:24px}
 }
 @media(max-width:540px){
@@ -95,7 +95,7 @@ body:not(.account-page,.detail)>main{margin-top:24px}
 
 /* Home */
 body:not(.account-page) .welcome-wallet,body:not(.account-page) .team{
- background:radial-gradient(ellipse 72% 103% at 97% 30%,#dce7ff 0%,transparent 80%),linear-gradient(120deg,#eaf1ff,#fff 56%,#fff7e8);border-color:#e1e8f5
+ background:radial-gradient(ellipse 72% 103% at 97% 30%,#41351c 0%,transparent 80%),linear-gradient(120deg,#29251e,#1b1c21 56%,#252117);border-color:#3c3930
 }
 body:not(.account-page) .welcome-wallet{background:transparent;border-color:transparent;box-shadow:none}
 .welcome-wallet{grid-column:1/-1;isolation:isolate;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);align-items:center;padding:34px 46px;min-height:450px}
@@ -254,8 +254,8 @@ body:not(.account-page) .bot-grid .tabs{position:sticky;top:87px;z-index:2;max-w
  .bot-grid .catalog article .robot{height:184px}
  .bot-grid .tabs button{font-size:13px}
 }
-body.detail>nav{background:#ffffffed;box-shadow:0 -8px 22px #293e6815;border-top:1px solid var(--edge);backdrop-filter:blur(14px)}
-body.detail>header button{background:#fff;color:var(--ink);border:1px solid var(--edge);border-radius:50%}
+body.detail>nav{background:#1b1c21ed;box-shadow:0 -8px 22px #0005;border-top:1px solid var(--edge);backdrop-filter:blur(14px)}
+body.detail>header button{background:var(--raised);color:var(--ink);border:1px solid var(--edge);border-radius:50%}
 body.detail .step p,body.detail .columns section p{color:var(--muted)}
 body.detail .spec .bot-role,body.detail .steps label,body.detail .sim output{color:var(--blue)}
 body.detail .step:not(:last-child),body.detail .step span{border-color:#d39a3b}
@@ -267,9 +267,9 @@ body.detail .preset button[aria-pressed=true]{background:var(--gold);color:#2119
 /* Team and the pilot licence */
 .team .dash-miner{width:115px;margin:-6px 4px -12px}
 .team .dash-miner img{width:150.588%}
-body:not(.account-page) .team .pair{background:#ffffffc9}
+body:not(.account-page) .team .pair{background:#292a30}
 body:not(.account-page) .team .stat{background:transparent;overflow-wrap:anywhere}
-.team [data-tier]{background:#ffffffa8;font-size:14px}
+.team [data-tier]{background:#292a30;color:var(--ink);font-size:14px}
 .team [data-tier] b{color:var(--blue)}
 .team .primary{margin:12px 0}
 .team-grid .stack h2{margin-bottom:14px}
@@ -278,20 +278,20 @@ body:not(.account-page) .team .stat{background:transparent;overflow-wrap:anywher
 body.profile-view .me-dashboard{--tile-shadow:0 5px 16px #0001}
 body.profile-view .licence-card{
  background:repeating-radial-gradient(ellipse 52% 125% at 104% -50%,transparent 0 9px,#ffce7322 10px,transparent 11px 17px),
- radial-gradient(ellipse at 85% 0%,#dce7ff,transparent 62%),linear-gradient(148deg,#fff,#fff9e9 65%,#f3f8ff);
- border-color:#e4e9f2;color:var(--ink)
+ radial-gradient(ellipse at 85% 0%,#473819,transparent 62%),linear-gradient(148deg,#25262c,#1b1c21 65%,#202126);
+ border-color:#403b2e;color:var(--ink)
 }
-body.profile-view .licence-card .me-kicker,.licence-name small{color:#697386}
-body.profile-view .licence-refresh{background:#fff;border:1px solid var(--edge);color:var(--ink);border-radius:50%}
-.licence-owner .licence-avatar{background:var(--gold);color:#282118;border-color:#fff}
+body.profile-view .licence-card .me-kicker,.licence-name small{color:#b4b1a7}
+body.profile-view .licence-refresh{background:#292a30;border:1px solid var(--edge);color:var(--ink);border-radius:50%}
+.licence-owner .licence-avatar{background:var(--gold);color:#282118;border-color:#1b1c21}
 body.profile-view .me-tiles>:not(.me-pair),body.profile-view .me-pair .me-shortcut{background:var(--panel);border:1px solid var(--edge);color:var(--ink);border-radius:18px}
-body.profile-view .me-tiles .me-fleet{background:radial-gradient(ellipse at 95% 100%,#fff0c4,#fff9e8 70%);border-color:#f1dfb5}
-body.profile-view .me-fleet .me-kicker{color:#805c0d}
+body.profile-view .me-tiles .me-fleet{background:radial-gradient(ellipse at 95% 100%,#45371d,#24231f 70%);border-color:#4b402a}
+body.profile-view .me-fleet .me-kicker{color:#e4be61}
 body.profile-view .me-fleet strong{color:var(--ink)}
 body.profile-view .me-wallet-top button{color:var(--muted);background:none}
 body.profile-view .me-wallet .me-withdraw{background:var(--raised);color:var(--ink)}
 body.profile-view .me-list .me-row{color:var(--ink);background:transparent;border-radius:0}
-body.profile-view .me-dashboard .me-logout{background:#fff0f1;color:#b42331}
+body.profile-view .me-dashboard .me-logout{background:#3a2326;color:#ff9da4;border-color:#583238}
 body.profile-view .header-tools .me-helper{position:static;padding:0;min-height:0;width:40px;height:40px;overflow:hidden;border-radius:50%}
 body.profile-view .me-helper img{width:36px;height:39px;transform:translateY(2px)}
 body.profile-view dialog>div.row:first-child>.link{background:var(--raised);color:var(--ink)}
@@ -300,7 +300,7 @@ body.profile-view .me-about aside{background:var(--raised)}
 body.profile-view .me-about aside strong,body.profile-view .me-about .me-tagline{color:var(--blue)}
 body.profile-view dialog:has(> .me-about)>.row{background:var(--panel)}
 body.profile-view .payout-form label:has(:checked){background:var(--tint);border-color:var(--blue)}
-body.profile-view .payout-form label{color:var(--ink)}
+body.profile-view .payout-form label{color:var(--ink);background:var(--panel)}
 body.profile-view .password-change .entry-field{background:var(--raised);border-color:var(--edge);box-shadow:none}
 body.profile-view .password-change :is(.reveal,label){color:var(--muted)}
 
@@ -484,4 +484,39 @@ body:not(.account-page).home-dashboard .performance-days button.present{color:#f
  .home-mining-main h2{font-size:14px}
  .home-mining-summary span{max-width:70px}
  .home-metric{min-height:70px}
+}
+
+/* Keep the charcoal and gold theme consistent across member pages. */
+body:not(.account-page) .bot-grid .robot{
+ background:radial-gradient(ellipse at 50% 12%,#735f3b55,transparent 70%),#222329
+}
+body:not(.account-page) .bot-grid .robot label{color:#f2c65d;background:#332c1e;border-color:#6b5428}
+body:not(.account-page) .bot-grid article{background:var(--panel);border-color:var(--edge)}
+body:not(.account-page) .bot-grid .tabs{background:var(--panel);border-color:var(--edge)}
+body:not(.account-page) .bot-grid .tabs button.on{background:#302a1d;color:#f2bd4b}
+body:not(.account-page) .team .pair{background:#292a30}
+body:not(.account-page) .team [data-tier]{background:#292a30;color:var(--ink)}
+body:not(.account-page) :is(.step span,.step strong,.included:before,.preset button,.symbol){
+ background:var(--raised);color:var(--ink);border-color:var(--edge)
+}
+body:not(.account-page) .step:last-child strong,
+body:not(.account-page) .included:before,
+body:not(.account-page) .preset [aria-pressed=true]{background:var(--tint);color:var(--blue)}
+body:not(.account-page) .detail .sim,
+body:not(.account-page) .detail .columns section{background:var(--panel);border-color:var(--edge)}
+body:not(.account-page) dialog::backdrop{background:#0009}
+body:not(.account-page) dialog .entry input{color:var(--ink)}
+body:not(.account-page) #operations .op-tools button,
+body:not(.account-page) #operations .op-hud>*{background:#202126ed;border-color:#ffffff26}
+body:not(.account-page) :is(.op-box,.op-readings,.op-switch,.op-live-note){color:var(--ink)}
+body:not(.account-page) #operations .op-readings{background:linear-gradient(115deg,#29251e,#202126);border-color:#3c3930}
+body.profile-view{background:#111215;color:var(--ink)}
+body.profile-view .me-dashboard{--tile-shadow:0 6px 20px #0004}
+body.profile-view .me-list{background:var(--panel)}
+body.profile-view .me-row+.me-row,
+body.profile-view .me-help details{border-color:var(--edge)}
+body.profile-view dialog:has(> .me-about)>.row{background:var(--panel)}
+@media(hover:hover){
+ body:not(.account-page) :is(.item,.me-row,.op-link):hover{background:#2c2d33}
+ body:not(.account-page) .week-bars button:hover .column{background:#36373e}
 }
