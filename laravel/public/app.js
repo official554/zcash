@@ -290,7 +290,7 @@ function home(){
     <p><i class="home-live-dot"></i>${mining.active} active ${mining.active===1?'bot':'bots'}</p></div>
   </div>
   <div class="home-mining-summary"><span>Next bot credit</span><strong>${mining.active?money(mining.next):'—'}</strong></div>
-  ${btn(mining.active?'View my fleet':'Browse bots',mining.active?'fleet()':'go(1)','home-fleet-link')}
+  ${btn(mining.active?'View my crew':'Browse bots',mining.active?'fleet()':'go(1)','home-fleet-link')}
  </section>
  <section class="home-metrics" aria-label="Mining summary">
   <div class="home-metric"><small>Today’s earnings</small><strong>${money(total)}</strong></div>

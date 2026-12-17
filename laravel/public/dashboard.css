@@ -434,7 +434,9 @@ body:not(.account-page).home-dashboard .home-mining-card{
 .home-mining-main small{font-size:11px}
 .home-mining-main h2{margin:3px 0;font-size:15px;letter-spacing:-.025em}
 .home-mining-main p{display:flex;align-items:center;gap:6px;margin:0;font-size:12px}
-.home-live-dot{width:7px;height:7px;border-radius:50%;background:#4fdaa2;box-shadow:0 0 8px #4fdaa266}
+.home-live-dot{width:7px;height:7px;border-radius:50%;background:#4fdaa2;box-shadow:0 0 8px #4fdaa266;animation:home-live-blink 1.4s ease-in-out infinite}
+@keyframes home-live-blink{50%{opacity:.35;box-shadow:0 0 2px #4fdaa233;transform:scale(.85)}}
+@media(prefers-reduced-motion:reduce){.home-live-dot{animation:none}}
 .home-mining-summary{display:grid;gap:4px;text-align:right}
 .home-mining-summary span{font-size:10px;color:var(--muted)}
 .home-mining-summary strong{font-size:16px;color:#f3c85e;font-variant-numeric:tabular-nums}
