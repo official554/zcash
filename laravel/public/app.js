@@ -279,7 +279,7 @@ function home(){
   <div class="home-wallet-heading"><div><small>Available balance</small><span>My wallet</span></div>${icon(4)}</div>
   <strong class="home-wallet-balance">${amount}</strong>
   <div class="home-wallet-actions">
-   ${btn('Deposit','wallet(1)','primary')}
+   ${btn('Top up','wallet(1)','primary')}
    ${btn('Withdraw','wallet(-1)','home-secondary')}
    ${btn('Transactions','activity()','home-secondary')}
   </div>

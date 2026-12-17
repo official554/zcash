@@ -3,7 +3,7 @@ const simulator=(()=>{
  const bots=['Pixel','Echo','Spark','Bolt','Nova','Nexus','Titan','Omega']
  const botModels=['Sprout','Scout','Courier','Builder','Mechanic','Navigator','Guardian','Captain']
  const cost=[300,800,1500,3000,5000,8000,12000,20000]
- const tierPercent=[40,41,41,41,41,43,43,43]
+ const tierPercent=[26,28,30,32,34,36,38,40]
  const rate=cost.map((price,i)=>Math.round(price*tierPercent[i]/100))
  const term=60,dayMs=86400000,offset=8*3600000
  const day=(now=Date.now())=>Math.floor((now+offset)/dayMs)

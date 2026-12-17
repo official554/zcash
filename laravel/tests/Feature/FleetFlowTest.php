@@ -78,7 +78,7 @@ final class FleetFlowTest extends TestCase
 
         $this->assertIsInt($preview);
         $this->assertGreaterThanOrEqual(0, $preview);
-        $this->assertLessThanOrEqual(12_000, $preview);
+        $this->assertLessThanOrEqual(7_800, $preview);
         $this->assertSame($balance, $this->getJson('/api/fleet?view=mine')->assertOk()->json('pilot.balance'));
         $this->getJson('/api/fleet?view=preview&slot=1')->assertNotFound();
     }

@@ -10,9 +10,9 @@
     <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">
     <meta name="twitter:title" content="ZEC worker">
-    <link rel="preload" as="image" href="/icons/embossed-gold-zcash-coin.png">
+    <link rel="preload" as="image" href="{{ $mode === 'register' ? '/icons/embossed-gold-zcash-coin.png' : '/zcash-logo.png' }}">
     <link rel="stylesheet" href="/style.css?v=curtain-9">
-    <link rel="stylesheet" href="/auth.css?v=coin-2">
+    <link rel="stylesheet" href="/auth.css?v=coin-12">
 </head>
 <body class="account-page">
 <main>
@@ -22,7 +22,11 @@
         </a>
         <div class="gate-brand">
             <span class="gate-logo coin-art">
-                <img src="/icons/embossed-gold-zcash-coin.png" width="1280" height="1280" alt="">
+                @if ($mode === 'register')
+                    <img src="/icons/embossed-gold-zcash-coin.png" width="1280" height="1280" alt="">
+                @else
+                    <img src="/zcash-logo.png" width="1200" height="1200" alt="Zcash Bot Mining logo">
+                @endif
             </span>
             <h1>{{ $mode === 'register' ? 'Create new' : 'Log in' }}</h1>
             <p>{{ $mode === 'register' ? 'Create an account to sync your fleet.' : 'Use your email and password to continue.' }}</p>

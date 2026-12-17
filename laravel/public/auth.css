@@ -69,6 +69,49 @@
     min-height: 0;
 }
 
+.gate-login .gate-logo {
+    position: relative;
+    width: min(300px, max(240px, 62vw));
+    aspect-ratio: 1 / .68;
+    overflow: hidden;
+    filter: none;
+}
+
+.gate-login .gate-logo img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    transform: translateY(-16%);
+}
+
+.gate-login .gate-brand h1 {
+    margin-top: 12px;
+}
+
+.gate-login .gate-brand p {
+    margin-top: 4px;
+}
+
+.gate-login #entry-form {
+    margin-top: 18px;
+}
+
+@media (max-height: 740px) {
+    .gate:not(.gate-welcome).gate-login .gate-logo {
+        width: 210px;
+    }
+
+    .gate-login .gate-brand h1 {
+        margin-top: 6px;
+    }
+
+    .gate-login #entry-form {
+        margin-top: 12px;
+    }
+}
+
 .account-page.welcome-page > main {
     max-width: 390px;
 }
