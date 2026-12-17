@@ -12,10 +12,10 @@
   <link rel="manifest" href="gridbot.webmanifest?v=logo-1">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/zcash-touch-180.png?v=logo-1">
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
-  <link rel="preload" href="dashboard.css?v=12" as="style">
+  <link rel="preload" href="dashboard.css?v=14" as="style">
   <link rel="preload" href="style.css?v=pick-9" as="style">
   <link rel="preload" href="account.js?v=pick-5" as="script">
-  <link rel="preload" href="profile.js?v=dash-7" as="script">
+  <link rel="preload" href="profile.js?v=dash-8" as="script">
   <link rel="preload" href="simulator.js?v=dash-7" as="script">
   <link rel="preload" href="app.js?v=dash-31" as="script">
   <script src="miner-motion.js?v=1" defer></script>
@@ -145,7 +145,7 @@
         accountScript.onerror = assetFailed
         const profileScript = document.createElement('script')
         profileScript.async = false
-        profileScript.src = 'profile.js?v=dash-7'
+        profileScript.src = 'profile.js?v=dash-8'
         profileScript.onerror = assetFailed
         const simulatorScript = document.createElement('script')
         simulatorScript.async = false
@@ -165,7 +165,7 @@
       }
       const dashboard = document.createElement('link')
       dashboard.rel = 'stylesheet'
-      dashboard.href = 'dashboard.css?v=13'
+      dashboard.href = 'dashboard.css?v=14'
       dashboard.onerror = assetFailed
       document.head.append(style,dashboard)
     })()

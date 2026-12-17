@@ -378,6 +378,74 @@ final class FleetFlowTest extends TestCase
         $this->assertSame('rejected', $restored['requests'][0]['status']);
     }
 
+    public function test_admin_can_cancel_a_pending_qr_topup_without_crediting_the_member(): void
+    {
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'kind' => 'deposit',
+            'amount' => '300.00',
+            'channel' => 'InstaPay',
+        ])->assertOk();
+        $pending = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $this->postFleet([
+            'action' => 'review',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $pending['requests'][0]['id'],
+            'decision' => 'cancelled',
+        ])->assertOk()->assertJsonPath('action', 'Deposit cancelled');
+
+        $this->actingAs($pilot);
+        $cancelled = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertSame('cancelled', $cancelled['requests'][0]['status']);
+        $this->assertEquals(50.0, $cancelled['pilot']['balance']);
+    }
+
+    public function test_admin_cancellation_releases_a_pending_withdrawal_hold(): void
+    {
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'kind' => 'withdrawal',
+            'amount' => '20.50',
+            'channel' => 'GCash',
+            'account_number' => '09171234567',
+        ])->assertOk();
+        $pending = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $this->postFleet([
+            'action' => 'review',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $pending['requests'][0]['id'],
+            'decision' => 'cancelled',
+        ])->assertOk()->assertJsonPath('action', 'Withdrawal cancelled');
+
+        $this->actingAs($pilot);
+        $cancelled = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertSame('cancelled', $cancelled['requests'][0]['status']);
+        $this->assertEquals(50.0, $cancelled['pilot']['balance']);
+        $this->assertEquals(0.0, $cancelled['pilot']['held']);
+    }
+
     public function test_repeating_the_same_operation_key_is_idempotent(): void
     {
         $this->actingAs(User::factory()->create());

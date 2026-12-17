@@ -15,6 +15,7 @@ const profile=(()=>{
  const picture=name=>name==='checkin'?art('checkin',32):name==='gift'?art('gift-code',32):name==='lottery'?art('lottery',32):name==='team'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs.team}"/></svg>`:name==='bell'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>`:`<svg class="me-art" viewBox="0 0 48 48" aria-hidden="true"><use href="icons/profile.svg#${name}"/></svg>`
  const menu=[
   ['History',[['receipt','Top-up history',"activity('Top-up')"],['paper','Withdrawal history',"activity('Withdrawal')"]]],
+   ['Account',[['payout','Payout wallet','profile.payout()'],['mail','Messages','messages()']]],
   ['Activities',[['checkin','Daily check-in','checkin()'],['lottery','Lucky capsules','spin()'],['gift','Gift code','gift()'],['team','My team','go(2)']]],
   ['Services',[['support','Support','profile.support()'],['about','About Zcash','profile.about()']]],
   ['Settings',[['key','Change password','account.changePassword()'],['bell','Browser notifications','profile.notifications()'],['edit','Edit profile','edit()'],['app','Get the app','profile.install()']]]
@@ -33,20 +34,6 @@ const profile=(()=>{
   }
   return s.licence
  }
- function displayBalance(){
-  const visible=!s.hideBalance
-  const value=visible?money(s.balance):'••••••'
-  return `<div class="me-wallet-top">
-   <span class="me-kicker">Virtual wallet</span>
-   <button type="button" onclick="profile.toggleBalance()" aria-label="${visible?'Hide':'Show'} balance">${line(visible?'eye':'hidden')}</button>
-  </div><strong class="me-amount" style="--digits:${value.length}" aria-live="polite">${value}</strong>`
- }
- function toggleBalance(){
-  s.hideBalance=!s.hideBalance
-  save()
-  $('.me-balance').innerHTML=displayBalance()
-  $('.me-wallet-top button').focus({preventScroll:true})
- }
  function refresh(){
   if(synced.active)return synced.refresh(true)
   settle()
@@ -61,15 +48,13 @@ const profile=(()=>{
   },1500)
  }
  function view(){
-  const total=s.fleet.length,working=s.fleet.filter(b=>day()<b.start+60).length
   const name=s.name.replace(/[^a-zA-Z0-9 _-]/g,'').trim()||'Pilot'
   const groups=menu.map(([title,items])=>`<div class="me-group">
     <h2 class="me-kicker">${title}</h2>
     <div class="me-list">${items.map(([image,label,action])=>btn(picture(image)+'<span>'+label+'</span>'+line('next'),action,'me-row')).join('')}</div>
    </div>`).join('')
   return `<div class="me-dashboard">
-   <div class="me-overview">
-    <section class="licence-card" aria-label="Pilot licence">
+   <section class="licence-card" aria-label="Pilot profile">
      <div class="licence-top"><span class="me-kicker">Pilot licence</span>
       <button type="button" class="licence-refresh" aria-label="Refresh fleet" onclick="profile.refresh()">${line('refresh')}</button>
      </div>
@@ -77,27 +62,8 @@ const profile=(()=>{
      <div class="licence-owner">
       <span class="licence-avatar" aria-hidden="true">${name[0].toUpperCase()}</span>
       <div class="licence-name"><h2>${name}</h2><small>${licence()}</small></div>
-      <div class="licence-total"><span class="me-kicker">Fleet</span><b>${total} ${total===1?'bot':'bots'}</b></div>
      </div>
     </section>
-    <div class="me-tiles">
-     <section class="me-wallet" aria-label="Virtual wallet">
-      <div class="me-balance">${displayBalance()}</div>
-      ${btn(line('topup')+'Top up','wallet(1)','me-topup')}
-      ${btn(line('withdraw')+'Withdraw','wallet(-1)','me-withdraw')}
-     </section>
-     <button type="button" class="me-fleet" onclick="fleet()">
-      <span class="me-kicker">My fleet</span><strong>${working}</strong><span>${working===1?'Bot':'Bots'} working</span>
-      <span class="me-courier" aria-hidden="true">${botImage(2)}</span>
-     </button>
-     <div class="me-pair">
-      ${btn(picture('fleet')+'My fleet','fleet()','me-shortcut')}
-      ${btn(picture('coin')+'Activity','activity()','me-shortcut')}
-     </div>
-     ${btn(picture('payout')+'Payout wallet','profile.payout()','me-tool')}
-     ${btn(picture('mail')+'Messages','messages()','me-tool')}
-    </div>
-   </div>
    <div class="me-groups">
     ${groups}
     ${btn(line('exit')+'Log out','account.leave()','me-logout')}
@@ -204,5 +170,5 @@ const profile=(()=>{
   try{await navigator.clipboard.writeText(url);button.textContent='Link copied'}
   catch{pop('Zcash link','<input aria-label="App link" readonly>');$('dialog input').value=url;$('dialog input').select()}
  }
- return {view,navigation,toggleBalance,refresh,payout,notifications,enableNotifications,disableNotifications,support,about,install,copyApp}
+ return {view,navigation,refresh,payout,notifications,enableNotifications,disableNotifications,support,about,install,copyApp}
 })()

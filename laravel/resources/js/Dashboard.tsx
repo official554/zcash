@@ -193,7 +193,8 @@ export default function Dashboard(){
    if(!decision)return
    if(decision==='rejected'&&String(body.reason).trim().length<3){setFormError('Give a reason for rejecting this request.');return}
    Object.assign(body,{action:'review',decision,request:open.request.id})
-   question=(decision==='approved'?'Approve':'Reject')+' this '+money(open.request.amount)+' '+open.request.kind+' for'
+   const verb=decision==='approved'?'Approve':decision==='cancelled'?'Cancel':'Reject'
+   question=verb+' this '+money(open.request.amount)+' '+open.request.kind+' for'
   }
   if(!(qrTopup&&body.action==='review'&&body.decision==='approved')
    &&!window.confirm(question+' '+account.email+'? Credits only.'))return
@@ -367,10 +368,14 @@ export default function Dashboard(){
       <small>{funding==='free'?'No charge to the member.':money(d.costs[choice]*100)+' will be deducted.'} 60-day activation.</small></>}
      {sheet==='receipt'
       ?qrTopup
-       ?<button type="submit" className="primary" value="approved" disabled={busy||!open.request.qr_uploaded}>{busy?'Approving…':'Approve'}</button>
+       ?<div className="cluster">
+        <button type="submit" className="primary" value="approved" disabled={busy||!open.request.qr_uploaded}>{busy?'Approving…':'Approve'}</button>
+        <button type="submit" className="cancel" value="cancelled" disabled={busy}>{busy?'Cancelling…':'Cancel request'}</button>
+       </div>
        :<><label>Review note for member (required to reject)<textarea name="reason" maxLength={240} rows={3}/></label>
         <div className="cluster"><button type="submit" className="primary" value="approved" disabled={busy}>Approve</button>
-        <button type="submit" className="danger" value="rejected" disabled={busy}>Reject</button></div></>
+        <button type="submit" className="danger" value="rejected" disabled={busy}>Reject</button>
+        <button type="submit" className="cancel" value="cancelled" disabled={busy}>Cancel request</button></div></>
       :<><label>Reason for the audit log<textarea required minLength={3} name="reason" maxLength={240} rows={3}/></label>
        <button disabled={busy||!account} type="submit" className="primary">{busy?'Saving…':sheet==='grant'?'Review activation':'Review adjustment'}</button></>}
     </form>}

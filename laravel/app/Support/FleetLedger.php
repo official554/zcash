@@ -336,16 +336,20 @@ final class FleetLedger
                 break;
             case 'review':
                 self::check($request && $request->member === $memberId && $request->status === 'pending', 'Request has already been reviewed or is unavailable.', 409);
-                self::check(in_array($body['decision'] ?? null, ['approved', 'rejected'], true));
+                self::check(in_array($body['decision'] ?? null, ['approved', 'rejected', 'cancelled'], true));
                 $decision = $body['decision'];
                 $approve = $decision === 'approved';
+                $cancel = $decision === 'cancelled';
                 if ($request->kind === 'deposit' && $approve && $request->qr_required) {
                     self::check((bool) $request->qr_image, 'The admin QR code has not been uploaded yet.', 409);
                 }
                 $ref = $request->id;
                 $value = (int) $request->amount;
                 $action = ucfirst($request->kind).' '.$decision;
-                $description = self::field($body['reason'] ?? '', $approve ? 0 : 3, 240, 'Review note');
+                $description = self::field($body['reason'] ?? '', $decision === 'rejected' ? 3 : 0, 240, 'Review note');
+                if ($cancel && $description === '') {
+                    $description = 'Cancelled by admin';
+                }
                 if ($request->kind === 'deposit') {
                     if ($approve) {
                         $add('Top-up · '.$request->channel.' simulation', $value);

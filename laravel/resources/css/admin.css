@@ -15,6 +15,7 @@ button:disabled{cursor:default;opacity:.56}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffbd40;outline-offset:2px}
 button.primary{background:var(--gold);border-color:var(--blue);color:#211904;box-shadow:0 4px 9px #0002}button.primary:enabled:hover{background:#ffd276;color:#211904}
 button.danger,.warning{color:#ff9b9f;background:#412629}
+button.cancel{color:var(--ink);background:#303136}
 button.text{background:none;border:0;min-height:36px;padding:5px 2px;color:var(--blue);font-size:14px;overflow-wrap:anywhere;text-align:left}
 button.text svg{width:16px}button.square{width:44px;padding:0;flex:none}button.square svg{width:20px;height:20px}
 .between,.cluster,.row,.person,.shortcuts,.filters,.tabs,.subtitle,.owner{display:flex;gap:12px;align-items:center}
@@ -61,6 +62,7 @@ button.metric{display:block;text-align:left;padding:20px 22px;color:var(--muted)
 .right b{display:block}.cell{width:20%}
 .badge{display:inline-block;text-transform:capitalize;letter-spacing:.01em;font-weight:750;font-size:12px;border-radius:9px;padding:3px 9px;margin-top:6px}
 .rejected{background:#462e31;color:#ff9696}
+.cancelled{background:#303136;color:#c7c7cc}
 .reason{color:#d3d3d7}
 .event.unread{background:#383226;border-left:4px solid var(--blue)}
 .avatar{border-radius:50%;font-weight:800;font-size:16px;background:#463824;color:#ffc34e}
