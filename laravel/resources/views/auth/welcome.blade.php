@@ -9,7 +9,7 @@
     <meta property="og:title" content="ZEC worker">
     <meta name="twitter:title" content="ZEC worker">
     <link rel="preload" as="image" href="/icons/cash-miner.webp">
-    <link rel="stylesheet" href="/style.css?v=curtain-6">
+    <link rel="stylesheet" href="/style.css?v=curtain-7">
     <link rel="stylesheet" href="/auth.css">
 </head>
 <body class="account-page">
