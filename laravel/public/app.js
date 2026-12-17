@@ -299,7 +299,9 @@ function scrollPerks(){
 function dashboardHeader(){
  const title=page?'<h1>'+['','Bot showroom','My team','Me'][page]+'</h1>':wordmark
  const primary=page===3?'<button class="me-helper" type="button" aria-label="Open Zcash help" onclick="profile.support()"><img src="pilot.svg" alt=""></button>':page===1?btn(icon(1)+'My fleet · '+s.fleet.length,'fleet()','show-fleet'):btn(icon(4)+(s.hideBalance?'••••••':money(s.balance)),'wallet()','wallet')
- const bell=btn(icon(5)+(s.read?'':'<span class="badge">2</span>'),'messages()','round').replace('<button','<button aria-label="Messages"')
+ const bell=btn(icon(5)+(s.read?'':'<span class="badge unread-dot" aria-hidden="true"></span>'),'messages()','round')
+  .replace('<button','<button aria-label="'+(s.read?'Messages':'Unread messages')+'"')
+ $('header').classList.toggle('home-header',page===0)
  $('header').innerHTML=title+'<div class="header-tools">'+primary+bell+'</div>'
  const links=[
   ['Home',0,'go(0)',page===0],

@@ -53,6 +53,7 @@ body:not(.account-page) .header-tools button{display:flex;font-size:14px;min-hei
 .header-tools .show-fleet svg{color:var(--blue)}
 body:not(.account-page) .header-tools .round{width:42px;flex:none;border-radius:50%}
 .header-tools .badge{top:-4px;right:-3px;line-height:17px;font-size:11px;padding:0;width:17px;background:#f04452;color:white}
+.header-tools .unread-dot{top:-2px;right:-2px;width:11px;height:11px;padding:0;border:2px solid #fff;border-radius:50%;font-size:0;line-height:1}
 body:not(.account-page,.detail)>nav{background:#ffffffed;box-shadow:0 5px 22px #33436b14;gap:5px;top:14px;border:1px solid #e8ebf3}
 body:not(.account-page,.detail)>nav button:not(.active){color:var(--muted)}
 body:not(.account-page,.detail)>nav button{color:var(--muted);background:none;box-shadow:none;font-weight:670;padding-inline:15px;border-radius:12px}
@@ -66,12 +67,14 @@ body:not(.account-page,.detail)>main{margin-top:24px}
 }
 @media(max-width:940px){
  body:not(.account-page,.detail)>header{height:68px;min-height:0;padding-inline:max(4%,(100% - 590px)/2)}
+ body:not(.account-page,.detail)>header.home-header .wallet{display:none}
  body:not(.account-page,.detail)>main{margin-top:14px;width:min(92%,590px);margin-bottom:calc(94px + env(safe-area-inset-bottom))}
  body:not(.account-page,.detail)>nav{
   top:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:min(94%,500px);padding:6px;gap:3px;
   border-radius:25px;background:#ffffffed;backdrop-filter:blur(20px);border:1px solid #e5e9f2;box-shadow:0 9px 28px #293e681c
  }
  body:not(.account-page,.detail)>nav button{padding:6px 2px;height:55px;font-size:12px;gap:4px;border-radius:17px}
+ body:not(.account-page,.detail)>nav button.active{background:transparent;color:var(--blue)}
  header .fleet-brand{font-size:24px}
 }
 @media(max-width:540px){
@@ -82,6 +85,10 @@ body:not(.account-page,.detail)>main{margin-top:24px}
  body:not(.account-page) .wallet:after{font-size:12px}
  body:not(.account-page) h2{font-size:1.03rem}
  body:not(.account-page) .header-tools .wallet{overflow-wrap:anywhere}
+ .home-shortcut-icon{width:56px;height:56px;border-radius:0;background:transparent}
+ .home-shortcut-icon svg{width:44px;height:44px}
+ .home-shortcut-icon img{width:54px;height:54px}
+ body:not(.account-page) .home-shortcut{min-height:132px}
 }
 @media(max-width:374px){
  header .fleet-brand{font-size:21px}
