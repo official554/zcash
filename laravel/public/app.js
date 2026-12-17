@@ -318,7 +318,7 @@ function dashboardHeader(){
   ['Miners',6,'go(1)',page===1],
   ['Activity',7,'activity()',false],
   ['Wallet',4,'wallet()',false],
-  ['Profile',3,'go(3)',page===3],
+  ['Me',3,'go(3)',page===3],
  ]
  $('nav').innerHTML=links.map(([label,glyph,action,active])=>
   `<button onclick="${action}" ${active?'class="active" aria-current="page"':''}>${icon(glyph)}<span>${label}</span></button>`
