@@ -8,18 +8,18 @@
     <title>Welcome · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">
     <meta name="twitter:title" content="ZEC worker">
-    <link rel="preload" as="image" href="/icons/cash-miner.webp">
-    <link rel="stylesheet" href="/style.css?v=curtain-7">
-    <link rel="stylesheet" href="/auth.css?v=float-1">
+    <link rel="preload" as="image" href="/icons/embossed-gold-zcash-coin.png">
+    <link rel="stylesheet" href="/style.css?v=curtain-8">
+    <link rel="stylesheet" href="/auth.css?v=coin-2">
 </head>
 <body class="account-page">
 <main>
     <div class="gate gate-welcome">
         <div class="gate-brand">
-            <span class="gate-logo miner-art">
-                <img src="/icons/cash-miner.webp" width="2048" height="2048" alt="Cash mining robot">
+            <span class="gate-logo coin-art">
+                <img src="/icons/embossed-gold-zcash-coin.png" width="1280" height="1280" alt="Embossed gold Zcash coin">
             </span>
-            <h1>Welcome</h1>
+            <h1>Unleash the power of AI-driven crypto mining with intelligent bots.</h1>
         </div>
         <div class="gate-start gate-fade">
             <a class="gate-gold" href="{{ route('login.form', ['return_to' => request('return_to', '/?sync=1')]) }}">Log in</a>

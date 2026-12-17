@@ -378,11 +378,11 @@ final class FleetFlowTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertSee('class="gate gate-welcome"', false)
-            ->assertSee('Welcome', false)
+            ->assertSee('Unleash the power of AI-driven crypto mining with intelligent bots.', false)
             ->assertSee('Log in', false)
             ->assertSee('<meta property="og:title" content="ZEC worker">', false)
             ->assertSee('Create new', false)
-            ->assertSee('/icons/cash-miner.webp', false);
+            ->assertSee('/icons/embossed-gold-zcash-coin.png', false);
 
         $this->get('/login/form')
             ->assertOk()

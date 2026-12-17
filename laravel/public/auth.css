@@ -15,6 +15,18 @@
     top: -5.75%;
 }
 
+.coin-art {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+}
+
+.coin-art img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
 .gate-start a {
     display: flex;
     align-items: center;
