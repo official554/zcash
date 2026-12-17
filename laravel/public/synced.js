@@ -71,6 +71,7 @@ const synced=(()=>{
    document.body.classList.remove('account-page')
    $('meta[name="theme-color"]').content='#141519'
    routeBot()
+   window.fleetProfile.promptAfterLogin()
   }catch(e){showFailure(e.message,e.status===401)}
   finally{busy=false}
  }

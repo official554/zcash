@@ -281,7 +281,6 @@ function home(){
   <div class="home-wallet-actions">
    ${btn('Top up','wallet(1)','primary')}
    ${btn('Withdraw','wallet(-1)','home-secondary')}
-   ${btn('Transactions','activity()','home-secondary')}
   </div>
  </section>
  <section class="home-mining-card">

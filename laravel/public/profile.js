@@ -96,6 +96,27 @@ const profile=(()=>{
      (subscription?btn('Turn off notifications','fleetProfile.disableNotifications()','primary'):btn('Enable notifications','fleetProfile.enableNotifications()','primary')))
    }catch(error){pop('Browser notifications','<p>'+(error.message||'Could not check notification settings.')+'</p>')}
   }
+  async function promptInstalledNotifications(){
+   if(!synced.active||!isInstalledApp()||!synced.pushKey)return
+   if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window))return
+   try{
+    const registration=await navigator.serviceWorker.getRegistration('/')
+    if(await registration?.pushManager.getSubscription())return
+    const message=Notification.permission==='denied'
+     ?'Notifications are blocked for this app. Allow them in your browser settings, then enable them here.'
+     :'Get notified when bot interest is credited. Tap Enable to allow notifications for this app.'
+    pop('Enable browser notifications','<p>'+message+'</p>'+btn('Enable notifications','fleetProfile.enableNotifications()','primary'))
+   }catch(error){
+    console.error('Could not check installed-app notification settings.',error)
+    pop('Browser notifications','<p>'+(error.message||'Could not check notification settings.')+'</p>')
+   }
+  }
+  async function promptAfterLogin(){
+   if(!synced.active)return
+   if(isInstalledApp())return promptInstalledNotifications()
+   if(!isMobileBrowser())return
+   pop('Get the app','<p>Add Zcash to your home screen for quicker access.</p>'+btn('Get the app','fleetProfile.install()','primary'))
+  }
   async function enableNotifications(){
    try{
     if(await Notification.requestPermission()!=='granted')throw Error('Allow notifications for this site in your browser settings.')
@@ -146,10 +167,15 @@ const profile=(()=>{
   modal.scrollTop=0
  }
  let installRequest
+ function isInstalledApp(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+ function isMobileBrowser(){
+  return navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
+   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ }
  addEventListener('beforeinstallprompt',event=>{event.preventDefault();installRequest=event})
  addEventListener('appinstalled',()=>{installRequest=null})
  async function install(){
-  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){
+  if(isInstalledApp()){
    pop('Get the app','<p>You’re already using the Zcash app.</p>')
    return
   }
@@ -170,6 +196,6 @@ const profile=(()=>{
   try{await navigator.clipboard.writeText(url);button.textContent='Link copied'}
   catch{pop('Zcash link','<input aria-label="App link" readonly>');$('dialog input').value=url;$('dialog input').select()}
  }
- return {view,navigation,refresh,payout,notifications,enableNotifications,disableNotifications,support,about,install,copyApp}
+ return {view,navigation,refresh,payout,notifications,promptAfterLogin,promptInstalledNotifications,enableNotifications,disableNotifications,support,about,install,copyApp}
 })()
 window.fleetProfile=profile
