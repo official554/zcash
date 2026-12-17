@@ -308,7 +308,7 @@ function scrollPerks(){
  })
 }
 function dashboardHeader(){
- const title=page?'<h1>'+['','Bot showroom','My team','Me'][page]+'</h1>':wordmark
+ const title=page?'<h1>'+['','Miner Station','My team','Me'][page]+'</h1>':wordmark
  const primary=page===3?'<button class="me-helper" type="button" aria-label="Open Zcash help" onclick="profile.support()"><img src="pilot.svg" alt=""></button>':page===1?btn(icon(1)+'My fleet · '+s.fleet.length,'fleet()','show-fleet'):btn(icon(4)+(s.hideBalance?'••••••':money(s.balance)),'wallet()','wallet')
  const bell=btn(icon(5)+(s.read?'':'<span class="badge unread-dot" aria-hidden="true"></span>'),'messages()','round')
   .replace('<button','<button aria-label="'+(s.read?'Messages':'Unread messages')+'"')
@@ -559,7 +559,7 @@ function details(i){
  const {tone,role}=artwork[i],name=bots[i]+' · L'+(i+1),total=rate[i]*60
  const subtitle=role?'<p class="bot-role">'+role+'</p>':''
  const step=(n,e,t,d,v)=>'<div class="step"><span>'+e+'</span><label>0'+n+'</label><h2>'+t+'</h2><p>'+d+'</p><strong>'+money(v)+(n===2?' <small>per day</small>':'')+'</strong></div>'
- $('header').innerHTML='<button aria-label="Back to showroom" onclick="backBots()"><svg viewBox="0 0 24 24"><path d="M15 5L8 12L15 19" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button><b>'+name+'</b>'
+ $('header').innerHTML='<button aria-label="Back to Miner Station" onclick="backBots()"><svg viewBox="0 0 24 24"><path d="M15 5L8 12L15 19" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button><b>'+name+'</b>'
  $('nav').innerHTML='<div><small>Balance</small><br><b>'+money(s.balance)+'</b></div>'+btn('Activate this bot','activate('+i+')','primary')
  $('main').innerHTML='<div class="portrait" style="--tone:'+tone+'">'+botImage(i)+'</div><div class="spec"><h1>'+name+'</h1>'+subtitle+'<p>'+money(cost[i])+' · 60 days · Credits</p></div><div class="columns"><div class="steps"><label>How it works</label>'+
  step(1,'👛','Activate once','Use '+money(cost[i])+' from your wallet to activate '+bots[i]+'.',cost[i])+
