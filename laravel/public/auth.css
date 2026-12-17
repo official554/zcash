@@ -33,6 +33,7 @@
     background: linear-gradient(104deg, #ffcc57, #ffb42c 88%);
     border: 1px solid #ffca5e;
     box-shadow: inset 0 1px #ffe096, 0 5px 13px #0002;
+    animation: gate-gold-float 4.8s ease-in-out infinite;
 }
 
 .gate-start a.gate-gold:hover {
@@ -54,4 +55,16 @@
 
 .gate .gate-switch a {
     min-height: 0;
+}
+
+@keyframes gate-gold-float {
+    0%, 100% {
+        transform: translateY(0);
+        box-shadow: inset 0 1px #ffe096, 0 5px 13px #0002;
+    }
+
+    50% {
+        transform: translateY(-2px);
+        box-shadow: inset 0 1px #ffe096, 0 8px 17px #0003;
+    }
 }
