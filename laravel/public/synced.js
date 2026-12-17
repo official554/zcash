@@ -21,7 +21,8 @@ const synced=(()=>{
  function showFailure(message,signInRequired=false){
   data=null;put(flag,'');s=null
   modal.close()
-  document.body.classList.remove('detail','condensed','profile-view')
+  document.body.classList.remove('detail','condensed','profile-view','home-dashboard')
+  document.documentElement.classList.remove('home-dashboard')
   document.body.classList.add('account-page')
   $('header').innerHTML=$('nav').innerHTML=''
   const action=signInRequired
@@ -68,7 +69,7 @@ const synced=(()=>{
    if(new URLSearchParams(location.search).get('sync')==='1')history.replaceState(null,'',location.pathname+location.hash)
    selected=-1;page=period=0
    document.body.classList.remove('account-page')
-   $('meta[name="theme-color"]').content='#17181b'
+   $('meta[name="theme-color"]').content='#e0e9fb'
    routeBot()
   }catch(e){showFailure(e.message,e.status===401)}
   finally{busy=false}

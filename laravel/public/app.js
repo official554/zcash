@@ -133,7 +133,7 @@ function botAvatar(i){
 
 const paths=['M4 11L12 4L20 11V21H15V14H9V21H4Z','M12 3V7M10 3H14M4 7H20V20H4ZM1 12V16M23 12V16M9 12V14M15 12V14','M12 3a3 3 0 1 0 .01 0M5 15a3 3 0 1 0 .01 0M19 15a3 3 0 1 0 .01 0M12 9V12L5 15M12 12L19 15','M12 3a4 4 0 1 0 .01 0M4 21Q4 14 12 14T20 21Z','M3 5H19V8H3V5V20H21V8H18M21 12H15V16H21','M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20Q12 23 14 20','M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z','M12 3A9 9 0 1 0 12.01 3M16.5 7.5L13.5 13.5L7.5 16.5L10.5 10.5Z','M5 12H19M12 5L19 12L12 19']
 const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>',btn=(t,a,c='')=>'<button class="'+c+'" onclick="'+a+'">'+t+'</button>',row=(a,b)=>'<div class="row">'+a+b+'</div>',item=(e,t,d,a,b='')=>btn('<span class="symbol">'+e+'</span><span>'+t+'<small>'+d+'</small></span>'+(b?'<span class="tag">'+b+'</span>':''),a,'item'),stat=(l,v)=>'<div class="stat"><label>'+l+'</label><b>'+v+'</b></div>'
-let s,page=0,period=0
+let s,page=0,period=0,shortcutPage=0
 const save=()=>account.save(s)
 function log(label,n,d=day()){
  simulator.add(s,label,n,d)
@@ -232,6 +232,7 @@ function activity(f=''){
  modal.dataset.filter=f
 }
 const miner='<span class="miner-art dash-miner"><img src="icons/cash-miner.webp" width="2048" height="2048" alt=""></span>'
+const heroMiner='<img class="dashboard-miner-image" src="icons/zcash-miner-hero.jpg?v=1" width="1536" height="1024" alt="Zcash mining robot holding a coin on a glowing platform">'
 const wordmark='<div class="brand fleet-brand"><b><span>Z</span>cash</b></div>'
 const sources=['Bots','Team','Perks']
 const palette=['#ffc149','#66d8dd','#bd9dff']
@@ -257,22 +258,54 @@ function weekPanel(){
  <div class="week-totals"><strong>${money(week)}</strong><small>Daily average ${money(week/7)}</small></div>
  <div class="week-bars">${bars}</div><div class="week-key">${sources.map((t,i)=>`<span style="--dot:${palette[i]}">${t}</span>`).join('')}</div></section>`
 }
+function shortcutCards(index){
+ const pages=[
+  [
+   ['<span class="quick-coins"><i class="quick-coin tall"></i><i class="quick-coin short"></i></span>','Deposit<br>Credits','wallet(1)'],
+   ['<span class="quick-bot"><i class="quick-antenna"></i><i class="quick-ears"></i><i class="quick-face"></i></span>','My Bots','fleet()'],
+   ['<span class="quick-team"><i class="quick-person left"></i><i class="quick-person right"></i><i class="quick-person center"></i></span>','Team','go(2)'],
+   ['<span class="quick-gift"><i class="quick-bow left"></i><i class="quick-bow right"></i></span>','Perks','scrollPerks()'],
+  ],
+  [
+   ['<span class="quick-extra">↗</span>','Activity','activity()'],
+   ['<span class="quick-extra">◷</span>','History','wallet()'],
+   ['<span class="quick-extra">?</span>','Support','profile.support()'],
+   ['<span class="quick-extra">⚙</span>','Settings','go(3)'],
+  ],
+ ]
+ return pages[index].map(([artwork,label,action])=>
+  btn('<span class="home-shortcut-art" aria-hidden="true">'+artwork+'</span><span>'+label+'</span>',action,'home-shortcut')
+ ).join('')
+}
+function homeShortcuts(){
+ return '<div class="home-shortcuts" aria-label="Quick actions">'+shortcutCards(shortcutPage)+'</div>'+
+  '<div class="home-pagers" role="group" aria-label="Quick action pages">'+[0,1].map(index=>
+   '<button type="button" class="home-page-dot '+(index===shortcutPage?'active':'')+'" aria-label="Quick actions page '+(index+1)+'" aria-pressed="'+(index===shortcutPage)+'" onclick="setShortcutPage('+index+')"></button>'
+  ).join('')+'</div>'
+}
+function setShortcutPage(index){
+ if(index!==0&&index!==1)return
+ shortcutPage=index
+ const shortcuts=$('.home-shortcuts')
+ if(!shortcuts)return
+ shortcuts.innerHTML=shortcutCards(index)
+ document.querySelectorAll('.home-page-dot').forEach((button,i)=>{
+  const active=i===index
+  button.classList.toggle('active',active)
+  button.setAttribute('aria-pressed',String(active))
+ })
+}
 function home(){
  const {total,parts}=breakdown(day()),claimed=s.claim===day()
  const referrals=s.referralCount||0
  const one=total?parts[0]*100/total:0,two=total?(parts[0]+parts[1])*100/total:0
  const mix=total?`conic-gradient(${palette[0]} ${one}%,${palette[1]} ${one}% ${two}%,${palette[2]} ${two}%)`:'var(--edge)'
  return `<section class="welcome-wallet">
- <div class="welcome-data"><h1>Zcash Miner</h1><p>AI-powered mining bots<br>for consistent earnings.</p>
+ <div class="welcome-data"><h1>Zcash Miner</h1><p>AI-powered mining bots<br>for your crypto workflow.</p>
  ${btn('Activate Bot '+icon(8),'go(1)','primary')}
- </div><div class="miner-stage">${miner}</div>
+ </div><div class="miner-stage">${heroMiner}</div>
  </section>
- <div class="home-shortcuts" aria-label="Quick actions">
- ${btn('<span class="home-shortcut-icon"><img src="icons/zcash-48.png" width="42" height="42" alt=""></span><span>Deposit<br>Credits</span>','wallet(1)','home-shortcut')}
- ${btn('<span class="home-shortcut-icon">'+icon(1)+'</span><span>My Bots</span>','fleet()','home-shortcut')}
- ${btn('<span class="home-shortcut-icon">'+icon(2)+'</span><span>Team</span>','go(2)','home-shortcut')}
- ${btn('<span class="home-shortcut-icon">'+art('giftbox',42)+'</span><span>Perks</span>','scrollPerks()','home-shortcut')}
- </div>
+ ${homeShortcuts()}
  ${weekPanel()}
  ${dailyPanel(true)}
  <div class="stack snapshots">
@@ -301,7 +334,6 @@ function dashboardHeader(){
  const primary=page===3?'<button class="me-helper" type="button" aria-label="Open Zcash help" onclick="profile.support()"><img src="pilot.svg" alt=""></button>':page===1?btn(icon(1)+'My fleet · '+s.fleet.length,'fleet()','show-fleet'):btn(icon(4)+(s.hideBalance?'••••••':money(s.balance)),'wallet()','wallet')
  const bell=btn(icon(5)+(s.read?'':'<span class="badge unread-dot" aria-hidden="true"></span>'),'messages()','round')
   .replace('<button','<button aria-label="'+(s.read?'Messages':'Unread messages')+'"')
- $('header').classList.toggle('home-header',page===0)
  $('header').innerHTML=title+'<div class="header-tools">'+primary+bell+'</div>'
  const links=[
   ['Home',0,'go(0)',page===0],
@@ -433,6 +465,10 @@ function render(){
  lastView=view
  settle()
  const me=page===3&&selected<0
+ const homeDashboard=page===0&&selected<0
+ document.documentElement.classList.toggle('home-dashboard',homeDashboard)
+ document.body.classList.toggle('home-dashboard',homeDashboard)
+ $('header').classList.toggle('home-header',homeDashboard)
  document.body.classList.toggle('profile-view',me)
  document.title=me?'Me · ZEC worker':'ZEC worker'
  if(selected>=0)return details(selected)

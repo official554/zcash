@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f2f6ff">
-  <link rel="preload" as="image" href="icons/cash-miner.webp">
+  <meta name="theme-color" content="#e0e9fb">
+  <link rel="preload" as="image" href="icons/zcash-miner-hero.jpg?v=1">
   <title>ZEC worker</title>
   <meta property="og:title" content="ZEC worker">
   <meta name="twitter:title" content="ZEC worker">
   <link rel="icon" type="image/jpeg" href="/bots/pwa.jpeg?v=pwa-1">
-  <link rel="manifest" href="gridbot.webmanifest?v=tile-3">
+  <link rel="manifest" href="gridbot.webmanifest?v=tile-4">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/tile-solid-180.png?v=tile">
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
-  <link rel="preload" href="dashboard.css?v=6" as="style">
+  <link rel="preload" href="dashboard.css?v=9" as="style">
   <link rel="preload" href="style.css?v=pick-9" as="style">
   <link rel="preload" href="account.js?v=pick-5" as="script">
   <link rel="preload" href="profile.js?v=dash-3" as="script">
   <link rel="preload" href="simulator.js?v=dash-2" as="script">
-  <link rel="preload" href="app.js?v=dash-18" as="script">
+  <link rel="preload" href="app.js?v=dash-21" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
@@ -137,7 +137,7 @@
       style.onload = () => {
         const syncedScript = document.createElement('script')
         syncedScript.async = false
-        syncedScript.src = 'synced.js?v=dash-20'
+        syncedScript.src = 'synced.js?v=dash-22'
         syncedScript.onerror = assetFailed
         const accountScript = document.createElement('script')
         accountScript.async = false
@@ -153,7 +153,7 @@
         simulatorScript.onerror = assetFailed
         const script = document.createElement('script')
         script.async = false
-        script.src = 'app.js?v=dash-18'
+        script.src = 'app.js?v=dash-21'
         script.onerror = assetFailed
         script.onload = () => {
           if (!document.querySelector('main').firstElementChild) return showError()
@@ -165,7 +165,7 @@
       }
       const dashboard = document.createElement('link')
       dashboard.rel = 'stylesheet'
-      dashboard.href = 'dashboard.css?v=6'
+      dashboard.href = 'dashboard.css?v=9'
       dashboard.onerror = assetFailed
       document.head.append(style,dashboard)
     })()

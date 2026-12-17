@@ -85,10 +85,6 @@ body:not(.account-page,.detail)>main{margin-top:24px}
  body:not(.account-page) .wallet:after{font-size:12px}
  body:not(.account-page) h2{font-size:1.03rem}
  body:not(.account-page) .header-tools .wallet{overflow-wrap:anywhere}
- .home-shortcut-icon{width:56px;height:56px;border-radius:0;background:transparent}
- .home-shortcut-icon svg{width:44px;height:44px}
- .home-shortcut-icon img{width:54px;height:54px}
- body:not(.account-page) .home-shortcut{min-height:132px}
 }
 @media(max-width:374px){
  header .fleet-brand{font-size:21px}
@@ -101,13 +97,14 @@ body:not(.account-page,.detail)>main{margin-top:24px}
 body:not(.account-page) .welcome-wallet,body:not(.account-page) .team{
  background:radial-gradient(ellipse 72% 103% at 97% 30%,#dce7ff 0%,transparent 80%),linear-gradient(120deg,#eaf1ff,#fff 56%,#fff7e8);border-color:#e1e8f5
 }
+body:not(.account-page) .welcome-wallet{background:transparent;border-color:transparent;box-shadow:none}
 .welcome-wallet{grid-column:1/-1;isolation:isolate;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);align-items:center;padding:34px 46px;min-height:450px}
 .welcome-data{grid-column:1;grid-row:1}
 .miner-stage{position:relative;z-index:0;grid-column:2;grid-row:1;justify-self:center;pointer-events:none;width:min(100%,400px)}
 .miner-stage:before,.miner-stage:after{content:"";position:absolute;inset:-40%;z-index:-1;border-radius:50%}
 .miner-stage:before{background:repeating-radial-gradient(circle,#ffda881c 0 1px,transparent 1.4px 28px);mask-image:radial-gradient(circle,#000 35%,transparent 70%)}
 .miner-stage:after{background:radial-gradient(ellipse at 50% 52%,#ffb33952,transparent 45%),radial-gradient(circle at 32% 75%,#ffbd3e33,transparent 20%);inset:-20%}
-.miner-stage .dash-miner{filter:drop-shadow(0 10px 13px #09090865)}
+.dashboard-miner-image{display:block;width:100%;height:auto;object-fit:cover;mask-image:linear-gradient(to bottom,transparent 0,#000 8%,#000 88%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 8%,#000 88%,transparent 100%)}
 .welcome-data{width:100%;container-type:inline-size;position:relative;z-index:1}
 .welcome-data h1{font-size:clamp(34px,4.6vw,52px);line-height:1.12;overflow-wrap:anywhere;font-weight:700}
 .welcome-data p{max-width:380px;margin:14px 0 24px;font-size:clamp(16px,1.8vw,20px);line-height:1.45}
@@ -117,15 +114,40 @@ body:not(.account-page) .welcome-wallet,body:not(.account-page) .team{
 .earn-number strong,.week-totals strong{display:block;letter-spacing:-.055em;font:650 28px/1.25 Sora,sans-serif;font-variant-numeric:tabular-nums}
 .earn-number strong{font-size:min(2.75rem,calc(150cqw / var(--digits)));margin-top:4px}
 body:not(.account-page) .earn-number p{font-size:14px;color:var(--muted)}
-.welcome-wallet .primary{width:auto;min-width:230px;gap:12px;padding:15px 26px;border-radius:28px;font-size:18px}
+.welcome-wallet .primary{width:auto;min-width:230px;gap:12px;padding:15px 26px;border-radius:28px;font-size:18px;box-shadow:0 7px 20px #fbb91635,inset 0 1px 1px #fff9}
 .welcome-wallet .primary svg{width:22px;height:22px}
-.home-shortcuts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 8px;background:var(--panel);border:1px solid var(--edge);border-radius:27px;box-shadow:0 8px 24px #293e680d}
-body:not(.account-page) .home-shortcut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:120px;padding:12px 5px;background:transparent;color:var(--ink);border:0;border-right:1px solid var(--edge);border-radius:0;text-align:center;font-size:.88rem;font-weight:650;line-height:1.25}
+.home-shortcuts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-height:128px;padding:15px 5px 12px;background:#ffffffed;border:1px solid var(--edge);border-radius:30px;box-shadow:0 6px 32px #657cab0b}
+body:not(.account-page) .home-shortcut{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0;padding:0 4px;background:transparent;color:var(--ink);border:0;border-right:1px solid var(--edge);border-radius:0;text-align:center;font-size:clamp(14px,3.8vw,20px);font-weight:560;letter-spacing:-.02em;line-height:1.13}
 body:not(.account-page) .home-shortcut:last-child{border-right:0}
 .home-shortcut:hover{background:#f8faff;transform:translateY(-1px)}
-.home-shortcut-icon{display:grid;place-items:center;width:47px;height:47px;border-radius:16px;background:#fff5d8;color:#f0aa00}
-.home-shortcut-icon svg{width:34px;height:34px;stroke-width:1.8}
-.home-shortcut-icon img{width:42px;height:42px;object-fit:contain}
+.home-shortcut-art{display:grid;place-items:center;height:53px;width:64px;position:relative;filter:drop-shadow(0 3px 2px #f0ad0030)}
+.quick-coins{position:relative;width:62px;height:53px}
+.quick-coin{position:absolute;width:29px;border-radius:50%/18%;border:1px solid #f1a500;background:repeating-linear-gradient(0deg,#c48b00 0,#f5a800 2px,#ffd854 4px,#ffc020 7px);box-shadow:inset -5px 0 4px #b9760050,inset 5px 0 4px #fff39c88}
+.quick-coin.tall{height:46px;right:3px;top:3px}
+.quick-coin.short{height:32px;left:3px;bottom:1px}
+.quick-coin:before{content:"Z";position:absolute;top:-2px;left:-1px;right:-1px;height:14px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:850;color:#d18d00;background:radial-gradient(ellipse,#ffe476 44%,#ffcc2c 45%,#fff299 55%,#e5a300 70%);border:1px solid #f0ac00}
+.quick-bot{width:49px;height:38px;border-radius:45% 45% 36% 36%;position:relative;background:linear-gradient(138deg,#ffed83,#ffca20 46%,#f29b00);box-shadow:inset 0 -3px 5px #e9960060,0 2px 3px #c88b0040;margin-top:8px}
+.quick-bot:before{content:"";position:absolute;width:6px;height:12px;top:-9px;left:22px;background:#e7a600;border-radius:4px}
+.quick-antenna{position:absolute;top:-16px;border-radius:50%;width:10px;height:10px;left:20px;border:3px solid #ffca20;background:#fff5b7}
+.quick-face{position:absolute;background:linear-gradient(165deg,#292d35,#10121a);inset:7px 6px 6px;border-radius:13px;box-shadow:inset 0 2px 3px #ffffff30}
+.quick-face:before,.quick-face:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;top:9px;background:#ffd237;box-shadow:0 0 6px #ffc91470}
+.quick-face:before{left:7px}.quick-face:after{right:7px}
+.quick-ears{position:absolute;left:-4px;right:-4px;top:13px;height:13px;border-left:5px solid #ffbc07;border-right:5px solid #ffbc07;border-radius:5px}
+.quick-team{position:relative;height:48px;width:61px}
+.quick-person{position:absolute;background:#ffc21a;width:17px;height:19px;border-radius:48% 48% 22% 22%;top:25px}
+.quick-person:before{content:"";position:absolute;width:15px;height:15px;left:1px;top:-18px;background:#ffc21a;border-radius:50%}
+.quick-person.left{left:1px}.quick-person.right{right:1px}
+.quick-person.center{left:16px;top:25px;width:29px;height:24px;background:#ffb80a;z-index:2;border:2px solid #fff9}
+.quick-person.center:before{height:22px;width:22px;left:2px;top:-25px;background:#ffc21a;border:2px solid #fff9}
+.quick-gift{width:45px;height:33px;position:relative;background:linear-gradient(110deg,#ffac0f,#f38600);border-radius:5px;box-shadow:inset -4px 0 5px #dc75009c;margin-top:14px}
+.quick-gift:before{content:"";position:absolute;width:51px;height:10px;background:linear-gradient(#ffdd50,#ffbd08);top:-4px;left:-3px;border-radius:4px;box-shadow:0 2px 2px #be7c0042}
+.quick-gift:after{content:"";position:absolute;width:9px;height:37px;background:linear-gradient(90deg,#f1ac0c,#ffe05e,#ffd045);top:-4px;left:18px;border-radius:1px}
+.quick-bow{position:absolute;width:23px;height:14px;top:-17px;border:5px solid #ff9e08;border-radius:55% 45% 10% 55%;transform:rotate(22deg);left:5px}
+.quick-bow.right{left:22px;transform:rotate(-22deg) scaleX(-1)}
+.quick-extra{font-size:43px;line-height:1;color:#f6b000;font-weight:800}
+.home-pagers{display:flex;gap:5px;justify-content:center;align-items:center;padding:15px 0 20px}
+.home-page-dot{width:22px;height:7px;min-height:0;padding:0;background:#cdd1da;border-radius:20px}
+.home-page-dot.active{background:#1c2029}
 .weekly{display:flex;flex-direction:column;gap:14px}
 .week-totals{display:flex;gap:10px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
 .week-totals small,.weekly .row small,.missions small,.recent small{font-size:13px}
@@ -170,22 +192,25 @@ body:not(.account-page) .daily-home{padding:20px 24px}
  .welcome-wallet{padding:24px}
 }
 @media(max-width:940px){
- .welcome-wallet{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);min-height:520px;padding:30px 24px;text-align:center}
- .welcome-data{grid-column:1;grid-row:1;width:100%}
+ .welcome-wallet{display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;padding:12px 0 0;text-align:center}
+ .welcome-data{width:100%}
  .welcome-data p{margin-inline:auto}
  .welcome-wallet .primary{margin-inline:auto}
- .miner-stage{grid-column:1;grid-row:2;align-self:end;width:min(70%,340px)}
+ .miner-stage{width:100%;aspect-ratio:1.63;align-self:stretch;max-height:350px;margin-top:-3px}
+ .miner-stage:before,.miner-stage:after{display:none}
+ .dashboard-miner-image{width:100%;height:100%;object-fit:cover}
  .daily-home .daily-values{max-width:none}
  .weekly{min-height:300px}
  .snapshots{gap:14px}
  .missions .item{padding-block:16px}
 }
 @media(max-width:540px){
- .welcome-wallet{padding:25px 18px 0;min-height:500px}
+ .welcome-wallet{padding:7px 0 0;min-height:0}
  .welcome-data h1{font-size:clamp(30px,8vw,38px)}
  .welcome-data p{margin:10px auto 18px;font-size:16px}
- .welcome-wallet .primary{width:min(100%,280px);min-width:0;font-size:16px}
- .miner-stage{width:min(78%,320px);bottom:4px}
+ .welcome-wallet .primary{width:min(100%,320px);min-width:0;min-height:47px;padding:12px 26px;border-radius:999px;font-size:18px}
+ .miner-stage{width:100%;aspect-ratio:1.63;max-height:none;margin-top:-2px}
+ .home-pagers{padding:10px 0 14px}
  .week-totals strong{font-size:24px}
  .weekly{gap:12px;min-height:279px}
  .week-totals small,.weekly .row small,.missions small,.recent small{font-size:12px}
@@ -315,3 +340,39 @@ body:not(.account-page) dialog.center-modal{background:var(--panel)}
 body .sync-login{background:#fff;color:#171a28;border:1px solid #e5e9f2}
 body .sync-login p{color:#697386}
 body .sync-login a{color:#976400}
+
+@media(min-width:541px){
+ html.home-dashboard{background:#20212a}
+ body:not(.account-page).home-dashboard{
+  width:min(510px,calc(100vw - 36px));height:min(920px,calc(100svh - 36px));min-height:0;
+  margin:18px auto;display:flex;flex-direction:column;overflow:hidden;border-radius:36px;
+  box-shadow:0 25px 70px #0005;
+  background:radial-gradient(ellipse at 48% 22%,#f3f6ff 0%,transparent 50%),radial-gradient(ellipse at 100% 5%,#d1def8 0%,transparent 42%),linear-gradient(180deg,#e2edfd 0%,#cddcf6 57%,#eff0f5 86%,#f6f6f8 100%)
+ }
+ body:not(.account-page,.detail).home-dashboard>header{position:sticky;top:0;z-index:3;flex:0 0 78px;width:100%;height:78px;padding:0 6%}
+ body:not(.account-page,.detail).home-dashboard>header .wallet{display:none}
+ body:not(.account-page,.detail).home-dashboard>main{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  width:100%;max-width:none;margin:0;padding:0 15px 20px
+ }
+ body.home-dashboard .home-grid{grid-template-columns:1fr;gap:14px}
+ body.home-dashboard .welcome-wallet{display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;padding:7px 0 0;text-align:center}
+ body.home-dashboard .welcome-data{width:100%}
+ body.home-dashboard .welcome-data p{margin:10px auto 18px;font-size:16px}
+ body.home-dashboard .welcome-wallet .primary{width:min(100%,320px);min-width:0;min-height:47px;padding:12px 26px;border-radius:999px;font-size:18px}
+ body.home-dashboard .miner-stage{width:100%;aspect-ratio:1.63;align-self:stretch;max-height:350px;margin-top:-3px}
+ body.home-dashboard .miner-stage:before,body.home-dashboard .miner-stage:after{display:none}
+ body.home-dashboard .dashboard-miner-image{width:100%;height:100%;object-fit:cover}
+ body:not(.account-page,.detail).home-dashboard>nav{
+  position:relative;inset:auto;left:auto;bottom:auto;transform:none;
+  width:100%;max-width:none;flex:none;margin-top:auto;padding:16px 8px calc(20px + env(safe-area-inset-bottom));
+  border:0;border-radius:29px 29px 36px 36px;background:#fff;box-shadow:0 -4px 20px #a2aec61b
+ }
+ body:not(.account-page,.detail).home-dashboard>nav button{
+  display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  height:auto;min-height:0;padding:2px 0;border-radius:0;background:none;color:#656871;
+  font-size:clamp(11px,3.25vw,16px);font-weight:500;line-height:1.1
+ }
+ body:not(.account-page,.detail).home-dashboard>nav button.active{background:none;color:var(--blue);font-weight:650}
+ body:not(.account-page,.detail).home-dashboard>nav button svg{width:31px;height:31px;stroke-width:1.8}
+}

@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#17181b",
-  "background_color": "#17181b",
+  "theme_color": "#e0e9fb",
+  "background_color": "#e0e9fb",
   "icons": [
     {
       "src": "icons/blue-tile-192.png?v=tile",
