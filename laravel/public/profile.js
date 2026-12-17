@@ -12,12 +12,12 @@ const profile=(()=>{
   team:'M12 2a4 4 0 1 1 0 8 4 4 0 1 1 0-8ZM5 14a4 4 0 1 1 0 8 4 4 0 1 1 0-8Zm14 0a4 4 0 1 1 0 8 4 4 0 1 1 0-8ZM7 14l3-5m7 5-3-5m-5 9h6'
  }
  const line=name=>`<svg viewBox="0 0 24 24" class="me-line" aria-hidden="true"><path d="${glyphs[name]}"/></svg>`
- const picture=name=>name==='checkin'?art('checkin',32):name==='gift'?art('gift-code',32):name==='lottery'?art('lottery',32):name==='team'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs.team}"/></svg>`:`<svg class="me-art" viewBox="0 0 48 48" aria-hidden="true"><use href="icons/profile.svg#${name}"/></svg>`
+ const picture=name=>name==='checkin'?art('checkin',32):name==='gift'?art('gift-code',32):name==='lottery'?art('lottery',32):name==='team'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs.team}"/></svg>`:name==='bell'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>`:`<svg class="me-art" viewBox="0 0 48 48" aria-hidden="true"><use href="icons/profile.svg#${name}"/></svg>`
  const menu=[
   ['History',[['receipt','Top-up history',"activity('Top-up')"],['paper','Withdrawal history',"activity('Withdrawal')"]]],
   ['Activities',[['checkin','Daily check-in','checkin()'],['lottery','Lucky capsules','spin()'],['gift','Gift code','gift()'],['team','My team','go(2)']]],
   ['Services',[['support','Support','profile.support()'],['about','About Zcash','profile.about()']]],
-  ['Settings',[['key','Change password','account.changePassword()'],['edit','Edit profile','edit()'],['app','Get the app','profile.install()']]]
+  ['Settings',[['key','Change password','account.changePassword()'],['bell','Browser notifications','profile.notifications()'],['edit','Edit profile','edit()'],['app','Get the app','profile.install()']]]
  ]
  function navigation(){
   const card='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="22" height="18" rx="4" fill="currentColor"/><circle cx="8" cy="10" r="3" fill="var(--blue)"/><path d="M14 9h5m-5 3h4M6 16h12" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"/></svg>'
@@ -117,6 +117,47 @@ const profile=(()=>{
    save()
    pop('Payout wallet',`<p>${s.payout} is selected for simulated withdrawals.</p>`+btn('Done','modal.close()','primary'))
   }
+  async function notifications(){
+   if(!synced.active)return pop('Browser notifications','<p>Sign in to your synced account to enable interest notifications.</p>')
+   if(!synced.pushKey)return pop('Browser notifications','<p>Push notifications are not configured on this server yet.</p>')
+   if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window))
+    return pop('Browser notifications','<p>This browser does not support push notifications.</p>')
+   try{
+    const registration=await navigator.serviceWorker.getRegistration('/')
+    const subscription=await registration?.pushManager.getSubscription()
+    pop('Browser notifications','<p>'+(subscription?'Interest credit notifications are on for this browser.':'Get notified when bot interest is credited.')+'</p>'+
+     (subscription?btn('Turn off notifications','profile.disableNotifications()','primary'):btn('Enable notifications','profile.enableNotifications()','primary')))
+   }catch(error){pop('Browser notifications','<p>'+(error.message||'Could not check notification settings.')+'</p>')}
+  }
+  async function enableNotifications(){
+   try{
+    if(await Notification.requestPermission()!=='granted')throw Error('Allow notifications for this site in your browser settings.')
+    await navigator.serviceWorker.register('/member-alerts.js',{scope:'/'})
+    const registration=await navigator.serviceWorker.ready
+    let subscription=await registration.pushManager.getSubscription()
+    if(!subscription){
+     const raw=atob(synced.pushKey.replaceAll('-','+').replaceAll('_','/'))
+     subscription=await registration.pushManager.subscribe({
+      userVisibleOnly:true,
+      applicationServerKey:Uint8Array.from(raw,character=>character.charCodeAt(0)),
+     })
+    }
+    try{await synced.savePushSubscription('subscribe',subscription)}
+    catch(error){await subscription.unsubscribe();throw error}
+    pop('Browser notifications','<p>You will be notified when bot interest is credited.</p>'+btn('Done','modal.close()','primary'))
+   }catch(error){pop('Browser notifications','<p>'+(error.message||'Could not enable notifications.')+'</p>')}
+  }
+  async function disableNotifications(){
+   try{
+    const registration=await navigator.serviceWorker.getRegistration('/')
+    const subscription=await registration?.pushManager.getSubscription()
+    if(subscription){
+     await synced.savePushSubscription('unsubscribe',subscription)
+     await subscription.unsubscribe()
+    }
+    pop('Browser notifications','<p>Interest credit notifications are off for this browser.</p>'+btn('Done','modal.close()','primary'))
+   }catch(error){pop('Browser notifications','<p>'+(error.message||'Could not disable notifications.')+'</p>')}
+  }
  }
  function support(){
   pop('Support',`<div class="me-help">
@@ -163,5 +204,5 @@ const profile=(()=>{
   try{await navigator.clipboard.writeText(url);button.textContent='Link copied'}
   catch{pop('Zcash link','<input aria-label="App link" readonly>');$('dialog input').value=url;$('dialog input').select()}
  }
- return {view,navigation,toggleBalance,refresh,payout,support,about,install,copyApp}
+ return {view,navigation,toggleBalance,refresh,payout,notifications,enableNotifications,disableNotifications,support,about,install,copyApp}
 })()

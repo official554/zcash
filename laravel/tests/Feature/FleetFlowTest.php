@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\FleetPushNotifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -91,6 +93,115 @@ final class FleetFlowTest extends TestCase
         $device = DB::table('pin_devices')->where('user_id', $user->id)->first();
         $this->assertSame(5, (int) $device->failed_attempts);
         $this->assertNotNull($device->locked_until);
+    }
+
+    public function test_member_can_enable_push_for_their_own_device(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+
+        $endpoint = 'https://fcm.googleapis.com/fcm/send/test-device';
+        $this->postFleet([
+            'action' => 'subscribe',
+            'endpoint' => $endpoint,
+            'keys' => [
+                'p256dh' => str_repeat('a', 87),
+                'auth' => str_repeat('b', 22),
+            ],
+        ])->assertOk();
+
+        $this->assertDatabaseHas('push_devices', [
+            'user_id' => $user->id,
+            'endpoint_hash' => hash('sha256', $endpoint),
+            'p256dh' => str_repeat('a', 87),
+            'auth' => str_repeat('b', 22),
+            'content_encoding' => 'aes128gcm',
+        ]);
+        $this->postFleet(['action' => 'seen', 'seq' => 1])->assertForbidden();
+    }
+
+    public function test_deposit_request_notifies_admin_push_devices(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = DB::table('members')->where('user_id', $user->id)->first();
+        User::factory()->create(['is_admin' => true]);
+        $push = \Mockery::mock(FleetPushNotifier::class);
+        $push->shouldReceive('sendToAdmins')
+            ->once()
+            ->withArgs(fn ($title, $body, $url, $tag) => $title === 'New deposit request'
+                && str_contains($body, '300.00')
+                && $url === '/admin#wallet'
+                && str_starts_with($tag, 'deposit-'))
+            ->andReturn(true);
+        $this->app->instance(FleetPushNotifier::class, $push);
+
+        $this->postFleet([
+            'action' => 'request',
+            'kind' => 'deposit',
+            'amount' => '300',
+            'channel' => 'InstaPay',
+            'note' => '',
+            'image' => '',
+            'account' => $member->id,
+            'version' => $member->version,
+        ])->assertOk()->assertJsonPath('action', 'Deposit requested');
+    }
+
+    public function test_recent_interest_credit_is_pushed_once_to_subscribed_member(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = DB::table('members')->where('user_id', $user->id)->first();
+        $state = [
+            'base' => 5000,
+            'held' => 0,
+            'fleet' => [[
+                'i' => 0,
+                'start' => 0,
+                'activated' => (int) floor(microtime(true) * 1000) - 86_401_000,
+                'legacyPaid' => 0,
+                'lastCreditAt' => (int) floor(microtime(true) * 1000) - 86_401_000,
+                'granted' => false,
+                'unit' => (string) Str::uuid(),
+            ]],
+            'members' => 0,
+            'payout' => 'GCash',
+        ];
+        DB::table('members')->where('id', $member->id)->update(['portfolio' => json_encode($state, JSON_THROW_ON_ERROR)]);
+        DB::table('push_devices')->insert([
+            'endpoint_hash' => hash('sha256', 'https://fcm.googleapis.com/fcm/send/member'),
+            'endpoint' => 'https://fcm.googleapis.com/fcm/send/member',
+            'user_id' => $user->id,
+            'p256dh' => str_repeat('a', 87),
+            'auth' => str_repeat('b', 22),
+            'content_encoding' => 'aes128gcm',
+            'created' => (int) floor(microtime(true) * 1000),
+        ]);
+        config(['fleet.push.private_key' => 'configured']);
+        $push = \Mockery::mock(FleetPushNotifier::class);
+        $push->shouldReceive('publicKey')->twice()->andReturn('public');
+        $push->shouldReceive('sendToUser')
+            ->once()
+            ->withArgs(fn ($id, $title, $body, $url, $tag) => $id === $user->id
+                && $title === 'Daily interest credited'
+                && str_contains($body, '₱78.00')
+                && $url === '/?sync=1'
+                && $tag === 'interest-credit')
+            ->andReturn(true);
+        $this->app->instance(FleetPushNotifier::class, $push);
+
+        Artisan::call('fleet:notify-interest');
+        Artisan::call('fleet:notify-interest');
+
+        $this->assertDatabaseHas('push_credit_events', [
+            'user_id' => $user->id,
+            'amount' => 7800,
+        ]);
+        $this->assertNotNull(DB::table('push_credit_events')->where('user_id', $user->id)->value('sent_at'));
     }
 
     public function test_member_live_preview_comes_from_the_server_without_changing_wallet_balance(): void

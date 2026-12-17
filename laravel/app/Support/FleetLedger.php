@@ -194,6 +194,32 @@ final class FleetLedger
         return $entries;
     }
 
+    public static function dueCredits(array $state, int $now): array
+    {
+        $due = [];
+
+        foreach ($state['fleet'] as $slot => $bot) {
+            $legacyPaid = self::legacyPaid($bot);
+            $lastCreditAt = self::lastCreditAt($bot);
+            $cyclesDue = $now >= $lastCreditAt
+                ? (int) floor(($now - $lastCreditAt) / self::DAY_MS)
+                : 0;
+            $count = min(self::TERM - $legacyPaid, $cyclesDue);
+
+            for ($offset = 1; $offset <= $count; $offset++) {
+                $due[] = [
+                    'slot' => $slot,
+                    'unit' => (string) ($bot['unit'] ?? implode('-', [$bot['i'], $slot, $bot['start']])),
+                    'cycle' => $legacyPaid + $offset,
+                    'amount' => self::dailyRate($bot['i']) * 100,
+                    'at' => $lastCreditAt + $offset * self::DAY_MS,
+                ];
+            }
+        }
+
+        return $due;
+    }
+
     public static function apply(array &$state, array $body, int $now, ?object $request = null, ?string $memberId = null, ?string &$memberName = null): array
     {
         $today = self::day($now);

@@ -36,6 +36,7 @@ function DevicePush({k}:{k:string}){
  const [status,setStatus]=useState('Checking this browser…'),[active,setActive]=useState(false),[busy,setBusy]=useState(false)
  const supported=()=>!!(k&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window)
  useEffect(()=>{
+  if(!k){setStatus('Server push credentials are not configured.');return}
   if(!supported()){setStatus('Browser push is unavailable here. Your inbox will still update.');return}
   navigator.serviceWorker.getRegistration('/admin').then(reg=>reg?.pushManager.getSubscription()).then(sub=>{
    setActive(!!sub)
@@ -56,7 +57,7 @@ function DevicePush({k}:{k:string}){
    }else{
     const raw=atob(k.replaceAll('-','+').replaceAll('_','/'))
     if(!sub)sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(raw,c=>c.charCodeAt(0))})
-    try{await api('',{action:'subscribe',endpoint:sub.endpoint})}catch(e){await sub.unsubscribe();throw e}
+    try{await api('',{action:'subscribe',endpoint:sub.endpoint,keys:sub.toJSON().keys})}catch(e){await sub.unsubscribe();throw e}
     setActive(true);setStatus('Push is on for this browser.')
    }
   }catch(e){setStatus(problem(e))}

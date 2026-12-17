@@ -1,14 +1,11 @@
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('push',event=>event.waitUntil((async()=>{
- let body='Open the admin inbox to review new fleet activity.'
- try{
-  const res=await fetch('/api/fleet?view=signal',{credentials:'same-origin',cache:'no-store'})
-  if(res.ok)body=(await res.json()).message||body
- }catch{}
- await self.registration.showNotification('Zcash · Fleet admin',{body,icon:'/icons/blue-tile-192.png',tag:'fleet-admin',renotify:true})
+ let notification={title:'Zcash · Fleet admin',body:'Open the admin inbox to review new fleet activity.',url:'/admin#alerts',tag:'fleet-admin'}
+ try{if(event.data)notification={...notification,...event.data.json()}}catch{}
+ await self.registration.showNotification(notification.title,{body:notification.body,icon:'/icons/blue-tile-192.png',tag:notification.tag,renotify:true,data:{url:notification.url}})
 })()))
 self.addEventListener('notificationclick',e=>{
  e.notification.close()
- e.waitUntil(self.clients.openWindow('/admin#alerts'))
+ e.waitUntil(self.clients.openWindow(e.notification.data?.url||'/admin#alerts'))
 })

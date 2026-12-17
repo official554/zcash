@@ -270,6 +270,15 @@ const synced=(()=>{
   if(!id||busy||!confirm('Cancel this pending request so you can edit the amount?'))return
   await act('cancel_topup',{request:id})
  }
+ async function savePushSubscription(action,subscription){
+  if(!data)throw Error('Sign in to manage browser notifications.')
+  const saved=subscription?.toJSON()
+  return api('',{
+   action,
+   endpoint:saved?.endpoint||subscription?.endpoint,
+   ...(action==='subscribe'?{keys:saved?.keys}:{}),
+  })
+ }
  function topupHistory(){
   const rows=data.requests.filter(request=>request.kind==='deposit').map(request=>
    '<article class="sync-slip"><strong>'+money(request.amount/100)+' · '+escape(request.channel)+'</strong><b>'+escape(request.status)+'</b>'+
@@ -334,5 +343,5 @@ const synced=(()=>{
     'Send application',fields=>act('apply',Object.fromEntries(fields)))
   for(const a of data.applications)modal.insertAdjacentHTML('beforeend','<article class="sync-slip"><b>'+escape(a.city)+'</b><small>Submitted · '+date(a.created)+'</small><p>'+escape(a.proposal)+'</p></article>')
  }
- return {shouldStart,connect,leave,save,act,applications,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,chooseTopupMethod,reviewTopup,cancelTopup,preview,refresh,get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,applications,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,chooseTopupMethod,reviewTopup,cancelTopup,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

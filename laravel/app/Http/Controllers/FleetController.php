@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\FleetLedger;
+use App\Support\FleetPushNotifier;
 use App\Support\FleetRuleException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -195,10 +196,10 @@ final class FleetController
         $setting = in_array($body['action'], $settingActions, true);
         FleetLedger::check($admin || $setting || in_array($body['action'], $userActions, true), 'Unknown operation.');
         FleetLedger::check(! (bool) $user->is_admin || $admin || $setting, 'Member account access required.', 403);
-        FleetLedger::check(! ($admin || $setting) || (bool) $user->is_admin, 'Admin access required.', 403);
+        FleetLedger::check(! ($admin || $body['action'] === 'seen') || (bool) $user->is_admin, 'Admin access required.', 403);
 
         if ($setting) {
-            return $this->adminSetting($user->id, $body);
+            return $this->notificationSetting($user->id, $body);
         }
 
         $operation = $user->id.':'.$body['key'];
@@ -209,9 +210,10 @@ final class FleetController
 
         $receiptPath = null;
         $qrPath = null;
+        $notifyAdminsOfDeposit = false;
         try {
             try {
-                $result = DB::transaction(function () use ($body, $user, $admin, $operation, &$receiptPath, &$qrPath): array {
+                $result = DB::transaction(function () use ($body, $user, $admin, $operation, &$receiptPath, &$qrPath, &$notifyAdminsOfDeposit): array {
                     $now = (int) floor(microtime(true) * 1000);
                     $memberQuery = DB::table('members')->where('user_id', $user->id);
                     if ($admin) {
@@ -365,6 +367,7 @@ final class FleetController
                         FleetLedger::check($updatedRequest === 1, 'Top-up request changed. Refresh and try again.', 409);
                     }
                     if ($outcome['newRequest']) {
+                        $notifyAdminsOfDeposit = $outcome['newRequest']['kind'] === 'deposit';
                         if ($requestImage = $body['image'] ?? null) {
                             [$bytes] = $this->decodeImage($requestImage);
                             $receiptPath = 'receipts/'.$outcome['ref'];
@@ -422,14 +425,24 @@ final class FleetController
             throw $error;
         }
 
+        if ($notifyAdminsOfDeposit) {
+            app(FleetPushNotifier::class)->sendToAdmins(
+                'New deposit request',
+                'A member submitted a deposit request for '.number_format($result['value'] / 100, 2).'.',
+                '/admin#wallet',
+                'deposit-'.$result['ref'],
+            );
+        }
+
         return response()->json($result);
     }
 
-    private function adminSetting(int $userId, array $body): JsonResponse
+    private function notificationSetting(int $userId, array $body): JsonResponse
     {
         FleetLedger::check(in_array($body['action'], ['seen', 'subscribe', 'unsubscribe'], true), 'Unknown operation.');
 
         if ($body['action'] === 'seen') {
+            FleetLedger::check((bool) DB::table('users')->where('id', $userId)->value('is_admin'), 'Admin access required.', 403);
             FleetLedger::check(is_int($body['seq'] ?? null) && $body['seq'] >= 0);
             $seen = (int) DB::table('users')->where('id', $userId)->value('seen');
             $latest = (int) (DB::table('audit')->max('seq') ?? 0);
@@ -437,6 +450,17 @@ final class FleetController
 
             return response()->json(['ok' => true]);
         }
+
+        FleetLedger::check($body['action'] === 'unsubscribe' || is_array($body['keys'] ?? null), 'Invalid notification keys.');
+        $keys = $body['keys'] ?? [];
+        $p256dh = $keys['p256dh'] ?? null;
+        $auth = $keys['auth'] ?? null;
+        FleetLedger::check(
+            $body['action'] === 'unsubscribe'
+                || (is_string($p256dh) && preg_match('/\A[A-Za-z0-9_-]{80,200}\z/', $p256dh)
+                    && is_string($auth) && preg_match('/\A[A-Za-z0-9_-]{16,64}\z/', $auth)),
+            'Invalid notification encryption keys.'
+        );
 
         $endpoint = $body['endpoint'] ?? null;
         FleetLedger::check(is_string($endpoint) && strlen($endpoint) <= 2048, 'Invalid notification endpoint.');
@@ -458,7 +482,14 @@ final class FleetController
             $endpointHash = hash('sha256', $endpoint);
             DB::table('push_devices')->updateOrInsert(
                 ['endpoint_hash' => $endpointHash],
-                ['endpoint' => $endpoint, 'user_id' => $userId, 'created' => (int) floor(microtime(true) * 1000)]
+                [
+                    'endpoint' => $endpoint,
+                    'user_id' => $userId,
+                    'p256dh' => $p256dh,
+                    'auth' => $auth,
+                    'content_encoding' => 'aes128gcm',
+                    'created' => (int) floor(microtime(true) * 1000),
+                ]
             );
         } else {
             DB::table('push_devices')->where('endpoint_hash', hash('sha256', $endpoint))->where('user_id', $userId)->delete();
@@ -498,7 +529,7 @@ final class FleetController
             'names' => FleetLedger::NAMES,
             'costs' => FleetLedger::COSTS,
             'day' => FleetLedger::day($now),
-            'key' => null,
+            'key' => app(FleetPushNotifier::class)->publicKey(),
         ];
     }
 
@@ -531,6 +562,7 @@ final class FleetController
             'requests' => $requests,
             'applications' => $applications,
             'day' => FleetLedger::day($now),
+            'pushKey' => app(FleetPushNotifier::class)->publicKey(),
         ];
     }
 
