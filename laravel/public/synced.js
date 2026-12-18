@@ -160,6 +160,27 @@ const synced=(()=>{
     <div class="entry">₱<input id="credits" aria-label="ZEC credit amount" inputmode="none" placeholder="0" autocomplete="off" aria-describedby="limits"></div>
     <small id="limits" aria-live="polite"></small>
     <div class="quick">${quick.map(n=>btn('₱'+n.toLocaleString('en-US'),'synced.setTopupAmount('+n+')')).join('')}</div>
+    <div class="payment-options" role="radiogroup" aria-label="Payment option">
+     <button type="button" class="payment-option is-selected" role="radio" aria-checked="true" data-payment="InstaPay" title="InstaPay">
+      <img src="Payment-Icons/Color/instapay.svg" alt="InstaPay">
+     </button>
+     <button type="button" class="payment-option" role="radio" aria-checked="false" aria-disabled="true" title="Visa" disabled>
+      <img src="Payment-Icons/Color/visa.svg" alt="Visa">
+     </button>
+     <button type="button" class="payment-option" role="radio" aria-checked="false" aria-disabled="true" title="PayPal" disabled>
+      <img src="Payment-Icons/Color/paypal.svg" alt="PayPal">
+     </button>
+     <button type="button" class="payment-option" role="radio" aria-checked="false" aria-disabled="true" title="Apple Pay" disabled>
+      <img src="Payment-Icons/Color/apple-pay.svg" alt="Apple Pay">
+     </button>
+     <button type="button" class="payment-option" role="radio" aria-checked="false" aria-disabled="true" title="Google Pay" disabled>
+      <img src="Payment-Icons/Color/google-pay.svg" alt="Google Pay">
+     </button>
+     <button type="button" class="payment-option" role="radio" aria-checked="false" aria-disabled="true" title="Venmo" disabled>
+      <img src="Payment-Icons/Color/venmo.svg" alt="Venmo">
+     </button>
+    </div>
+     <p class="payment-option-notice" role="status" aria-live="polite"></p>
    </section>
    <div class="keys">${[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map((value,index)=>btn(value,'synced.topupDigit('+index+')')).join('')}</div>
    ${btn('Review top-up','synced.reviewTopup()','primary')}
@@ -170,6 +191,20 @@ const synced=(()=>{
   field.onkeydown=event=>{if(event.key==='Enter')reviewTopup()}
   modal.querySelector('.keys button:last-child').setAttribute('aria-label','Delete digit')
   setTopupAmount(topupAmount)
+  modal.querySelectorAll('.payment-option:not([data-payment="InstaPay"])').forEach(button=>{
+   button.disabled=false
+   button.setAttribute('aria-disabled','false')
+   button.addEventListener('click',()=>{
+    const instaPay=modal.querySelector('[data-payment="InstaPay"]')
+    modal.querySelectorAll('.payment-option').forEach(option=>option.classList.remove('is-selected'))
+    instaPay?.classList.add('is-selected')
+    modal.querySelectorAll('.payment-option').forEach(option=>{
+     option.setAttribute('aria-checked',String(option===instaPay))
+    })
+    const notice=modal.querySelector('.payment-option-notice')
+    if(notice)notice.textContent='Not available in your country/region'
+   })
+  })
  }
  function setTopupAmount(value,typed=false){
   const text=String(value).replace(/^0+(?=\d)/,'').replace(/^\./,'0.')
