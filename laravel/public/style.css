@@ -477,9 +477,7 @@ dialog .fleet-list{max-height:34dvh}
 .me-kicker{display:block;text-transform:uppercase;font:700 .72rem/1.4 'Plus Jakarta Sans',sans-serif;letter-spacing:.02em;color:#606a85}
 .licence-card{
  display:flex;flex-direction:column;width:100%;aspect-ratio:1.62;padding:20px;min-height:clamp(184px,49vw,204px);overflow:hidden;border-radius:24px;
- background:radial-gradient(ellipse 36% 66% at 82% 18%,#3153b8 0%,#233c88aa 38%,transparent 79%),
-  radial-gradient(ellipse 34% 56% at 13% 92%,#edbe5059,transparent 81%),
-  linear-gradient(152deg,#1e2651,#101632 63%,#0b1027);
+ background:linear-gradient(150deg,#11172f99,#070b22a8),url('card.png') center/cover no-repeat;
  color:white;box-shadow:0 9px 22px #202f7421;
 }
 .licence-top,.me-wallet-top{display:flex;justify-content:space-between;align-items:center}
@@ -509,10 +507,7 @@ dialog .fleet-list{max-height:34dvh}
 .me-tiles>*,.me-shortcut,.me-row,.me-logout{box-shadow:var(--tile-shadow);border-radius:22px;min-width:0;background-color:#fff}
 .me-wallet{
  display:flex;flex-direction:column;grid-row:span 2;gap:7px;position:relative;isolation:isolate;overflow:hidden;
- padding:15px;background:radial-gradient(ellipse at 18% 18%,#c7d9ff 0,transparent 36%),
- radial-gradient(ellipse at 92% 8%,#ded7ff,transparent 38%),
- radial-gradient(ellipse at 16% 102%,#ffe6ae,transparent 32%),
- radial-gradient(ellipse at 72% 102%,#bcf4e3,transparent 35%),#f4f6ff
+ padding:15px;background:linear-gradient(145deg,#1d1e25bd,#10111690),url('card.png') center/cover no-repeat;color:#fff
 }
 .me-wallet::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--dots);opacity:.88;mask-image:linear-gradient(#000 15%,transparent 90%)}
 .me-balance{margin-bottom:auto;container-type:inline-size}
