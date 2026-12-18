@@ -12,12 +12,12 @@
   <link rel="manifest" href="/gridbot.webmanifest?v=pwa-1">
   <link rel="apple-touch-icon" sizes="180x180" href="/pwa-180.png?v=pwa-1">
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
-  <link rel="preload" href="dashboard.css?v=18" as="style">
+  <link rel="preload" href="dashboard.css?v=19" as="style">
   <link rel="preload" href="style.css?v=pick-11" as="style">
   <link rel="preload" href="account.js?v=pick-5" as="script">
   <link rel="preload" href="profile.js?v=dash-12" as="script">
   <link rel="preload" href="simulator.js?v=dash-7" as="script">
-  <link rel="preload" href="app.js?v=dash-37" as="script">
+  <link rel="preload" href="app.js?v=dash-38" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
@@ -153,7 +153,7 @@
         simulatorScript.onerror = assetFailed
         const script = document.createElement('script')
         script.async = false
-        script.src = 'app.js?v=dash-37'
+        script.src = 'app.js?v=dash-38'
         script.onerror = assetFailed
         script.onload = () => {
           if (!document.querySelector('main').firstElementChild) return showError()
@@ -165,7 +165,7 @@
       }
       const dashboard = document.createElement('link')
       dashboard.rel = 'stylesheet'
-      dashboard.href = 'dashboard.css?v=18'
+      dashboard.href = 'dashboard.css?v=19'
       dashboard.onerror = assetFailed
       document.head.append(style,dashboard)
     })()

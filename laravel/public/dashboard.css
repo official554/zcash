@@ -474,7 +474,7 @@ body:not(.account-page).home-dashboard .home-performance-console{
 .home-performance-stat strong{color:var(--ink);font:600 clamp(21px,3vw,30px)/1.1 Sora,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .home-performance-stat span:not(.home-performance-coin){color:var(--muted);font-size:11px}
 .home-performance-gauge{flex:none;width:38px;height:38px;color:var(--blue)}
-.home-performance-coin{display:grid;flex:none;width:42px;height:42px;place-items:center;border:2px solid #f1bd42;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffe783,#f0ad28 72%);box-shadow:0 0 14px #f1bd4238;color:#422e08;font:800 26px/1 Georgia,serif;text-shadow:0 1px #fff5}
+.home-performance-coin{display:block;flex:none;width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:center;box-shadow:0 0 14px #f1bd4238}
 .home-capacity{padding:16px 22px 14px;border-bottom:1px solid var(--edge)}
 .home-capacity-head,.home-core-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .home-capacity-head span,.home-core-heading h3{color:var(--ink);font-size:13px;font-weight:650}

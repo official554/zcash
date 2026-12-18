@@ -284,7 +284,7 @@ function homePerformance(activeBots,ownedBots,today,dailyOutput){
     <div><small>Active miners</small><strong>${activeBots.length}</strong><span>bots</span></div>
    </div>
    <div class="home-performance-stat">
-    <span class="home-performance-coin" aria-hidden="true">Z</span>
+    <img class="home-performance-coin" src="icon.png?v=coin-1" alt="" aria-hidden="true">
     <div><small>Today's income</small><strong>${money(today)}</strong><span>credits</span></div>
    </div>
   </div>
