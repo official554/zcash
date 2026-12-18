@@ -33,6 +33,16 @@ const profile=(()=>{
   }
   return s.licence
  }
+ function accountId(){
+  const source=licence()
+  let hash=2166136261
+  for(let i=0;i<source.length;i++){
+   hash^=source.charCodeAt(i)
+   hash=Math.imul(hash,16777619)
+  }
+  const digits=(Math.abs(hash)%100000000).toString().padStart(8,'0')
+  return digits.slice(0,4)+' '+digits.slice(4)
+ }
  function displayBalance(){
   const visible=!s.hideBalance
   const value=visible?money(s.balance):'••••••'
@@ -71,14 +81,21 @@ const profile=(()=>{
    <div class="me-overview">
     <section class="licence-card" aria-label="Pilot licence">
      <img class="card-art" src="card.png" alt="" aria-hidden="true">
-     <div class="licence-top"><span class="me-kicker">Pilot licence</span>
-      <button type="button" class="licence-refresh" aria-label="Refresh fleet" onclick="profile.refresh()">${line('refresh')}</button>
+     <button type="button" class="licence-refresh" aria-label="Refresh fleet" onclick="profile.refresh()">${line('refresh')}</button>
+     <div class="pilot-card-brand">
+      <img src="mark.png" alt="">
+      <div><strong>ZCASH</strong><span>PREMIUM WALLET</span></div>
      </div>
-     <span class="licence-chip" aria-hidden="true"></span>
-     <div class="licence-owner">
-      <span class="licence-avatar" aria-hidden="true">${name[0].toUpperCase()}</span>
-      <div class="licence-name"><h2>${name}</h2><small>${licence()}</small></div>
-      <div class="licence-total"><span class="me-kicker">Fleet</span><b>${total} ${total===1?'bot':'bots'}</b></div>
+     <svg class="pilot-contactless" viewBox="0 0 30 30" aria-hidden="true"><path d="M10 8c5 4 5 10 0 14M16 5c8 6 8 14 0 20M22 2c11 8 11 18 0 26"/></svg>
+     <div class="pilot-card-master"><i></i><i></i><span>mastercard</span></div>
+     <div class="pilot-card-balance">
+      <span>ZEC BALANCE</span>
+      <strong>${(s.balance/64.19).toFixed(5)} ZEC</strong>
+     </div>
+     <div class="pilot-card-details">
+      <div><span>USD VALUE</span><strong>$${s.balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>
+      <div><span>ACCOUNT ID</span><strong>${accountId()}</strong></div>
+      <span class="pilot-card-chip" aria-hidden="true"></span>
      </div>
     </section>
     <div class="me-tiles">
