@@ -468,10 +468,11 @@ dialog .fleet-list{max-height:34dvh}
 .me-overview{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
 .me-kicker{display:block;text-transform:uppercase;font:700 .72rem/1.4 'Plus Jakarta Sans',sans-serif;letter-spacing:.02em;color:#606a85}
 .licence-card{
- display:flex;flex-direction:column;width:100%;aspect-ratio:1.62;padding:20px;min-height:clamp(184px,49vw,204px);overflow:hidden;border-radius:24px;
- background:linear-gradient(150deg,#11172f99,#070b22a8),url('card.png') center/cover no-repeat;
- color:white;box-shadow:0 9px 22px #202f7421;
+ display:flex;flex-direction:column;position:relative;isolation:isolate;width:100%;aspect-ratio:1.62;padding:20px;min-height:clamp(184px,49vw,204px);overflow:hidden;border:0;border-radius:0;
+ background:none;color:white;box-shadow:none;
 }
+.card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1;pointer-events:none}
+.licence-card>*:not(.card-art){position:relative;z-index:1}
 .licence-top,.me-wallet-top{display:flex;justify-content:space-between;align-items:center}
 .licence-card .me-kicker{color:#bec8e4}
 .licence-card .licence-refresh{width:30px;height:30px;padding:0;margin-right:-6px;border-radius:50%;color:white;background:#0b194c88}
@@ -499,9 +500,11 @@ dialog .fleet-list{max-height:34dvh}
 .me-tiles>*,.me-shortcut,.me-row,.me-logout{box-shadow:var(--tile-shadow);border-radius:22px;min-width:0;background-color:#fff}
 .me-wallet{
  display:flex;flex-direction:column;grid-row:span 2;gap:7px;position:relative;isolation:isolate;overflow:hidden;
- padding:15px;background:linear-gradient(145deg,#1d1e25bd,#10111690),url('card.png') center/cover no-repeat;color:#fff
+ padding:15px;background:none;color:#fff;border:0!important;border-radius:0!important;box-shadow:none!important
 }
-.me-wallet::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--dots);opacity:.88;mask-image:linear-gradient(#000 15%,transparent 90%)}
+.wallet-card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none}
+.me-wallet>*:not(.wallet-card-art){position:relative;z-index:1}
+.me-wallet::before{display:none}
 .me-balance{margin-bottom:auto;container-type:inline-size}
 .me-wallet-top{height:23px}
 .me-wallet-top button{background:transparent;color:#66708e;width:38px;height:38px;padding:0;margin-right:-8px}

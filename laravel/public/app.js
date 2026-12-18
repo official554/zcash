@@ -276,6 +276,7 @@ function home(){
   amount+(value>0&&simulator.isOutput(label)?value:0),0)
  const amount=s.hideBalance?'••••••':money(s.balance)
  return `<section class="home-wallet-card">
+  <img class="home-wallet-card-art" src="card.png" alt="" aria-hidden="true">
   <div class="home-wallet-heading"><div><small>Available balance</small><span>My wallet</span></div>${icon(4)}</div>
   <strong class="home-wallet-balance">${amount}</strong>
   <div class="home-wallet-actions">

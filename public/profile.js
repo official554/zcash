@@ -70,6 +70,7 @@ const profile=(()=>{
   return `<div class="me-dashboard">
    <div class="me-overview">
     <section class="licence-card" aria-label="Pilot licence">
+     <img class="card-art" src="card.png" alt="" aria-hidden="true">
      <div class="licence-top"><span class="me-kicker">Pilot licence</span>
       <button type="button" class="licence-refresh" aria-label="Refresh fleet" onclick="profile.refresh()">${line('refresh')}</button>
      </div>
@@ -82,6 +83,7 @@ const profile=(()=>{
     </section>
     <div class="me-tiles">
      <section class="me-wallet" aria-label="Virtual wallet">
+      <img class="wallet-card-art" src="card.png" alt="" aria-hidden="true">
       <div class="me-balance">${displayBalance()}</div>
       ${btn(line('topup')+'Top up','wallet(1)','me-topup')}
       ${btn(line('withdraw')+'Withdraw','wallet(-1)','me-withdraw')}

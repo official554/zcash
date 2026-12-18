@@ -55,6 +55,7 @@ const profile=(()=>{
    </div>`).join('')
   return `<div class="me-dashboard">
    <section class="licence-card" aria-label="Pilot profile">
+     <img class="card-art" src="card.png" alt="" aria-hidden="true">
      <div class="licence-top"><span class="me-kicker">Pilot licence</span>
       <button type="button" class="licence-refresh" aria-label="Refresh fleet" onclick="fleetProfile.refresh()">${line('refresh')}</button>
      </div>

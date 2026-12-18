@@ -277,8 +277,7 @@ body:not(.account-page) .team .stat{background:transparent;overflow-wrap:anywher
 @media(max-width:440px){.team .pair{padding:10px;gap:2px}.team .stat label{font-size:12px}.team .stat b{font-size:14px}}
 body.profile-view .me-dashboard{--tile-shadow:0 5px 16px #0001}
 body.profile-view .licence-card{
- background:linear-gradient(145deg,#18191dcc,#0d0e12aa),url('card.png') center/cover no-repeat;
- border-color:#403b2e;color:var(--ink)
+ background:none;border:0;color:var(--ink)
 }
 body.profile-view .licence-card .me-kicker,.licence-name small{color:#b4b1a7}
 body.profile-view .licence-refresh{background:#292a30;border:1px solid var(--edge);color:var(--ink);border-radius:50%}
@@ -403,9 +402,10 @@ body:not(.account-page,.detail).home-dashboard>nav button.active{color:#f2bd4b;b
 body:not(.account-page,.detail).home-dashboard>nav button svg{stroke-width:1.9}
 body:not(.account-page).home-dashboard .home-grid{grid-template-columns:1fr;gap:14px}
 body:not(.account-page).home-dashboard .home-wallet-card{
- padding:19px 20px;background:linear-gradient(145deg,#18191dcc,#0d0e12a8),url('card.png') center/cover no-repeat;
- border-color:#3b3a36;border-radius:22px
+ position:relative;isolation:isolate;padding:19px 20px;background:none;border:0;border-radius:0
 }
+.home-wallet-card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1;pointer-events:none}
+.home-wallet-card>*:not(.home-wallet-card-art){position:relative;z-index:1}
 .home-wallet-heading{display:flex;align-items:center;justify-content:space-between}
 .home-wallet-heading>div{display:grid;gap:2px}
 .home-wallet-heading small{font-size:12px}
