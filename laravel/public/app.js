@@ -314,11 +314,11 @@ function dashboardHeader(){
   .replace('<button','<button aria-label="'+(s.read?'Messages':'Unread messages')+'"')
  $('header').innerHTML=title+'<div class="header-tools">'+primary+bell+'</div>'
  const links=[
-  ['Home','home.png','go(0)',page===0],
-  ['Miners','miners.png','go(1)',page===1],
-  ['Activity','activity.png','activity()',false],
-  ['Wallet','wallet%20nav.png','wallet()',false],
-  ['Me','me.png','go(3)',page===3],
+  ['Home','home.png?v=nav-1','go(0)',page===0],
+  ['Miners','miners.png?v=nav-1','go(1)',page===1],
+  ['Activity','activity.png?v=nav-1','activity()',false],
+  ['Wallet','wallet%20nav.png?v=nav-1','wallet()',false],
+  ['Me','me.png?v=nav-1','go(3)',page===3],
  ]
  $('nav').innerHTML=links.map(([label,image,action,active])=>
   `<button onclick="${action}" ${active?'class="active" aria-current="page"':''}><img src="${image}" alt="" aria-hidden="true"><span>${label}</span></button>`
