@@ -259,6 +259,46 @@ body.pin-page {
     0 0 12px rgba(245, 217, 149, .16);
 }
 
+.pin-key {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.pin-key.is-pressed {
+  animation: pin-key-bounce 180ms cubic-bezier(.2, .75, .35, 1);
+}
+
+.pin-key::before {
+  position: absolute;
+  inset: 50%;
+  z-index: -1;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(245, 217, 149, .34);
+  content: "";
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.2);
+  pointer-events: none;
+}
+
+.pin-key.is-pressed::before {
+  animation: pin-key-ripple 180ms ease-out;
+}
+
+@keyframes pin-key-bounce {
+  0% { transform: scale(1); }
+  42% { transform: scale(.94); }
+  72% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pin-key-ripple {
+  0% { opacity: .75; transform: translate(-50%, -50%) scale(.2); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(7); }
+}
+
 .pin-key:focus-visible,
 .pin-footer button:focus-visible,
 .pin-footer a:focus-visible {
@@ -397,7 +437,10 @@ body.pin-page {
 
   .pin-slot,
   .pin-slot::after,
-  .pin-key {
+  .pin-key,
+  .pin-key.is-pressed,
+  .pin-key.is-pressed::before {
     transition: none;
+    animation: none;
   }
 }
