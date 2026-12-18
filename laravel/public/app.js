@@ -269,28 +269,28 @@ function homePerformance(activeBots,ownedBots,today,dailyOutput){
    <span class="home-core-label">WORKER ${index+1}</span>
    <strong class="home-core-name">${bots[bot.i]}</strong>
    <span class="home-core-hex"><span>₱${rate[bot.i].toLocaleString('en-US')}</span></span>
-   <small>virtual credits / day</small>
+   <small>credits / day</small>
   </div>`).join('')
- const workerList=workers||'<p class="home-workers-empty">No active bots yet. Activate a bot to see its simulated output here.</p>'
+ const workerList=workers||'<p class="home-workers-empty">No active bots yet. Activate a bot to see its output here.</p>'
  const moreWorkers=activeBots.length>4?`<small class="home-more-workers">+${activeBots.length-4} more active ${activeBots.length-4===1?'worker':'workers'}</small>`:''
  return `<section class="home-performance-console" aria-label="Mining performance">
   <div class="home-performance-head">
    <div><span class="home-performance-kicker">USER DASHBOARD</span><h2>Mining performance</h2></div>
-   <span class="home-performance-state"><i class="home-live-dot${activeBots.length?'':' is-idle'}"></i>${activeBots.length?'ACTIVE':'IDLE'} · SIMULATED</span>
+   <span class="home-performance-state"><i class="home-live-dot${activeBots.length?'':' is-idle'}"></i>${activeBots.length?'ACTIVE':'IDLE'}</span>
   </div>
   <div class="home-performance-stats">
    <div class="home-performance-stat">
     <svg class="home-performance-gauge" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 32a18 18 0 1 1 34 0M24 25l11-10M11 33h26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="25" r="3" fill="currentColor"/></svg>
-    <div><small>Active miners</small><strong>${activeBots.length}</strong><span>virtual bots</span></div>
+    <div><small>Active miners</small><strong>${activeBots.length}</strong><span>bots</span></div>
    </div>
    <div class="home-performance-stat">
     <span class="home-performance-coin" aria-hidden="true">Z</span>
-    <div><small>Today's income</small><strong>${money(today)}</strong><span>virtual credits</span></div>
+    <div><small>Today's income</small><strong>${money(today)}</strong><span>credits</span></div>
    </div>
   </div>
   <div class="home-capacity">
    <div class="home-capacity-head"><span>Fleet utilization</span><strong>${activeBots.length} / ${ownedBots.length} active</strong></div>
-   <div class="home-capacity-track" role="progressbar" aria-label="Virtual fleet utilization" aria-valuemin="0" aria-valuemax="${Math.max(ownedBots.length,1)}" aria-valuenow="${activeBots.length}" aria-valuetext="${activeBots.length} of ${ownedBots.length} owned workers active">
+   <div class="home-capacity-track" role="progressbar" aria-label="Fleet utilization" aria-valuemin="0" aria-valuemax="${Math.max(ownedBots.length,1)}" aria-valuenow="${activeBots.length}" aria-valuetext="${activeBots.length} of ${ownedBots.length} workers active">
     <span class="home-capacity-fill" style="width:${capacity}%"></span><i class="home-capacity-knob" style="left:${capacity}%"></i>
    </div>
    <div class="home-capacity-labels"><span>OFF</span><span>ALL ACTIVE</span></div>
@@ -301,7 +301,7 @@ function homePerformance(activeBots,ownedBots,today,dailyOutput){
   </div>
   <div class="home-performance-footer">
    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
-   <div><strong>Virtual mining data</strong><small>No live GPU, CPU, hashrate, or temperature telemetry is collected.</small></div>
+   <div><strong>Mining data</strong><small>No live GPU, CPU, hashrate, or temperature telemetry is collected.</small></div>
    <span class="home-performance-mark">ZCASH</span>
   </div>
  </section>`
