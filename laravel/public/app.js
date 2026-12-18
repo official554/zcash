@@ -255,22 +255,66 @@ function weekPanel(){
   const date=end-6+i,label=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][(date+4)%7]
   return `<button onclick="showDay(${date})" title="${label} · ${money(total)}" aria-label="${label}, ${money(total)} earned" class="${i===6?'present':''}">${label}</button>`
  }).join('')
- return `<section class="weekly home-performance"><div class="row"><h2>Mining performance</h2><small>Last 7 days</small></div>
+ return `<section class="weekly home-performance"><div class="row"><h2>Earnings trend</h2><small>Last 7 days</small></div>
  <div class="week-totals"><strong>${money(week)}</strong><small>Daily average ${money(week/7)}</small></div>
  <div class="performance-chart"><svg viewBox="0 0 300 108" role="img" aria-label="Mining earnings trend for the last seven days">
   <path class="performance-grid" d="M0 20H300M0 58H300M0 96H300"/>
   <polyline points="${points}"/><g>${dots}</g>
  </svg></div><div class="performance-days">${labels}</div></section>`
 }
+function homePerformance(activeBots,ownedBots,today,dailyOutput){
+ const capacity=ownedBots.length?Math.round(activeBots.length/ownedBots.length*100):0
+ const workers=activeBots.slice(0,4).map((bot,index)=>`
+  <div class="home-core">
+   <span class="home-core-label">WORKER ${index+1}</span>
+   <strong class="home-core-name">${bots[bot.i]}</strong>
+   <span class="home-core-hex"><span>₱${rate[bot.i].toLocaleString('en-US')}</span></span>
+   <small>virtual credits / day</small>
+  </div>`).join('')
+ const workerList=workers||'<p class="home-workers-empty">No active bots yet. Activate a bot to see its simulated output here.</p>'
+ const moreWorkers=activeBots.length>4?`<small class="home-more-workers">+${activeBots.length-4} more active ${activeBots.length-4===1?'worker':'workers'}</small>`:''
+ return `<section class="home-performance-console" aria-label="Mining performance">
+  <div class="home-performance-head">
+   <div><span class="home-performance-kicker">USER DASHBOARD</span><h2>Mining performance</h2></div>
+   <span class="home-performance-state"><i class="home-live-dot${activeBots.length?'':' is-idle'}"></i>${activeBots.length?'ACTIVE':'IDLE'} · SIMULATED</span>
+  </div>
+  <div class="home-performance-stats">
+   <div class="home-performance-stat">
+    <svg class="home-performance-gauge" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 32a18 18 0 1 1 34 0M24 25l11-10M11 33h26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="25" r="3" fill="currentColor"/></svg>
+    <div><small>Active miners</small><strong>${activeBots.length}</strong><span>virtual bots</span></div>
+   </div>
+   <div class="home-performance-stat">
+    <span class="home-performance-coin" aria-hidden="true">Z</span>
+    <div><small>Today's income</small><strong>${money(today)}</strong><span>virtual credits</span></div>
+   </div>
+  </div>
+  <div class="home-capacity">
+   <div class="home-capacity-head"><span>Fleet utilization</span><strong>${activeBots.length} / ${ownedBots.length} active</strong></div>
+   <div class="home-capacity-track" role="progressbar" aria-label="Virtual fleet utilization" aria-valuemin="0" aria-valuemax="${Math.max(ownedBots.length,1)}" aria-valuenow="${activeBots.length}" aria-valuetext="${activeBots.length} of ${ownedBots.length} owned workers active">
+    <span class="home-capacity-fill" style="width:${capacity}%"></span><i class="home-capacity-knob" style="left:${capacity}%"></i>
+   </div>
+   <div class="home-capacity-labels"><span>OFF</span><span>ALL ACTIVE</span></div>
+  </div>
+  <div class="home-core-section">
+   <div class="home-core-heading"><h3>Active workers</h3><span>${money(dailyOutput)} / day total</span></div>
+   <div class="home-core-grid">${workerList}</div>${moreWorkers}
+  </div>
+  <div class="home-performance-footer">
+   <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
+   <div><strong>Virtual mining data</strong><small>No live GPU, CPU, hashrate, or temperature telemetry is collected.</small></div>
+   <span class="home-performance-mark">ZCASH</span>
+  </div>
+ </section>`
+}
 function home(){
  const {total}=breakdown(day()),mining=simulator.daily(s)
- const activeBots=s.fleet.filter(bot=>{
-  if(!Number.isInteger(bot.i)||bot.i<0||bot.i>=bots.length)return false
+ const ownedBots=s.fleet.filter(bot=>Number.isInteger(bot.i)&&bot.i>=0&&bot.i<bots.length)
+ const activeBots=ownedBots.filter(bot=>{
   const legacyPaid=Number.isInteger(bot.legacyPaid)?bot.legacyPaid:
    Number.isInteger(bot.last)&&Number.isInteger(bot.start)?bot.last-bot.start:0
   return Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)<simulator.term
  })
- const featured=activeBots[0]?.i??s.fleet.find(bot=>Number.isInteger(bot.i)&&bot.i>=0&&bot.i<bots.length)?.i??0
+ const featured=activeBots[0]?.i??ownedBots[0]?.i??0
  const dailyOutput=activeBots.reduce((amount,bot)=>amount+rate[bot.i],0)
  const miningTotal=s.log.reduce((amount,[label,value])=>
   amount+(value>0&&simulator.isOutput(label)?value:0),0)
@@ -298,6 +342,7 @@ function home(){
   <div class="home-metric"><small>Active miners</small><strong>${activeBots.length}</strong></div>
   <div class="home-metric"><small>Bot output per day</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
  </section>
+  ${homePerformance(activeBots,ownedBots,total,dailyOutput)}
  ${weekPanel()}
 `
 }
