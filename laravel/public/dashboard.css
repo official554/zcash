@@ -287,7 +287,7 @@ body.profile-view .me-tiles .me-fleet{background:radial-gradient(ellipse at 95% 
 body.profile-view .me-fleet .me-kicker{color:#e4be61}
 body.profile-view .me-fleet strong{color:var(--ink)}
 body.profile-view .me-wallet-top button{color:var(--muted);background:none}
-body.profile-view .me-wallet .me-withdraw{background:var(--raised);color:var(--ink)}
+body.profile-view .me-wallet .me-withdraw{background:var(--raised);color:var(--ink);border:1.5px solid #d5ad63!important;box-shadow:0 0 0 1px #f2cb7a22}
 body.profile-view .me-list .me-row{color:var(--ink);background:transparent;border-radius:0}
 body.profile-view .me-dashboard .me-logout{background:#3a2326;color:#ff9da4;border-color:#583238}
 body.profile-view .header-tools .me-helper{position:static;padding:0;min-height:0;width:40px;height:40px;overflow:hidden;border-radius:50%}
@@ -420,7 +420,8 @@ body:not(.account-page).home-dashboard .home-wallet-actions .primary{
  color:#211904;background:var(--gold);box-shadow:0 4px 14px #f0b63620,inset 0 1px #fff5
 }
 body:not(.account-page).home-dashboard .home-wallet-actions .home-secondary{
- color:#e7e5df;background:#2c2d33;border:1px solid #3a3b41
+ color:#e7e5df;background:#2c2d33;border:1.5px solid #d5ad63;
+ box-shadow:0 0 0 1px #f2cb7a22,inset 0 1px #fff1
 }
 body:not(.account-page).home-dashboard .home-mining-card{
  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;

@@ -522,7 +522,7 @@ dialog .fleet-list{max-height:34dvh}
 .me-wallet>button{min-height:38px;padding:7px 4px;gap:3px;font-size:.88rem}
 .me-wallet>button .me-line{width:16px;height:16px;stroke-width:2}
 .me-topup{color:white;background:linear-gradient(120deg,#315df0,#3062fa);box-shadow:0 4px 14px #314bcb1a}
-.me-withdraw{box-shadow:0 3px 10px #4a63b70a}
+.me-withdraw{border:1px solid #d5ad63!important;box-shadow:0 0 0 1px #f2cb7a22,0 3px 10px #4a63b70a}
 .me-tiles .me-fleet{position:relative;align-items:flex-start;flex-direction:column;overflow:hidden;gap:0;background:linear-gradient(130deg,#fff7d7,#fff5d3 68%,#fff9ed);text-align:left;padding:13px 15px;font-size:.88rem;font-weight:500;color:#4b5673;letter-spacing:-.03em}
 .me-fleet .me-kicker{color:#805c0d}
 .me-fleet strong{display:block;color:#10162f;font:700 2.35rem/1.12 Sora,sans-serif;letter-spacing:-.055em;margin:2px 0 1px}
