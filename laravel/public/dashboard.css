@@ -57,6 +57,17 @@ body:not(.account-page) .header-tools .round{width:42px;flex:none;border-radius:
 .header-tools .badge{top:-4px;right:-3px;line-height:17px;font-size:11px;padding:0;width:17px;background:#f04452;color:white}
 .header-tools .unread-dot{top:-2px;right:-2px;width:11px;height:11px;padding:0;border:2px solid #fff;border-radius:50%;font-size:0;line-height:1}
 body:not(.account-page,.detail)>nav{background:#1b1c21ed;box-shadow:0 5px 22px #0004;gap:5px;top:14px;border:1px solid var(--edge)}
+body:not(.account-page,.detail)>nav{
+ will-change:transform;
+ transition:transform 280ms cubic-bezier(.22,.61,.36,1);
+}
+body:not(.account-page,.detail)>nav.nav-scroll-hidden{
+ transform:translate(-50%,calc(100% + 30px));
+ pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.account-page,.detail)>nav{transition:none}
+}
 body:not(.account-page,.detail)>nav button:not(.active){color:var(--muted)}
 body:not(.account-page,.detail)>nav button{color:var(--muted);background:none;box-shadow:none;font-weight:670;padding-inline:15px;border-radius:12px}
 body:not(.account-page,.detail)>nav button.active{color:var(--blue);background:var(--tint)}
@@ -354,7 +365,7 @@ body .sync-login a{color:#976400}
  body:not(.account-page,.detail).home-dashboard>header .wallet{display:none}
  body:not(.account-page,.detail).home-dashboard>main{
   flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
-  width:100%;max-width:none;margin:0;padding:0 15px 20px
+  width:100%;max-width:none;margin:0;padding:0 15px calc(100px + env(safe-area-inset-bottom))
  }
  body.home-dashboard .home-grid{grid-template-columns:1fr;gap:14px}
  body.home-dashboard .welcome-wallet{display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;padding:7px 0 0;text-align:center}
@@ -365,10 +376,13 @@ body .sync-login a{color:#976400}
  body.home-dashboard .miner-stage:before,body.home-dashboard .miner-stage:after{display:none}
  body.home-dashboard .dashboard-miner-image{width:100%;height:100%;object-fit:cover}
  body:not(.account-page,.detail).home-dashboard>nav{
-  position:relative;inset:auto;left:auto;bottom:auto;transform:none;
-  width:100%;max-width:none;flex:none;margin-top:auto;padding:16px 8px calc(20px + env(safe-area-inset-bottom));
+   position:fixed;inset:auto auto calc(10px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);
+   width:min(94%,500px);max-width:none;flex:none;margin:0;padding:6px 8px;
   border:0;border-radius:29px 29px 36px 36px;background:#fff;box-shadow:0 -4px 20px #a2aec61b
  }
+  body:not(.account-page,.detail).home-dashboard>nav.nav-scroll-hidden{
+   transform:translate(-50%,calc(100% + 30px));pointer-events:none
+  }
  body:not(.account-page,.detail).home-dashboard>nav button{
   display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   height:auto;min-height:0;padding:2px 0;border-radius:0;background:none;color:#656871;

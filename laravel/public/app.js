@@ -531,8 +531,63 @@ function renamePilot(){if(synced.active)return synced.act('rename',{name:$('dial
 function messages(){s.read=true;save();render();pop('Messages','<h3>Welcome to Zcash</h3><p>Use gift code ZCASH for ₱300 in credits.</p><h3>Fleet guide</h3><p>Each bot posts loutput every 24 hours after activation for up to 60 cycles. Your profile saves your fleet and credits.</p>')}
 
 var lastView, pageMotion
+let navScrollTarget=null,navScrollCleanup=null,navLastTop=0,navDirectionDistance=0
+function navScrollTop(){
+ if(navScrollTarget===window||!navScrollTarget)return Math.max(0,window.scrollY||document.documentElement.scrollTop||0)
+ return navScrollTarget.scrollTop
+}
+function showBottomNav(){
+ $('nav')?.classList.remove('nav-scroll-hidden')
+}
+function resetBottomNav(){
+ navDirectionDistance=0
+ navLastTop=navScrollTop()
+ showBottomNav()
+}
+function setupBottomNavScroll(){
+ const nav=$('nav')
+ if(!nav)return
+ const homeMain=document.body.classList.contains('home-dashboard')?$('main'):null
+ const mainScrollable=homeMain&&getComputedStyle(homeMain).overflowY==='auto'&&homeMain.scrollHeight>homeMain.clientHeight
+ const target=mainScrollable?homeMain:window
+ const previousTarget=navScrollTarget
+ if(navScrollCleanup&&previousTarget!==target){
+  navScrollCleanup()
+  navScrollCleanup=null
+ }
+ navScrollTarget=target
+ if(!navScrollCleanup){
+  navDirectionDistance=0
+  navLastTop=navScrollTop()
+  showBottomNav()
+  const onScroll=()=>{
+   const top=navScrollTop()
+   if(top<=1||navScrollTarget===window&&document.documentElement.scrollTop<0){
+    navDirectionDistance=0
+    navLastTop=top
+    showBottomNav()
+    return
+   }
+   const delta=top-navLastTop
+   navLastTop=top
+   if(Math.abs(delta)<1)return
+   if(delta>0)navDirectionDistance=Math.max(0,navDirectionDistance)+delta
+   else navDirectionDistance=Math.min(0,navDirectionDistance)+delta
+   if(navDirectionDistance>=12){
+    nav.classList.add('nav-scroll-hidden')
+    navDirectionDistance=0
+   }else if(navDirectionDistance<=-12){
+    showBottomNav()
+    navDirectionDistance=0
+   }
+  }
+  target.addEventListener('scroll',onScroll,{passive:true})
+  navScrollCleanup=()=>target.removeEventListener('scroll',onScroll)
+ }
+}
 function render(){
  const view=page+':'+selected
+ const viewChanged=view!==lastView
  if(view!==lastView && !matchMedia('(prefers-reduced-motion: reduce)').matches && $('main').animate){
   pageMotion?.cancel()
   pageMotion=$('main').animate([{opacity:.35,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:245,easing:'cubic-bezier(.2,.8,.25,1)'})
@@ -546,6 +601,8 @@ function render(){
  $('header').classList.toggle('home-header',homeDashboard)
  document.body.classList.toggle('profile-view',me)
  document.title=me?'Me · ZEC worker':'ZEC worker'
+ setupBottomNavScroll()
+ if(viewChanged)resetBottomNav()
  if(selected>=0){stopCurrentEarned();return details(selected)}
  dashboardHeader()
  $('main').innerHTML=me?window.fleetProfile.view():'<div class="grid '+['home-grid','bot-grid','team-grid'][page]+'">'+[home,catalog,team][page]()+'</div>'
