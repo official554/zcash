@@ -84,7 +84,13 @@ final class FleetFlowTest extends TestCase
         ]);
         $this->withCookie('fleet_pin_device', $token);
 
-        for ($attempt = 0; $attempt < 5; $attempt++) {
+        $this->followingRedirects()
+            ->from('/pin/login')
+            ->post('/pin/login', ['pin' => '0000'])
+            ->assertOk()
+            ->assertSee('class="pin-slots is-error"', false);
+
+        for ($attempt = 1; $attempt < 5; $attempt++) {
             $this->from('/pin/login')
                 ->post('/pin/login', ['pin' => '0000'])
                 ->assertSessionHasErrors('pin');
