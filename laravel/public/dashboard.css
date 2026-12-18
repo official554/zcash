@@ -497,9 +497,9 @@ body:not(.account-page).home-dashboard .home-performance-console{
 .home-capacity-head,.home-core-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .home-capacity-head span,.home-core-heading h3{color:var(--ink);font-size:13px;font-weight:650}
 .home-capacity-head strong,.home-core-heading>span{color:#69e993;font-size:12px;font-weight:700;text-align:right}
-.home-capacity-track{position:relative;height:9px;margin:17px 8px 11px;border:1px solid #5a4a2d;border-radius:99px;background:#292a30}
-.home-capacity-fill{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--gold);box-shadow:0 0 10px #f0b63655}
-.home-capacity-knob{position:absolute;top:50%;width:18px;height:18px;border:2px solid var(--blue);border-radius:50%;background:#1b1c21;box-shadow:0 0 10px #f2bd4b66;transform:translate(-50%,-50%)}
+.home-capacity-track{position:relative;height:9px;margin:17px 8px 11px;border:1px solid #5a3328;border-radius:99px;background:#24252a}
+.home-capacity-fill{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:linear-gradient(90deg,#b42f27,#f1b52b 78%,#f4c43f);box-shadow:0 0 10px #f1b52b55}
+.home-capacity-knob{position:absolute;top:50%;width:18px;height:18px;border:2px solid #f2d2a0;border-radius:50%;background:#ffb94a;box-shadow:0 0 10px #f2a94b66;transform:translate(-50%,-50%)}
 .home-capacity-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;font-weight:650;letter-spacing:.04em}
 .home-core-section{padding:16px 20px}
 .home-core-heading{margin-bottom:13px}

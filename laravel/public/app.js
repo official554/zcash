@@ -290,11 +290,11 @@ function homePerformance(activeBots,ownedBots,today,dailyOutput){
    </div>
   </div>
   <div class="home-capacity">
-   <div class="home-capacity-head"><span>Fleet utilization</span><strong>${activeBots.length} / ${ownedBots.length} active</strong></div>
+   <div class="home-capacity-head"><span>CPU streams used</span><strong>+ Huge Page</strong></div>
    <div class="home-capacity-track" role="progressbar" aria-label="Fleet utilization" aria-valuemin="0" aria-valuemax="${Math.max(ownedBots.length,1)}" aria-valuenow="${activeBots.length}" aria-valuetext="${activeBots.length} of ${ownedBots.length} workers active">
     <span class="home-capacity-fill" style="width:${capacity}%"></span><i class="home-capacity-knob" style="left:${capacity}%"></i>
    </div>
-   <div class="home-capacity-labels"><span>OFF</span><span>ALL ACTIVE</span></div>
+   <div class="home-capacity-labels"><span>OFF</span><span>MAX</span></div>
   </div>
   <div class="home-core-section">
    <div class="home-core-heading"><h3>Active workers</h3><span>${money(dailyOutput)} / day total</span></div>
