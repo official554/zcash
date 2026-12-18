@@ -12,7 +12,7 @@ const profile=(()=>{
   team:'M12 2a4 4 0 1 1 0 8 4 4 0 1 1 0-8ZM5 14a4 4 0 1 1 0 8 4 4 0 1 1 0-8Zm14 0a4 4 0 1 1 0 8 4 4 0 1 1 0-8ZM7 14l3-5m7 5-3-5m-5 9h6'
  }
  const line=name=>`<svg viewBox="0 0 24 24" class="me-line" aria-hidden="true"><path d="${glyphs[name]}"/></svg>`
- const picture=name=>name==='checkin'?art('checkin',32):name==='gift'?art('gift-code',32):name==='lottery'?art('lottery',32):name==='team'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs.team}"/></svg>`:name==='bell'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>`:`<svg class="me-art" viewBox="0 0 48 48" aria-hidden="true"><use href="icons/profile.svg#${name}"/></svg>`
+ const picture=name=>name==='checkin'?art('checkin',32):name==='gift'?art('gift-code',32):name==='lottery'?art('lottery',32):name==='team'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs.team}"/></svg>`:name==='bell'?`<img class="me-art me-notification-icon" src="notification.png?v=bell-1" alt="" aria-hidden="true">`:`<svg class="me-art" viewBox="0 0 48 48" aria-hidden="true"><use href="icons/profile.svg#${name}"/></svg>`
  const menu=[
   ['History',[['receipt','Top-up history',"activity('Top-up')"],['paper','Withdrawal history',"activity('Withdrawal')"]]],
    ['Account',[['payout','Payout wallet','fleetProfile.payout()'],['mail','Messages','messages()']]],

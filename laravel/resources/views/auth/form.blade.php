@@ -2,20 +2,20 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" sizes="128x128" href="/zcash-favicon-128.png?v=logo-1">
     <link rel="apple-touch-icon" sizes="180x180" href="/pwa-180.png?v=pwa-1">
     <script src="/browser-guards.js?v=1" defer></script>
-    <meta name="theme-color" content="#17181b">
+    <meta name="theme-color" content="#090b10">
     <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">
     <meta name="twitter:title" content="ZEC worker">
-    <link rel="preload" as="image" href="{{ $mode === 'register' ? '/icons/embossed-gold-zcash-coin.png' : '/logo.png?v=1' }}">
+    <link rel="preload" as="image" href="/logo.png?v=1">
     <link rel="stylesheet" href="/style.css?v=curtain-9">
-    <link rel="stylesheet" href="/auth.css?v=coin-14">
+    <link rel="stylesheet" href="/auth.css?v=coin-15">
 </head>
-<body class="account-page{{ $mode === 'login' ? ' login-page' : '' }}">
+<body class="account-page{{ $mode === 'login' ? ' login-page' : ' register-page' }}">
 <main>
     <div class="gate gate-{{ $mode === 'register' ? 'signup' : 'login' }}">
         <a class="gate-back" href="{{ route('login', ['return_to' => request('return_to', '/?sync=1')]) }}" aria-label="Back to welcome">
@@ -23,11 +23,7 @@
         </a>
         <div class="gate-brand">
             <span class="gate-logo coin-art">
-                @if ($mode === 'register')
-                    <img src="/icons/embossed-gold-zcash-coin.png" width="1280" height="1280" alt="">
-                @else
-                    <img src="/logo.png?v=1" width="2048" height="2048" alt="Zcash coin">
-                @endif
+                <img src="/logo.png?v=1" width="2048" height="2048" alt="Zcash coin">
             </span>
             <h1>{{ $mode === 'register' ? 'Create new' : 'Log in' }}</h1>
             <p>{{ $mode === 'register' ? 'Create an account to sync your fleet. You will set a PIN next.' : 'Use your email and password to continue.' }}</p>

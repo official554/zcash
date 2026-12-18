@@ -331,3 +331,114 @@ body.account-page.login-page::before,
 body.account-page.login-page::after {
     display: none;
 }
+
+body.account-page.register-page {
+    min-height: 100vh;
+    min-height: 100svh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
+    background-color: #090b10;
+    background-image:
+        linear-gradient(rgba(7, 9, 16, .38), rgba(7, 9, 16, .56)),
+        url("/Background.jpeg");
+    background-position: center, center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+body.account-page.register-page::before,
+body.account-page.register-page::after {
+    display: none;
+}
+
+.gate-signup .gate-logo {
+    position: relative;
+    width: clamp(80px, 11vh, 94px);
+    aspect-ratio: 1;
+    overflow: hidden;
+    filter: none;
+}
+
+.gate-signup .gate-logo img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: none;
+}
+
+.gate-signup .gate-brand h1 {
+    margin-top: 8px;
+}
+
+.gate-signup .gate-brand p {
+    max-width: 320px;
+    margin: 4px auto 0;
+}
+
+.gate-signup #entry-form {
+    margin-top: 14px;
+}
+
+@media (max-height: 740px) {
+    body.account-page.register-page {
+        place-items: start center;
+        padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+    }
+
+    .gate-signup .gate-logo {
+        width: 80px;
+        height: 80px;
+    }
+
+    .gate-signup .gate-brand h1 {
+        margin-top: 4px;
+    }
+
+    .gate-signup #entry-form {
+        margin-top: 10px;
+        gap: 7px;
+    }
+
+    .gate-signup .entry-field {
+        min-height: 54px;
+        padding-block: 5px;
+    }
+}
+
+@media (max-height: 620px) {
+    .gate-signup .gate-logo {
+        width: 64px;
+        height: 64px;
+    }
+
+    .gate-signup .gate-brand h1 {
+        font-size: 22px;
+    }
+
+    .gate-signup .gate-brand p {
+        font-size: 12px;
+        line-height: 1.35;
+    }
+
+    .gate-signup #entry-form {
+        margin-top: 6px;
+        gap: 5px;
+    }
+
+    .gate-signup .entry-field {
+        min-height: 48px;
+        padding-block: 3px;
+    }
+
+    .gate-signup .gate-submit {
+        min-height: 48px;
+    }
+
+    .gate-signup .gate-switch {
+        margin: 2px 0 0;
+    }
+}
