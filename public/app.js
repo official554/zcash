@@ -221,8 +221,9 @@ function historyList(filter='',limit=9999){
  return list.slice(0,limit).map(([t,n,d])=>{
   const name=activityName(t)
   const label=simulator.isOutput(t)?name.replace(/ output$/,' · Daily interest')
-   :name.replace(/^Top-up · (InstaPay|GCash|Maya) simulation$/,'Top-up · $1')
-        .replace(/^Withdrawal · (GCash|Maya) simulation$/,'Withdrawal · $1')
+   :name.replace(/^Top-up · (InstaPay|GCash|Maya)(?: simulation)?$/,'Top-up · $1')
+        .replace(/^Withdrawal · (GCash|Maya)(?: simulation)?$/,'Withdrawal · $1')
+        .replace(/\s+simulation$/,'')
   const date=new Date(d*86400000).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})
   return `<div class="item ledger-row"><span class="symbol">${n>0?'🪙':'🤖'}</span>
    <span>${label}<small>${date}</small></span>
@@ -378,7 +379,7 @@ function withdrawDemo(){
  const n=Number($('dialog input').value)
  if(account.sync())render()
  if(!Number.isInteger(n)||n<1||n>100000||n>s.balance)return $('dialog small').textContent='Use a whole amount from 1 to 100,000 within your available funds.'
- log('Withdrawal · '+(s.payout==='Maya'?'Maya':'GCash')+' simulation',-n)
+ log('Withdrawal · '+(s.payout==='Maya'?'Maya':'GCash'),-n)
  render()
  wallet()
 }

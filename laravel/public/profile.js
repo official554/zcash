@@ -107,7 +107,7 @@ const profile=(()=>{
   </div>`
  }
  function payout(){
-  pop('Payout wallet',`<p>Choose a wallet for simulated withdrawals. Only virtual credits are used.</p>
+  pop('Payout wallet',`<p>Choose a wallet for withdrawals.</p>
    <form class="payout-form">
     ${['GCash','Maya'].map(channel=>`<label><b aria-hidden="true">${channel[0]}</b>${channel}<input type="radio" name="wallet" value="${channel}" ${(s.payout||'GCash')===channel?'checked':''}></label>`).join('')}
     <button class="primary" type="submit">Save wallet</button>
@@ -117,7 +117,7 @@ const profile=(()=>{
    if(synced.active)return synced.act('payout',{channel:new FormData(e.currentTarget).get('wallet')})
    s.payout=new FormData(e.currentTarget).get('wallet')
    save()
-   pop('Payout wallet',`<p>${s.payout} is selected for simulated withdrawals.</p>`+btn('Done','modal.close()','primary'))
+   pop('Payout wallet',`<p>${s.payout} is selected for withdrawals.</p>`+btn('Done','modal.close()','primary'))
   }
  }
  async function notifications(){
@@ -187,7 +187,7 @@ const profile=(()=>{
    <details open><summary>Where are my bots?</summary><p>Open My fleet to see active bots and their remaining days. Each bot runs for 60 days.</p></details>
    <details><summary>When do credits appear?</summary><p>Each active bot adds simulated daily interest at midnight in Manila for 60 days. If you close Zcash, it adds missed credits when you return. Open My fleet to see the next credit.</p></details>
    <details><summary>How do top-ups work?</summary><p>Submit a top-up request from your Laravel account. The admin uploads the QR code and reviews the request. Existing browser-local data is not imported.</p></details>
-   <details><summary>How do withdrawals work?</summary><p>Choose a simulated wallet under Payout wallet, then select Withdraw. No money is transferred.</p></details>
+   <details><summary>How do withdrawals work?</summary><p>Choose a wallet under Payout wallet, then select Withdraw.</p></details>
    <details><summary>How do I reset my password?</summary><p>Password recovery is not configured for Laravel accounts yet. Contact the site administrator for help.</p></details>
    </div>`+btn('View my fleet','fleet()','primary'))
  }

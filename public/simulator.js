@@ -108,13 +108,13 @@ const simulator=(()=>{
  }
  function topUp(pilot,value,method,today=day()){
   if(!methods.includes(method)||!validAmount(value))return false
-  add(pilot,'Top-up · '+method+' simulation',Number(value),today)
+  add(pilot,'Top-up · '+method,Number(value),today)
   return true
  }
  // The demo QR contains only plain text. It cannot route money or change a balance.
  function qrText(value){
   if(!validAmount(value))throw new RangeError('Invalid virtual credit amount')
-  return 'ZCASH SIMULATOR\n'+Number(value).toFixed(2)+' virtual credits\nDEMO ONLY - NO PAYMENT'
+  return 'ZCASH\n'+Number(value).toFixed(2)+' ZEC credits'
  }
  return {bots,botModels,cost,rate,term,day,percent,activityName,isOutput,add,activate,settle,daily,due,earnings,breakdown,methods,suggestedTopUp,validAmount,topUp,qrText}
 })()

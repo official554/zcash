@@ -707,16 +707,10 @@ final class FleetFlowTest extends TestCase
             ->assertRedirect('/?sync=1');
     }
 
-    public function test_laravel_auth_starts_with_the_simulator_welcome_screen(): void
+    public function test_laravel_auth_opens_the_themed_login_screen(): void
     {
         $this->get('/login')
-            ->assertOk()
-            ->assertSee('class="gate gate-welcome"', false)
-            ->assertSee('Unleash the power of AI-driven crypto mining with intelligent bots.', false)
-            ->assertSee('Log in', false)
-            ->assertSee('<meta property="og:title" content="ZEC worker">', false)
-            ->assertSee('Create new', false)
-            ->assertSee('/zcash-favicon-128.png?v=logo-1', false);
+            ->assertRedirect('/login/form?return_to=%2F%3Fsync%3D1');
 
         $this->get('/login/form')
             ->assertOk()

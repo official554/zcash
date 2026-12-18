@@ -114,7 +114,7 @@ const simulator=(()=>{
  // The demo QR contains only plain text. It cannot route money or change a balance.
  function qrText(value){
   if(!validAmount(value))throw new RangeError('Invalid virtual credit amount')
-  return 'ZCASH SIMULATOR\n'+Number(value).toFixed(2)+' virtual credits\nDEMO ONLY - NO PAYMENT'
+  return 'ZCASH\n'+Number(value).toFixed(2)+' ZEC credits'
  }
  return {bots,botModels,cost,rate,term,day,activityName,isOutput,add,activate,settle,daily,due,earnings,breakdown,methods,suggestedTopUp,validAmount,topUp,qrText}
 })()

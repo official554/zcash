@@ -35,7 +35,9 @@ Route::get('/login', function (Request $request) {
         return redirect()->route('pin.login');
     }
 
-    return view('auth.welcome');
+    return redirect()->route('login.form', [
+        'return_to' => $request->query('return_to', '/?sync=1'),
+    ]);
 })->middleware('guest')->name('login');
 Route::view('/login/form', 'auth.form', ['mode' => 'login'])->middleware('guest')->name('login.form');
 Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:10,1']);
