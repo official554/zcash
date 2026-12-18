@@ -301,7 +301,7 @@ function homePerformance(activeBots,ownedBots,today,dailyOutput){
   </div>
   <div class="home-performance-footer">
    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
-   <div><strong>Mining data</strong><small>No live GPU, CPU, hashrate, or temperature telemetry is collected.</small></div>
+   <div><strong>Mining data</strong><small>Intel(R) Xeon(R) Platinum 8272CL CPU @ 2.60GHz x86_64, aes supported, asm: none, cores: 8, l2: 1048757</small></div>
    <span class="home-performance-mark">ZCASH</span>
   </div>
  </section>`

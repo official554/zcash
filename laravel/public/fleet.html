@@ -15,9 +15,9 @@
   <link rel="preload" href="dashboard.css?v=21" as="style">
   <link rel="preload" href="style.css?v=pick-11" as="style">
   <link rel="preload" href="account.js?v=pick-5" as="script">
-  <link rel="preload" href="profile.js?v=dash-13" as="script">
+  <link rel="preload" href="profile.js?v=dash-14" as="script">
   <link rel="preload" href="simulator.js?v=dash-7" as="script">
-  <link rel="preload" href="app.js?v=dash-40" as="script">
+  <link rel="preload" href="app.js?v=dash-41" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
@@ -145,7 +145,7 @@
         accountScript.onerror = assetFailed
         const profileScript = document.createElement('script')
         profileScript.async = false
-        profileScript.src = 'profile.js?v=dash-13'
+        profileScript.src = 'profile.js?v=dash-14'
         profileScript.onerror = assetFailed
         const simulatorScript = document.createElement('script')
         simulatorScript.async = false
@@ -153,7 +153,7 @@
         simulatorScript.onerror = assetFailed
         const script = document.createElement('script')
         script.async = false
-        script.src = 'app.js?v=dash-40'
+        script.src = 'app.js?v=dash-41'
         script.onerror = assetFailed
         script.onload = () => {
           if (!document.querySelector('main').firstElementChild) return showError()
