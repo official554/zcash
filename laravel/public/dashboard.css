@@ -59,6 +59,7 @@ body:not(.account-page,.detail)>nav button:not(.active){color:var(--muted)}
 body:not(.account-page,.detail)>nav button{color:var(--muted);background:none;box-shadow:none;font-weight:670;padding-inline:15px;border-radius:12px}
 body:not(.account-page,.detail)>nav button.active{color:var(--blue);background:var(--tint)}
 body:not(.account-page,.detail)>nav button svg{stroke-width:1.8}
+body:not(.account-page,.detail)>nav button img{width:23px;height:23px;flex:none;object-fit:contain}
 body:not(.account-page,.detail)>main{margin-top:24px}
 @media(min-width:941px) and (max-width:1120px){
  header .fleet-brand small{display:none}
