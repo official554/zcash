@@ -277,7 +277,7 @@ function home(){
  const amount=s.hideBalance?'••••••':money(s.balance)
  return `<section class="home-wallet-card">
   <img class="home-wallet-card-art" src="card.png" alt="" aria-hidden="true">
-  <div class="home-wallet-heading"><div><small>Available balance</small><span>My wallet</span></div>${icon(4)}</div>
+  <div class="home-wallet-heading"><div><small>Available balance</small><span>My wallet</span></div><img src="wallet.png" alt="" aria-hidden="true"></div>
   <strong class="home-wallet-balance">${amount}</strong>
   <div class="home-wallet-actions">
    ${btn('Top up','wallet(1)','primary')}
