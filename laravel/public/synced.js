@@ -316,7 +316,7 @@ const synced=(()=>{
    panel('withdrawal-view',`<div class="withdrawal-screen">
     <div class="withdrawal-head"><h2>Withdraw</h2><button type="button" aria-label="Close" onclick="modal.close()">✕</button></div>
     <section class="withdrawal-card" aria-label="Available withdrawal balance">
-     <img class="withdrawal-card-art" src="card%20wallet.png?v=wallet-1" alt="" aria-hidden="true">
+     <img class="withdrawal-card-art" src="card%20wallet.png?v=wallet-2" alt="" aria-hidden="true">
      <strong class="withdrawal-balance">${balance.toFixed(5)} ZEC</strong>
      <div class="withdrawal-card-details"><div><span>PHP</span><b>₱${s.balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div><div><span>Account ID</span><b>${accountId}</b></div></div>
     </section>
