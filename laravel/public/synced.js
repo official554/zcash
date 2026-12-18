@@ -5,6 +5,7 @@ const synced=(()=>{
  const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
  const date=n=>new Date(n).toLocaleString('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'})
  let data=null,busy=false,reading=false,counter=0,refreshTimer=0,refreshStarted=false,topupAmount='300',pendingTopup=null
+ let withdrawalSheetState=null
  const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}}
  const put=(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}}
  const shouldStart=()=>new URLSearchParams(location.search).get('sync')==='1'||!!get(flag)
@@ -305,6 +306,72 @@ const synced=(()=>{
    try{await fn(new FormData(f))}catch(e){f.querySelector('[role=alert]').textContent=e.message}finally{submit.disabled=false}
   }
  }
+ function setupWithdrawalSheet(){
+  if(withdrawalSheetState)return
+  const nav=document.querySelector('nav')
+  withdrawalSheetState={
+   previousOverflow:document.body.style.overflow,
+   navHidden:!!nav?.classList.contains('nav-scroll-hidden'),
+   closing:false
+  }
+  document.body.style.overflow='hidden'
+  nav?.classList.add('nav-scroll-hidden')
+  modal.classList.add('is-opening')
+  requestAnimationFrame(()=>requestAnimationFrame(()=>modal.classList.add('is-open')))
+  modal.oncancel=event=>{event.preventDefault();dismissWithdrawal()}
+  modal.onpointerdown=event=>{if(event.target===modal)dismissWithdrawal()}
+  const closeButton=modal.querySelector('.withdrawal-close')
+  if(closeButton)closeButton.onclick=dismissWithdrawal
+  const handle=modal.querySelector('.withdrawal-drag-handle')
+  let startY=0,dragY=0,dragging=false
+  if(handle){
+   handle.addEventListener('pointerdown',event=>{
+    startY=event.clientY
+    dragging=true
+    handle.setPointerCapture?.(event.pointerId)
+   })
+   handle.addEventListener('pointermove',event=>{
+    if(!dragging)return
+    dragY=Math.max(0,event.clientY-startY)
+    modal.querySelector('.withdrawal-screen').style.transform=`translateY(${dragY}px)`
+   })
+   const finishDrag=()=>{
+    if(!dragging)return
+    dragging=false
+    modal.querySelector('.withdrawal-screen').style.transform=''
+    if(dragY>70)dismissWithdrawal()
+    dragY=0
+   }
+   handle.addEventListener('pointerup',finishDrag)
+   handle.addEventListener('pointercancel',finishDrag)
+  }
+ }
+ function dismissWithdrawal(){
+  if(!withdrawalSheetState||withdrawalSheetState.closing)return
+  withdrawalSheetState.closing=true
+  modal.classList.remove('is-open')
+  setTimeout(()=>{
+   modal.close()
+   modal.oncancel=null
+   modal.onpointerdown=null
+   modal.className=''
+   if(withdrawalSheetState){
+    document.body.style.overflow=withdrawalSheetState.previousOverflow
+    if(!withdrawalSheetState.navHidden)document.querySelector('nav')?.classList.remove('nav-scroll-hidden')
+    withdrawalSheetState=null
+   }
+  },320)
+ }
+ function showWithdrawalSheet(html){
+  const build=()=>{
+   panel('withdrawal-view',html)
+   setupWithdrawalSheet()
+  }
+  if(modal.open&&modal.classList.contains('wallet-view')){
+   modal.classList.add('is-dismissing')
+   setTimeout(build,160)
+  }else build()
+ }
  function requestForm(kind,i){
   const deposit=kind==='deposit'
   if(!deposit){
@@ -313,8 +380,9 @@ const synced=(()=>{
    let hash=2166136261
    for(let index=0;index<source.length;index++)hash=Math.imul(hash^source.charCodeAt(index),16777619)
    const accountId=(Math.abs(hash)%100000000).toString().padStart(8,'0')
-   panel('withdrawal-view',`<div class="withdrawal-screen">
-    <div class="withdrawal-head"><h2>Withdraw</h2><button type="button" aria-label="Close" onclick="modal.close()">✕</button></div>
+   showWithdrawalSheet(`<div class="withdrawal-screen">
+    <div class="withdrawal-drag-handle" aria-hidden="true"></div>
+    <div class="withdrawal-head"><h2>Withdraw</h2><button type="button" class="withdrawal-close" aria-label="Close">✕</button></div>
     <section class="withdrawal-card" aria-label="Available withdrawal balance">
      <img class="withdrawal-card-art" src="card%20wallet.png?v=wallet-2" alt="" aria-hidden="true">
      <strong class="withdrawal-balance">${balance.toFixed(5)} ZEC</strong>
@@ -365,5 +433,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

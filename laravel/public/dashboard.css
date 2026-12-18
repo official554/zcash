@@ -641,12 +641,19 @@ body.profile-view .me-list{background:var(--panel)}
 body.profile-view .me-row+.me-row,
 body.profile-view .me-help details{border-color:var(--edge)}
 body.profile-view dialog:has(> .me-about)>.row{background:var(--panel)}
-body:not(.account-page) dialog.withdrawal-view{
- width:min(100%,520px);max-height:100dvh;padding:0;
- border:1px solid #34353b;border-radius:28px;background:#141519;
- overflow:auto;overscroll-behavior:contain
+body:not(.account-page) dialog.withdrawal-view::backdrop{
+ background:#090b10a6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)
 }
-.withdrawal-screen{min-height:100%;padding:18px 20px max(24px,env(safe-area-inset-bottom))}
+body:not(.account-page) dialog.withdrawal-view{
+ position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);height:auto;max-height:92dvh;padding:0;
+ border:0;border-radius:26px 26px 0 0;background:#141519;
+ overflow:hidden;overscroll-behavior:contain;
+ transform:translateY(100%);transition:transform 320ms cubic-bezier(.22,.61,.36,1)
+}
+.withdrawal-screen{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;padding:8px 20px max(24px,env(safe-area-inset-bottom));transition:transform 320ms cubic-bezier(.22,.61,.36,1)}
+body:not(.account-page) dialog.withdrawal-view.is-open{transform:translateY(0)}
+body:not(.account-page) dialog.withdrawal-view.is-opening:not(.is-open){transform:translateY(100%)}
+.withdrawal-drag-handle{width:42px;height:5px;margin:0 auto 10px;border-radius:999px;background:#72778a;touch-action:none;cursor:grab}
 .withdrawal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .withdrawal-head h2{margin:0;font-size:28px;letter-spacing:-.04em}
 .withdrawal-head button{width:42px;height:42px;padding:0;border:1px solid #5868a8;border-radius:50%;background:#252b55;color:#dfe4ff}
@@ -667,8 +674,20 @@ body:not(.account-page) dialog.withdrawal-view{
 .withdrawal-note{display:flex;align-items:center;gap:12px;margin:18px 0 0;color:#dde0ea;font-size:13px}
 .withdrawal-note>span:first-child{display:grid;width:38px;height:38px;flex:none;place-items:center;border-radius:12px;background:#3a260d;font-size:18px}
 .withdrawal-note b{color:#fff}
+body:not(.account-page) dialog.wallet-view.is-dismissing{
+ animation:wallet-pop-out 160ms ease-in forwards
+}
+@keyframes wallet-pop-out{
+ to{opacity:0;transform:translateY(18px) scale(.98)}
+}
+html:has(dialog.withdrawal-view[open]),body:has(dialog.withdrawal-view[open]){
+ overflow:hidden
+}
+body:has(dialog.withdrawal-view[open]) nav{
+ pointer-events:none
+}
 @media(max-width:540px){
- body:not(.account-page) dialog.withdrawal-view{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+ body:not(.account-page) dialog.withdrawal-view{width:100%;height:auto;max-height:92dvh;border:0;border-radius:26px 26px 0 0}
  .withdrawal-screen{padding:14px 16px max(18px,env(safe-area-inset-bottom))}
  .withdrawal-card-details{left:9.5%;right:8.5%;bottom:11%}
  .withdrawal-balance{left:9.5%;top:47%;font-size:clamp(16px,5.8vw,44px)}
