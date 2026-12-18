@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\FleetPushNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Http\Request;
@@ -39,6 +40,13 @@ final class AuthController
         if ($user->is_admin) {
             return redirect('/admin');
         }
+
+        app(FleetPushNotifier::class)->sendToAdmins(
+            'Zcash account login',
+            ($user->name !== '' ? $user->name : $user->email).' logged in.',
+            '/admin#alerts',
+            'member-login-'.$user->id
+        );
 
         config(['session.expire_on_close' => true]);
         $returnTo = $this->returnPath($request->input('return_to'));
@@ -90,6 +98,13 @@ final class AuthController
         Auth::login($user);
         $request->session()->regenerate();
         config(['session.expire_on_close' => true]);
+
+        app(FleetPushNotifier::class)->sendToAdmins(
+            'New Zcash account',
+            ($user->name !== '' ? $user->name : $user->email).' created an account.',
+            '/admin#alerts',
+            'member-created-'.$user->id
+        );
 
         return redirect()->route('pin.setup', [
             'return_to' => $this->returnPath($request->input('return_to')),

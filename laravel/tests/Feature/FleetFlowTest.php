@@ -18,6 +18,17 @@ final class FleetFlowTest extends TestCase
 
     public function test_registration_requires_pin_setup_and_pin_unlocks_the_remembered_device(): void
     {
+        $push = \Mockery::mock(FleetPushNotifier::class);
+        $push->shouldReceive('publicKey')->byDefault()->andReturn(null);
+        $push->shouldReceive('sendToAdmins')
+            ->once()
+            ->withArgs(fn ($title, $body, $url, $tag) => $title === 'New Zcash account'
+                && str_contains($body, 'Fleet Pilot')
+                && $url === '/admin#alerts'
+                && str_starts_with($tag, 'member-created-'))
+            ->andReturn(true);
+        $this->app->instance(FleetPushNotifier::class, $push);
+
         $this->get('/')
             ->assertOk()
             ->assertSee('<meta name="csrf-token" content="', false);
@@ -732,6 +743,16 @@ final class FleetFlowTest extends TestCase
             'email' => 'pilot-login@example.test',
             'password' => Hash::make('correct-horse-battery'),
         ]);
+        $push = \Mockery::mock(FleetPushNotifier::class);
+        $push->shouldReceive('publicKey')->byDefault()->andReturn(null);
+        $push->shouldReceive('sendToAdmins')
+            ->once()
+            ->withArgs(fn ($title, $body, $url, $tag) => $title === 'Zcash account login'
+                && str_contains($body, $user->name)
+                && $url === '/admin#alerts'
+                && $tag === 'member-login-'.$user->id)
+            ->andReturn(true);
+        $this->app->instance(FleetPushNotifier::class, $push);
 
         $this->from('/login/form?return_to=%2F%3Fsync%3D1')
             ->post('/login', [
