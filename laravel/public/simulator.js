@@ -108,7 +108,7 @@ const simulator=(()=>{
  }
  function topUp(pilot,value,method,today=day()){
   if(!methods.includes(method)||!validAmount(value))return false
-  add(pilot,'Top-up · '+method+' simulation',Number(value),today)
+  add(pilot,'Top-up · '+method,Number(value),today)
   return true
  }
  // The demo QR contains only plain text. It cannot route money or change a balance.

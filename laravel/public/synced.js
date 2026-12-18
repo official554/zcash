@@ -307,6 +307,50 @@ const synced=(()=>{
  }
  function requestForm(kind,i){
   const deposit=kind==='deposit'
+  if(!deposit){
+   const balance=s.balance/100
+   const source=String(s.licence||data.id||'')
+   let hash=2166136261
+   for(let index=0;index<source.length;index++)hash=Math.imul(hash^source.charCodeAt(index),16777619)
+   const accountId=(Math.abs(hash)%100000000).toString().padStart(8,'0')
+   panel('withdrawal-view',`<div class="withdrawal-screen">
+    <div class="withdrawal-head"><h2>Withdraw</h2><button type="button" aria-label="Close" onclick="modal.close()">✕</button></div>
+    <section class="withdrawal-card" aria-label="Available withdrawal balance">
+     <div class="withdrawal-card-brand"><span class="withdrawal-stack" aria-hidden="true"><i></i><i></i></span><span>ZEC</span></div>
+     <div class="withdrawal-card-mark"><span class="withdrawal-contactless" aria-hidden="true"></span><span class="withdrawal-circles" aria-hidden="true"></span></div>
+     <strong class="withdrawal-balance">${balance.toFixed(5)} ZEC</strong>
+     <div class="withdrawal-card-details"><div><span>PHP</span><b>₱${s.balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div><div><span>Account ID</span><b>${accountId}</b></div></div>
+    </section>
+    <form class="withdrawal-form">
+     <label for="withdrawalAmount" class="sr-only">Withdrawal amount</label>
+     <input id="withdrawalAmount" name="amount" type="number" inputmode="decimal" min="1" max="${Math.min(100000,s.balance/100).toFixed(2)}" step=".01" value="0.00" required>
+     <div class="withdrawal-options"><button type="button" class="withdrawal-all" id="withdrawalAll">All funds</button><span>Max: ${Math.min(100000,s.balance/100).toFixed(2)} ZEC</span></div>
+     <label class="withdrawal-method"><span>Payment method</span><select name="channel">${['GCash','Maya'].map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')}</select></label>
+     <label class="withdrawal-account"><span>Account number</span><input name="account_number" type="tel" inputmode="tel" autocomplete="off" maxlength="64" required placeholder="Enter account number"></label>
+     <p class="withdrawal-error" role="alert"></p>
+     <button type="submit" class="withdrawal-send">Send</button>
+    </form>
+    <p class="withdrawal-note"><span aria-hidden="true">⚡</span><span>Your funds will be credited to your account <b>within 5 minutes.</b></span></p>
+   </div>`)
+   modal.querySelector('.withdrawal-all').onclick=()=>{
+    modal.querySelector('#withdrawalAmount').value=Math.min(100000,s.balance/100).toFixed(2)
+   }
+   modal.querySelector('.withdrawal-form').onsubmit=async event=>{
+    event.preventDefault()
+    const submit=modal.querySelector('.withdrawal-send')
+    if(submit.disabled)return
+    submit.disabled=true
+    try{
+     const fields=new FormData(event.currentTarget)
+     await act('request',{kind:'withdrawal',amount:fields.get('amount'),channel:fields.get('channel'),account_number:fields.get('account_number'),note:'',image:''})
+    }catch(error){
+     modal.querySelector('.withdrawal-error').textContent=error.message
+    }finally{
+     submit.disabled=false
+    }
+   }
+   return
+  }
   const optionalFields=deposit
    ?'<label>Note (optional)<input name="note" maxlength="180" placeholder="For the reviewer"></label>'+
     '<label>Receipt (optional)<input type="file" name="file" accept="image/png,image/webp,image/jpeg"></label><small>PNG, JPG or WebP up to 2 MB.</small>'

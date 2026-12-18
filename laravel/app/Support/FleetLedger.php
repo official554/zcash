@@ -324,7 +324,7 @@ final class FleetLedger
                 }
                 $ref = (string) Str::uuid();
                 $action = ucfirst($body['kind']).' requested';
-                $description = $body['channel'].' simulation';
+                $description = $body['channel'];
                 $newRequest = [
                     'id' => $ref,
                     'kind' => $body['kind'],
@@ -352,7 +352,7 @@ final class FleetLedger
                 }
                 if ($request->kind === 'deposit') {
                     if ($approve) {
-                        $add('Top-up · '.$request->channel.' simulation', $value);
+                        $add('Top-up · '.$request->channel, $value);
                     }
                 } else {
                     self::check($initial['held'] >= $value, 'Held balance needs reconciliation.', 409);
