@@ -473,29 +473,12 @@ dialog .fleet-list{max-height:34dvh}
 }
 .card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1;pointer-events:none}
 .licence-card>*:not(.card-art){position:relative;z-index:1}
-.licence-refresh{position:absolute;top:16px;right:18px;width:30px;height:30px;padding:0;border-radius:50%;color:white;background:#0b194c88;z-index:3}
-.licence-refresh .me-line{width:16px;height:16px}
-.licence-refresh:hover .me-line{transform:rotate(30deg)}
-.pilot-card-brand{position:absolute!important;top:25%;left:9.5%;display:flex;align-items:center;gap:4.5%}
-.pilot-card-brand img{width:18%;height:auto;filter:drop-shadow(0 5px 5px #5b2e0a66)}
-.pilot-card-brand div{display:flex;flex-direction:column;white-space:nowrap}
-.pilot-card-brand strong{font:700 clamp(18px,3vw,34px)/1 Sora,sans-serif;letter-spacing:.04em;color:#f7d08d}
-.pilot-card-brand span{margin-top:7px;font-size:clamp(8px,1.05vw,14px);letter-spacing:.21em;color:#e6cda8}
-.pilot-contactless{position:absolute!important;top:23%;right:23%;width:8.5%;height:auto;fill:none;stroke:#c9a06b;stroke-width:1.8;stroke-linecap:round}
-.pilot-card-master{position:absolute!important;right:7.5%;top:24%;width:15%;text-align:center;color:#f1c4a8}
-.pilot-card-master i{position:absolute;top:0;width:48%;aspect-ratio:1;border-radius:50%}
-.pilot-card-master i:first-child{left:0;background:#e92d36bb}
-.pilot-card-master i:nth-child(2){right:0;background:#f5a623bb}
-.pilot-card-master span{display:block;margin-top:70%;font-size:clamp(7px,1vw,12px)}
 .pilot-card-balance{position:absolute!important;left:9.5%;top:47%}
 .pilot-card-balance span,.pilot-card-details span{display:block;font-size:clamp(8px,1.15vw,15px);letter-spacing:.14em;color:#e6cda8}
 .pilot-card-balance strong{display:block;margin-top:5px;font:500 clamp(24px,5.4vw,62px)/1 Sora,sans-serif;letter-spacing:.01em;color:white;white-space:nowrap;text-shadow:0 3px 14px #09091e55}
 .pilot-card-details{position:absolute!important;left:9.5%;right:8.5%;bottom:11%;display:grid;grid-template-columns:1fr 1fr 14%;align-items:end}
 .pilot-card-details div:nth-child(2){margin-left:16%}
 .pilot-card-details strong{display:block;margin-top:4px;font:500 clamp(14px,2.8vw,34px)/1 Sora,sans-serif;letter-spacing:.08em;color:white;white-space:nowrap}
-.pilot-card-chip{justify-self:end;width:68%;aspect-ratio:1.32;border-radius:13%;border:1px solid #80643c;
- background:linear-gradient(90deg,transparent 48%,#80643c 49% 52%,transparent 53%),linear-gradient(transparent 48%,#80643c 49% 52%,transparent 53%),linear-gradient(135deg,#f4d993,#c29a55)
-}
 .me-tiles,.me-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
 .me-tiles{grid-template-rows:clamp(106px,9vw,122px) 84px 84px}
 .me-tiles>*,.me-shortcut,.me-row,.me-logout{box-shadow:var(--tile-shadow);border-radius:22px;min-width:0;background-color:#fff}

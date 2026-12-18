@@ -65,14 +65,7 @@ const profile=(()=>{
    </div>`).join('')
   return `<div class="me-dashboard">
    <section class="licence-card" aria-label="Pilot profile">
-     <img class="card-art" src="card.png" alt="" aria-hidden="true">
-     <button type="button" class="licence-refresh" aria-label="Refresh fleet" onclick="fleetProfile.refresh()">${line('refresh')}</button>
-     <div class="pilot-card-brand">
-      <img src="icon.png" alt="">
-      <div><strong>ZCASH</strong><span>PREMIUM WALLET</span></div>
-     </div>
-     <svg class="pilot-contactless" viewBox="0 0 30 30" aria-hidden="true"><path d="M10 8c5 4 5 10 0 14M16 5c8 6 8 14 0 20M22 2c11 8 11 18 0 26"/></svg>
-     <div class="pilot-card-master"><i></i><i></i><span>mastercard</span></div>
+     <img class="card-art" src="card%20wallet.png" alt="" aria-hidden="true">
      <div class="pilot-card-balance">
       <span>ZEC BALANCE</span>
       <strong>${(s.balance/64.19).toFixed(5)} ZEC</strong>
@@ -80,7 +73,6 @@ const profile=(()=>{
      <div class="pilot-card-details">
       <div><span>USD VALUE</span><strong>$${s.balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>
       <div><span>ACCOUNT ID</span><strong>${accountId()}</strong></div>
-      <span class="pilot-card-chip" aria-hidden="true"></span>
      </div>
     </section>
    <div class="me-groups">
