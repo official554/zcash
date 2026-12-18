@@ -8,7 +8,7 @@
     <title>{{ $mode === 'setup' ? 'Set up your PIN' : 'Enter your PIN' }} · ZEC worker</title>
     <link rel="icon" type="image/png" sizes="128x128" href="/zcash-favicon-128.png?v=logo-1">
     <link rel="apple-touch-icon" sizes="180x180" href="/pwa-180.png?v=pwa-1">
-    <link rel="stylesheet" href="/pin.css?v=5">
+    <link rel="stylesheet" href="/pin.css?v=6">
 </head>
 <body class="pin-page">
     <div class="pin-curtain" aria-hidden="true"></div>
@@ -135,6 +135,7 @@
             keypad.addEventListener('click', event => {
                 const button = event.target.closest('button');
                 if (!button || button.disabled || busy) return;
+                if (navigator.vibrate) navigator.vibrate(8);
                 if (button.dataset.digit !== undefined) addDigit(button.dataset.digit);
                 if (button.dataset.action === 'clear') {
                     pin = '';
