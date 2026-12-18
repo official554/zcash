@@ -83,7 +83,7 @@ const profile=(()=>{
      <img class="card-art" src="card.png" alt="" aria-hidden="true">
      <button type="button" class="licence-refresh" aria-label="Refresh fleet" onclick="profile.refresh()">${line('refresh')}</button>
      <div class="pilot-card-brand">
-      <img src="mark.png" alt="">
+      <img src="icon.png" alt="">
       <div><strong>ZCASH</strong><span>PREMIUM WALLET</span></div>
      </div>
      <svg class="pilot-contactless" viewBox="0 0 30 30" aria-hidden="true"><path d="M10 8c5 4 5 10 0 14M16 5c8 6 8 14 0 20M22 2c11 8 11 18 0 26"/></svg>
