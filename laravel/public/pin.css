@@ -27,9 +27,13 @@ body.pin-page {
   overflow-x: clip;
   overscroll-behavior-y: contain;
   padding: max(10px, env(safe-area-inset-top)) 16px max(10px, env(safe-area-inset-bottom));
-  background:
-    radial-gradient(ellipse at 50% 20%, rgba(196, 157, 86, .08), transparent 48%),
-    #090b10;
+  background-color: #090b10;
+  background-image:
+    linear-gradient(rgba(7, 9, 16, .38), rgba(7, 9, 16, .56)),
+    url("/Background.jpeg");
+  background-position: center, center;
+  background-repeat: no-repeat;
+  background-size: cover;
   color: var(--pin-text);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;

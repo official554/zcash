@@ -13,9 +13,9 @@
     <meta name="twitter:title" content="ZEC worker">
     <link rel="preload" as="image" href="{{ $mode === 'register' ? '/icons/embossed-gold-zcash-coin.png' : '/zcash-logo.png' }}">
     <link rel="stylesheet" href="/style.css?v=curtain-9">
-    <link rel="stylesheet" href="/auth.css?v=coin-12">
+    <link rel="stylesheet" href="/auth.css?v=coin-13">
 </head>
-<body class="account-page">
+<body class="account-page{{ $mode === 'login' ? ' login-page' : '' }}">
 <main>
     <div class="gate gate-{{ $mode === 'register' ? 'signup' : 'login' }}">
         <a class="gate-back" href="{{ route('login', ['return_to' => request('return_to', '/?sync=1')]) }}" aria-label="Back to welcome">

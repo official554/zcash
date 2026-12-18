@@ -320,3 +320,18 @@ body.account-page.welcome-page::after {
         box-shadow: inset 0 1px #ffe096, 0 8px 17px #0003;
     }
 }
+
+body.account-page.login-page {
+    background-color: #090b10;
+    background-image:
+        linear-gradient(rgba(7, 9, 16, .38), rgba(7, 9, 16, .56)),
+        url("/Background.jpeg");
+    background-position: center, center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+body.account-page.login-page::before,
+body.account-page.login-page::after {
+    display: none;
+}
