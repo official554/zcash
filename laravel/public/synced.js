@@ -135,13 +135,39 @@ const synced=(()=>{
    else pop(saved?'Update saved':'Please check','<p>'+escape(message)+'</p>')
   }finally{busy=false;if(submit)submit.disabled=false}
  }
+ function leaveWallet(){
+  if(modal.classList.contains('wallet-matched-view'))modal.close()
+ }
  function wallet(mode=0,i=-1){
   if(mode===1)return topupForm()
   if(mode===-1)return requestForm('withdrawal',i)
-  pop('Wallet','<h1>'+money(s.balance)+'</h1><p>'+money(s.held)+' held for withdrawals </p>'+
-    '<div class="two">'+btn('Top up','wallet(1)','active')+btn('Withdraw','wallet(-1)','stat')+'</div>'+
-    btn('Wallet requests','synced.requests()','primary')+btn('Transactions','activity()','link'))
-  modal.className='wallet-view'
+  panel('wallet-matched-view',`<div class="wallet-matched-screen">
+   <div class="wallet-drag-handle" aria-hidden="true"></div>
+   <header class="wallet-matched-header">
+    <button type="button" class="wallet-matched-back" aria-label="Back" onclick="synced.leaveWallet()">‹</button>
+    <h2>Wallet</h2>
+    <button type="button" class="wallet-matched-close" aria-label="Close" onclick="modal.close()">✕</button>
+   </header>
+   <nav class="wallet-matched-tabs" role="tablist" aria-label="Wallet action">
+    <button type="button" role="tab" aria-selected="true" class="is-active" onclick="synced.leaveWallet();synced.topupForm()">Top up</button>
+    <button type="button" role="tab" aria-selected="false" onclick="synced.leaveWallet();synced.wallet(-1)">Withdraw</button>
+   </nav>
+   <section class="wallet-matched-card" aria-label="ZEC wallet balance">
+    <img src="card%20wallet.png?v=wallet-3" alt="" aria-hidden="true">
+    <strong>${(s.balance/100).toFixed(5)} ZEC</strong>
+    <div><span>PHP</span><b>₱${(s.balance/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div>
+   </section>
+   <p class="wallet-matched-held">${money(s.held)} held for withdrawals</p>
+   <div class="wallet-matched-actions">
+    ${btn('Top up','synced.leaveWallet();synced.topupForm()','primary')}
+    ${btn('Withdraw','synced.leaveWallet();synced.wallet(-1)','wallet-matched-withdraw')}
+   </div>
+   <div class="wallet-matched-links">
+    ${btn('Wallet requests','synced.requests()','link')}
+    ${btn('Transactions','activity()','link')}
+   </div>
+  </div>`)
+  modal.classList.add('is-open')
  }
  function creditHeader(title,action){
   return '<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+title+'</h2><button class="link credit-close" type="button" aria-label="Close">✕</button></div>'
@@ -537,5 +563,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()
