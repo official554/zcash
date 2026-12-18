@@ -11,9 +11,9 @@
     <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">
     <meta name="twitter:title" content="ZEC worker">
-    <link rel="preload" as="image" href="{{ $mode === 'register' ? '/icons/embossed-gold-zcash-coin.png' : '/zcash-logo.png' }}">
+    <link rel="preload" as="image" href="{{ $mode === 'register' ? '/icons/embossed-gold-zcash-coin.png' : '/logo.png?v=1' }}">
     <link rel="stylesheet" href="/style.css?v=curtain-9">
-    <link rel="stylesheet" href="/auth.css?v=coin-13">
+    <link rel="stylesheet" href="/auth.css?v=coin-14">
 </head>
 <body class="account-page{{ $mode === 'login' ? ' login-page' : '' }}">
 <main>
@@ -26,7 +26,7 @@
                 @if ($mode === 'register')
                     <img src="/icons/embossed-gold-zcash-coin.png" width="1280" height="1280" alt="">
                 @else
-                    <img src="/zcash-logo.png" width="1200" height="1200" alt="Zcash Bot Mining logo">
+                    <img src="/logo.png?v=1" width="2048" height="2048" alt="Zcash coin">
                 @endif
             </span>
             <h1>{{ $mode === 'register' ? 'Create new' : 'Log in' }}</h1>
