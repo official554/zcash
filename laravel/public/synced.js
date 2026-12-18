@@ -144,23 +144,26 @@ const synced=(()=>{
   modal.className='wallet-view'
  }
  function creditHeader(title,action){
-  return '<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+title+'</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'
+  return '<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+title+'</h2><button class="link credit-close" type="button" aria-label="Close">✕</button></div>'
  }
  function topupForm(preserve=false){
   if(preserve&&pendingTopup)topupAmount=pendingTopup.amount
   else if(!preserve)topupAmount='300'
   pendingTopup=null
   const quick=[300,800,1500,3000,5000,8000]
-  panel('credit synced-credit',creditHeader('Top up','synced.wallet()')+
-   '<div class="row credit-tools"><small>Balance '+money(s.balance)+'</small>'+btn('Top-up history','synced.topupHistory()','link')+'</div>'+
-   '<section class="center amount-card">'+
-    '<label for="credits">ZEC credits</label>'+
-    '<div class="entry">₱<input id="credits" aria-label="ZEC credit amount" inputmode="none" placeholder="0" autocomplete="off" aria-describedby="limits"></div>'+
-    '<small id="limits" aria-live="polite"></small>'+
-    '<div class="quick">'+quick.map(n=>btn('₱'+n.toLocaleString('en-US'),'synced.setTopupAmount('+n+')')).join('')+'</div>'+
-   '</section>'+
-   '<div class="keys">'+[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map((value,index)=>btn(value,'synced.topupDigit('+index+')')).join('')+'</div>'+
-   btn('Review top-up','synced.reviewTopup()','primary'))
+  showTopupSheet(`<div class="topup-sheet">
+   <div class="topup-drag-handle" aria-hidden="true"></div>
+   ${creditHeader('Top up','synced.wallet()')}
+   <div class="row credit-tools"><small>Balance ${money(s.balance)}</small>${btn('Top-up history','synced.topupHistory()','link')}</div>
+   <section class="center amount-card">
+    <label for="credits">ZEC credits</label>
+    <div class="entry">₱<input id="credits" aria-label="ZEC credit amount" inputmode="none" placeholder="0" autocomplete="off" aria-describedby="limits"></div>
+    <small id="limits" aria-live="polite"></small>
+    <div class="quick">${quick.map(n=>btn('₱'+n.toLocaleString('en-US'),'synced.setTopupAmount('+n+')')).join('')}</div>
+   </section>
+   <div class="keys">${[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map((value,index)=>btn(value,'synced.topupDigit('+index+')')).join('')}</div>
+   ${btn('Review top-up','synced.reviewTopup()','primary')}
+  </div>`)
   const field=modal.querySelector('#credits')
   field.value=topupAmount
   field.oninput=()=>setTopupAmount(field.value,true)
@@ -372,6 +375,72 @@ const synced=(()=>{
    setTimeout(build,160)
   }else build()
  }
+ let topupSheetState=null
+ function setupTopupSheet(){
+  if(topupSheetState)return
+  const nav=document.querySelector('nav')
+  topupSheetState={
+   previousOverflow:document.body.style.overflow,
+   navHidden:!!nav?.classList.contains('nav-scroll-hidden'),
+   closing:false
+  }
+  document.body.style.overflow='hidden'
+  nav?.classList.add('nav-scroll-hidden')
+  modal.classList.add('is-opening')
+  requestAnimationFrame(()=>requestAnimationFrame(()=>modal.classList.add('is-open')))
+  modal.oncancel=event=>{event.preventDefault();dismissTopupSheet()}
+  modal.onpointerdown=event=>{if(event.target===modal)dismissTopupSheet()}
+  modal.querySelector('.credit-close')?.addEventListener('click',dismissTopupSheet)
+  const handle=modal.querySelector('.topup-drag-handle')
+  let startY=0,dragY=0,dragging=false
+  if(handle){
+   handle.addEventListener('pointerdown',event=>{
+    startY=event.clientY
+    dragging=true
+    handle.setPointerCapture?.(event.pointerId)
+   })
+   handle.addEventListener('pointermove',event=>{
+    if(!dragging)return
+    dragY=Math.max(0,event.clientY-startY)
+    modal.querySelector('.topup-sheet').style.transform=`translateY(${dragY}px)`
+   })
+   const finishDrag=()=>{
+    if(!dragging)return
+    dragging=false
+    modal.querySelector('.topup-sheet').style.transform=''
+    if(dragY>70)dismissTopupSheet()
+    dragY=0
+   }
+   handle.addEventListener('pointerup',finishDrag)
+   handle.addEventListener('pointercancel',finishDrag)
+  }
+ }
+ function dismissTopupSheet(){
+  if(!topupSheetState||topupSheetState.closing)return
+  topupSheetState.closing=true
+  modal.classList.remove('is-open')
+  setTimeout(()=>{
+   modal.close()
+   modal.oncancel=null
+   modal.onpointerdown=null
+   modal.className=''
+   if(topupSheetState){
+    document.body.style.overflow=topupSheetState.previousOverflow
+    if(!topupSheetState.navHidden)document.querySelector('nav')?.classList.remove('nav-scroll-hidden')
+    topupSheetState=null
+   }
+  },320)
+ }
+ function showTopupSheet(html){
+  const build=()=>{
+   panel('topup-view synced-credit',html)
+   setupTopupSheet()
+  }
+  if(modal.open&&modal.classList.contains('wallet-view')){
+   modal.classList.add('is-dismissing')
+   setTimeout(build,160)
+  }else build()
+ }
  function requestForm(kind,i){
   const deposit=kind==='deposit'
   if(!deposit){
@@ -433,5 +502,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()
