@@ -718,6 +718,30 @@ function finishCredit(){
 }
 account.start()
 
+let inactivityTimer=0,inactivityLogoutStarted=false
+function resetInactivityTimer(){
+ if(inactivityLogoutStarted)return
+ clearTimeout(inactivityTimer)
+ inactivityTimer=setTimeout(()=>{
+  if(inactivityLogoutStarted)return
+  if(!account.active){
+   resetInactivityTimer()
+   return
+  }
+  inactivityLogoutStarted=true
+  clearTimeout(inactivityTimer)
+  account.leave()
+ },120000)
+}
+for(const eventName of ['pointerdown','pointermove','keydown','touchstart','touchmove','scroll']){
+ addEventListener(eventName,resetInactivityTimer,{passive:true,capture:true})
+}
+addEventListener('focus',resetInactivityTimer)
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)resetInactivityTimer()
+})
+resetInactivityTimer()
+
 async function openCenter(slot){
  const bot=s.fleet[slot]
  if(!bot)return
