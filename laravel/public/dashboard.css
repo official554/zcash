@@ -429,8 +429,8 @@ body:not(.account-page).home-dashboard .home-wallet-actions .home-secondary{
 body:not(.account-page).home-dashboard .home-mining-card{
  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;
  padding:17px 18px;background:linear-gradient(135deg,#212228,#18191e);
- border:1px solid #d2ad61;border-radius:20px;
- box-shadow:inset 0 0 0 1px #f1c87318,0 6px 20px #0003
+ border:1px solid #303137;border-radius:20px;
+ box-shadow:0 6px 20px #0003
 }
 .home-mining-main{display:flex;align-items:center;gap:13px;min-width:0}
 .home-mining-main .bubble{flex:none;width:62px;height:62px;margin:0;border:2px solid #555047;box-shadow:none}
@@ -454,8 +454,7 @@ body:not(.account-page).home-dashboard .home-fleet-link{
 body:not(.account-page).home-dashboard .home-metrics{padding:0;background:transparent;border:0;box-shadow:none}
 body:not(.account-page).home-dashboard .home-metric{
  display:grid;align-content:center;gap:5px;min-height:75px;padding:14px 15px;
- background:#202126;border:1px solid #cda95f;border-radius:15px;
- box-shadow:inset 0 0 0 1px #f1c87312
+ background:#202126;border:1px solid #303137;border-radius:15px
 }
 .home-metric small{font-size:11px;line-height:1.25}
 .home-metric strong{font:650 clamp(16px,4.4vw,20px)/1.2 Sora,sans-serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -509,8 +508,8 @@ body:not(.account-page).home-dashboard .home-performance-console{
 .home-performance-mark{margin-left:auto;padding-left:12px;border-left:1px solid var(--edge);color:var(--blue);font-size:11px;font-weight:750;letter-spacing:.18em}
 body:not(.account-page).home-dashboard .weekly{
  gap:12px;padding:17px 17px 12px;background:#1d1e23;
- border:1px solid #cda95f;border-radius:19px;
- box-shadow:inset 0 0 0 1px #f1c87312
+ border:1px solid #303137;border-radius:19px;
+ box-shadow:0 6px 20px #0003
 }
 body:not(.account-page).home-dashboard .weekly .row h2{font-size:15px}
 body:not(.account-page).home-dashboard .weekly .row small,.home-performance .week-totals small{font-size:11px}
