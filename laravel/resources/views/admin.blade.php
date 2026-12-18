@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="/browser-guards.js?v=1" defer></script>
     <link rel="icon" type="image/png" sizes="128x128" href="/zcash-favicon-128.png?v=logo-1">
+    <link rel="apple-touch-icon" sizes="180x180" href="/pwa-180.png?v=pwa-1">
     <title>Fleet administration</title>
     @vite(['resources/css/admin.css', 'resources/js/admin.tsx'])
 </head>

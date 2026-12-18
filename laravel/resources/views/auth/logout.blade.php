@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="/browser-guards.js?v=1" defer></script>
     <link rel="icon" type="image/png" sizes="128x128" href="/zcash-favicon-128.png?v=logo-1">
+    <link rel="apple-touch-icon" sizes="180x180" href="/pwa-180.png?v=pwa-1">
     <title>Sign out · Zcash Fleet</title>
     <style>
         *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7ff;color:#141936;font:16px/1.5 system-ui,sans-serif}
