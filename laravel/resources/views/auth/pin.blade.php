@@ -4,32 +4,21 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#181a1e">
+    <meta name="theme-color" content="#101522">
     <title>{{ $mode === 'setup' ? 'Set up your PIN' : 'Enter your PIN' }} · ZEC worker</title>
     <link rel="icon" type="image/png" sizes="128x128" href="/zcash-favicon-128.png?v=logo-1">
-    <link rel="stylesheet" href="/pin.css?v=1">
+    <link rel="stylesheet" href="/pin.css?v=3">
 </head>
 <body class="pin-page">
     <div class="pin-curtain" aria-hidden="true"></div>
     <main class="pin-screen">
-        <header class="pin-topbar">
-            @if ($mode === 'login')
-                <a class="pin-back" href="{{ route('login.form', ['return_to' => $returnTo]) }}" aria-label="Use email and password">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-                </a>
-            @else
-                <span class="pin-back-spacer"></span>
-            @endif
-            <span class="pin-badge"><i aria-hidden="true"></i>ZEC worker</span>
-        </header>
-
-        <div class="pin-logo"><img src="/zcash-logo.png" alt=""></div>
+        <div class="pin-logo"><img src="/logo.png?v=1" alt="Zcash coin"></div>
+        <p class="pin-eyebrow">{{ $mode === 'setup' ? 'SECURE YOUR ACCOUNT' : 'WELCOME BACK' }}</p>
         <h1 class="pin-title">
-            {{ $mode === 'setup' ? 'Set up your' : 'Enter your' }}
-            <span>PIN</span>
+            {{ $mode === 'setup' ? 'Set up your' : 'Enter' }} <span>PIN</span>
         </h1>
         <p class="pin-subtitle">
-            {{ $mode === 'setup' ? 'Choose a 4-digit PIN for this account.' : 'Unlock your mining dashboard.' }}
+            {{ $mode === 'setup' ? 'Choose a 4-digit security PIN for this account.' : 'Enter your 4-digit security PIN to unlock.' }}
         </p>
 
         <form class="pin-form" method="post" action="{{ $mode === 'setup' ? route('pin.setup') : route('pin.login') }}" id="pinForm">
@@ -51,7 +40,9 @@
                 @foreach (['1', '2', '3', '4', '5', '6', '7', '8', '9'] as $digit)
                     <button class="pin-key" type="button" data-digit="{{ $digit }}">{{ $digit }}</button>
                 @endforeach
-                <button class="pin-key pin-key-action" type="button" data-action="clear">Clear</button>
+                <button class="pin-key pin-key-action" type="button" data-action="clear" aria-label="Clear PIN">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m9 9 6 6m0-6-6 6"/></svg>
+                </button>
                 <button class="pin-key" type="button" data-digit="0">0</button>
                 <button class="pin-key pin-key-action" type="button" data-action="backspace" aria-label="Delete last digit">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6m0-6 6 6"/></svg>
