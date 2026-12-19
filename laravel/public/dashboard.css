@@ -772,6 +772,153 @@ body:has(dialog.withdrawal-view[open]) nav{
  body:not(.account-page) .week-bars button:hover .column{background:#36373e}
 }
 
+/* Premium soft-touch finish, scoped only to the Me dashboard. */
+body.profile-view .me-list,
+body.profile-view .me-tiles> :not(.me-pair),
+body.profile-view .me-pair .me-shortcut,
+body.profile-view dialog {
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, .085);
+    background:
+        radial-gradient(ellipse 70% 24% at 12% 0%, rgba(255, 255, 255, .035), transparent 72%),
+        linear-gradient(145deg, #25272d, #191a1f);
+    box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, .065),
+        inset 0 -1px 1px rgba(0, 0, 0, .22),
+        0 10px 26px rgba(0, 0, 0, .24),
+        0 2px 7px rgba(0, 0, 0, .18);
+}
+
+body.profile-view .me-fleet,
+body.profile-view .me-pair .me-shortcut,
+body.profile-view .me-list {
+    transition:
+        transform 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        background 180ms ease;
+}
+
+body.profile-view .me-row {
+    min-height: 60px;
+    border-radius: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    transition:
+        background 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms ease;
+}
+
+body.profile-view .me-row:first-child {
+    border-radius: 27px 27px 0 0;
+}
+
+body.profile-view .me-row:last-child {
+    border-radius: 0 0 27px 27px;
+}
+
+body.profile-view .me-row:active,
+body.profile-view .me-pair .me-shortcut:active,
+body.profile-view .me-dashboard .me-logout:active,
+body.profile-view dialog button:active {
+    transform: scale(.97);
+}
+
+body.profile-view .me-row:active {
+    background: linear-gradient(145deg, #1d1f24, #292b31);
+    box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, .24),
+        inset 0 1px 1px rgba(255, 255, 255, .035);
+}
+
+body.profile-view .me-row:hover {
+    background: linear-gradient(145deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .012));
+}
+
+body.profile-view .me-row+.me-row {
+    border-top: 1px solid rgba(255, 255, 255, .065);
+}
+
+body.profile-view .me-dashboard .me-logout,
+body.profile-view dialog button.primary,
+body.profile-view dialog button:not(.link):not(.me-row):not(.reveal) {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background:
+        linear-gradient(145deg, #303238, #1c1e23);
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .078),
+        inset 0 -1px 1px rgba(0, 0, 0, .18),
+        0 5px 12px rgba(0, 0, 0, .24),
+        0 10px 20px rgba(0, 0, 0, .12);
+    transition:
+        transform 180ms ease,
+        filter 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        background 180ms ease;
+}
+
+body.profile-view dialog button.primary {
+    border-color: rgba(255, 230, 166, .42);
+    background: linear-gradient(145deg, #ffd66d, #efb12d);
+    color: #211904;
+    box-shadow:
+        inset 0 1px 1px rgba(255, 248, 209, .82),
+        0 5px 12px rgba(0, 0, 0, .24),
+        0 10px 22px rgba(255, 180, 44, .10);
+}
+
+body.profile-view dialog button.primary:active {
+    box-shadow:
+        inset 0 2px 5px rgba(112, 73, 0, .24),
+        inset 0 1px 1px rgba(255, 255, 255, .38),
+        0 2px 5px rgba(0, 0, 0, .20);
+}
+
+body.profile-view .me-dashboard .me-logout {
+    min-height: 52px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 157, 164, .14);
+    background:
+        linear-gradient(145deg, #44282c, #301e21);
+    color: #ff9da4;
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .055),
+        0 6px 14px rgba(0, 0, 0, .22),
+        0 10px 24px rgba(70, 18, 24, .14);
+}
+
+body.profile-view .me-dashboard .me-logout:active {
+    box-shadow:
+        inset 0 2px 5px rgba(22, 5, 8, .38),
+        inset 0 1px 1px rgba(255, 255, 255, .035);
+}
+
+body.profile-view .me-fleet {
+    border-radius: 28px;
+    border: 1px solid rgba(241, 189, 75, .16);
+    background:
+        radial-gradient(ellipse 76% 42% at 100% 100%, rgba(241, 189, 75, .11), transparent 70%),
+        radial-gradient(ellipse 46% 28% at 12% 0%, rgba(255, 255, 255, .04), transparent 72%),
+        linear-gradient(145deg, #2a2822, #1c1c1f);
+}
+
+body.profile-view .licence-card,
+body.profile-view dialog:has(> .me-about),
+body.profile-view dialog.payout-view,
+body.profile-view dialog.password-view,
+body.profile-view dialog.credit,
+body.profile-view dialog.botSheet {
+    border-radius: 28px;
+    box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, .055),
+        0 10px 30px rgba(0, 0, 0, .25),
+        0 2px 8px rgba(0, 0, 0, .16);
+}
+
 body:not(.account-page) dialog.checkin-view{
  width:min(100%,520px);height:min(100dvh,920px);max-height:100dvh;padding:0;overflow:auto;
  border:1px solid #34353b;border-radius:28px;background:#141519;overscroll-behavior:contain
