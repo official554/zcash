@@ -442,3 +442,127 @@ body.account-page.register-page::after {
         margin: 2px 0 0;
     }
 }
+
+/* Premium soft-touch finish for the account gate surfaces. */
+body.account-page:is(.login-page, .register-page) .gate {
+    --soft-edge: rgba(255, 255, 255, .09);
+    --soft-shadow: rgba(0, 0, 0, .28);
+}
+
+body.account-page:is(.login-page, .register-page) .gate:not(.gate-welcome)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, .025);
+    background:
+        radial-gradient(ellipse 82% 38% at 50% 0%, rgba(255, 218, 133, .035), transparent 72%);
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .025),
+        0 18px 44px rgba(0, 0, 0, .12);
+    pointer-events: none;
+}
+
+body.account-page:is(.login-page, .register-page) .gate .gate-logo {
+    border-radius: 50%;
+    filter:
+        drop-shadow(0 5px 8px rgba(0, 0, 0, .26))
+        drop-shadow(0 1px 1px rgba(255, 255, 255, .07));
+}
+
+body.account-page:is(.login-page, .register-page) .gate .entry-field {
+    border-radius: 16px;
+    border: 1px solid var(--soft-edge);
+    background: linear-gradient(145deg, #303136, #24252a);
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .075),
+        inset 0 -1px 1px rgba(0, 0, 0, .16),
+        0 7px 16px rgba(0, 0, 0, .16),
+        0 2px 5px rgba(0, 0, 0, .12);
+    transition:
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        background 180ms ease,
+        transform 180ms ease;
+}
+
+body.account-page:is(.login-page, .register-page) .gate .entry-field:focus-within {
+    border-color: rgba(255, 195, 74, .58);
+    background: linear-gradient(145deg, #34353a, #26272c);
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .09),
+        inset 0 -1px 1px rgba(0, 0, 0, .12),
+        0 8px 18px rgba(0, 0, 0, .18),
+        0 0 0 3px rgba(255, 187, 48, .10);
+}
+
+body.account-page:is(.login-page, .register-page) .gate .gate-submit,
+body.account-page:is(.login-page, .register-page) .gate-start a.gate-gold,
+body.account-page:is(.login-page, .register-page) .gate .sync-choice a {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 230, 166, .46);
+    background: linear-gradient(145deg, #ffd66d, #f1b52f);
+    box-shadow:
+        inset 0 1px 1px rgba(255, 248, 209, .82),
+        inset 0 -1px 1px rgba(132, 82, 0, .16),
+        0 5px 11px rgba(0, 0, 0, .24),
+        0 10px 22px rgba(255, 180, 44, .10);
+    transition:
+        transform 180ms ease,
+        filter 180ms ease,
+        box-shadow 180ms ease,
+        border-color 180ms ease;
+}
+
+body.account-page:is(.login-page, .register-page) .gate .gate-submit:hover,
+body.account-page:is(.login-page, .register-page) .gate-start a.gate-gold:hover,
+body.account-page:is(.login-page, .register-page) .gate .sync-choice a:hover {
+    filter: brightness(1.035);
+    box-shadow:
+        inset 0 1px 1px rgba(255, 248, 209, .88),
+        inset 0 -1px 1px rgba(132, 82, 0, .14),
+        0 7px 14px rgba(0, 0, 0, .26),
+        0 12px 24px rgba(255, 180, 44, .13);
+}
+
+body.account-page:is(.login-page, .register-page) .gate .gate-submit:active,
+body.account-page:is(.login-page, .register-page) .gate-start a.gate-gold:active,
+body.account-page:is(.login-page, .register-page) .gate .sync-choice a:active {
+    transform: scale(.97);
+    box-shadow:
+        inset 0 2px 5px rgba(112, 73, 0, .24),
+        inset 0 1px 1px rgba(255, 255, 255, .38),
+        0 2px 5px rgba(0, 0, 0, .20);
+}
+
+body.account-page:is(.login-page, .register-page) .gate button.gate-outline,
+body.account-page:is(.login-page, .register-page) .gate .gate-back,
+body.account-page:is(.login-page, .register-page) .gate .gate-switch a {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: linear-gradient(145deg, #303136, #222329);
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .075),
+        0 5px 12px rgba(0, 0, 0, .20),
+        0 1px 3px rgba(0, 0, 0, .14);
+    transition:
+        transform 180ms ease,
+        background 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+body.account-page:is(.login-page, .register-page) .gate button.gate-outline:active,
+body.account-page:is(.login-page, .register-page) .gate .gate-back:active,
+body.account-page:is(.login-page, .register-page) .gate .gate-switch a:active {
+    transform: scale(.97);
+    box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, .25),
+        inset 0 1px 1px rgba(255, 255, 255, .035);
+}
+
+body.account-page:is(.login-page, .register-page) .gate .gate-switch a {
+    min-height: 36px;
+    padding: 7px 13px;
+}
