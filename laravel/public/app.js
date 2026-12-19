@@ -282,7 +282,7 @@ function homePerformance(activeBots,ownedBots,today,dailyOutput){
   <div class="home-performance-stats">
    <div class="home-performance-stat">
     <svg class="home-performance-gauge" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 32a18 18 0 1 1 34 0M24 25l11-10M11 33h26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="25" r="3" fill="currentColor"/></svg>
-    <div><small>Active miners</small><strong>${activeBots.length}</strong><span>bots</span></div>
+    <div><small>Mining speed</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong><span>credits / day</span></div>
    </div>
    <div class="home-performance-stat">
     <img class="home-performance-coin" src="icon.png?v=coin-1" alt="" aria-hidden="true">
@@ -340,7 +340,7 @@ function home(){
  <section class="home-metrics" aria-label="Mining summary">
   <div class="home-metric"><small>Today’s earnings</small><strong>${money(total)}</strong></div>
   <div class="home-metric"><small>Total mining earnings</small><strong>${money(miningTotal)}</strong></div>
-  <div class="home-metric"><small>Active miners</small><strong>${activeBots.length}</strong></div>
+  <div class="home-metric"><small>Mining speed</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
   <div class="home-metric"><small>Bot output per day</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
  </section>
   ${homePerformance(activeBots,ownedBots,total,dailyOutput)}
