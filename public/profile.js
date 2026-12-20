@@ -43,27 +43,7 @@ const profile=(()=>{
   const digits=(Math.abs(hash)%100000000).toString().padStart(8,'0')
   return digits.slice(0,4)+' '+digits.slice(4)
  }
- let zecPhpRate=0,zecQuoteRequest=null,zecRefreshTimer=null
- async function refreshZecBalance(){
-  if(zecQuoteRequest)return zecQuoteRequest
-  zecQuoteRequest=(async()=>{
-   try{
-    const response=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=zcash&vs_currencies=php',{cache:'no-store'})
-    if(!response.ok)throw new Error('ZEC/PHP quote request failed with status '+response.status)
-    const quote=await response.json()
-    const rate=quote?.zcash?.php
-    if(typeof rate!=='number'||!Number.isFinite(rate)||rate<=0)throw new Error('ZEC/PHP quote was invalid')
-    zecPhpRate=rate
-   }catch(error){
-    console.error('Could not refresh the ZEC/PHP quote.',error)
-   }finally{
-    zecQuoteRequest=null
-   }
-   const output=document.querySelector('[data-zec-balance]')
-   if(output)output.textContent=zecPhpRate?(s.balance/zecPhpRate).toFixed(5)+' ZEC':'Rate unavailable'
-  })()
-  return zecQuoteRequest
- }
+ function zecBalance(){return (s.balance/100).toFixed(5)+' ZEC'}
  function displayBalance(){
   const visible=!s.hideBalance
   const value=visible?money(s.balance):'••••••'
@@ -94,10 +74,6 @@ const profile=(()=>{
  function view(){
   const total=s.fleet.length,working=s.fleet.filter(b=>day()<b.start+60).length
   const name=s.name.replace(/[^a-zA-Z0-9 _-]/g,'').trim()||'Pilot'
-  if(!zecRefreshTimer)zecRefreshTimer=setInterval(()=>{
-   if(document.body.classList.contains('profile-view')&&!document.hidden)refreshZecBalance()
-  },60000)
-  setTimeout(()=>refreshZecBalance(),0)
   const groups=menu.map(([title,items])=>`<div class="me-group">
     <h2 class="me-kicker">${title}</h2>
     <div class="me-list">${items.map(([image,label,action])=>btn(picture(image)+'<span>'+label+'</span>'+line('next'),action,'me-row')).join('')}</div>
@@ -108,7 +84,7 @@ const profile=(()=>{
      <img class="card-art" src="card%20wallet.png" alt="" aria-hidden="true">
      <div class="pilot-card-balance">
       <span>ZEC BALANCE</span>
-      <strong data-zec-balance>${zecPhpRate?(s.balance/zecPhpRate).toFixed(5)+' ZEC':'Loading price…'}</strong>
+      <strong data-zec-balance>${zecBalance()}</strong>
      </div>
      <div class="pilot-card-details">
       <div><span>PHP VALUE</span><strong>₱${s.balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>
