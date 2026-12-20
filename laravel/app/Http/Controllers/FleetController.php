@@ -85,13 +85,35 @@ final class FleetController
             }
 
             $referralCount = DB::table('users')->where('referred_by_id', $user->id)->count();
-            if ($request->query('revision') === $member->id.'-'.$member->version.'-'.FleetLedger::day($now).'-'.$referralCount) {
+            $requestRevision = DB::table('requests')->where('member', $member->id)
+                ->selectRaw('COUNT(*) AS total, COALESCE(MAX(created),0) AS created, COALESCE(MAX(reviewed),0) AS reviewed, COALESCE(MAX(confirmed_at),0) AS confirmed')
+                ->first();
+            $movementRevision = DB::table('movements')->where('member', $member->id)
+                ->selectRaw('COUNT(*) AS total, COALESCE(MAX(at),0) AS latest')
+                ->first();
+            $applicationRevision = DB::table('applications')->where('member', $member->id)
+                ->selectRaw('COUNT(*) AS total, COALESCE(MAX(created),0) AS latest')
+                ->first();
+            $auditRevision = DB::table('audit')->where('member', $member->id)
+                ->selectRaw('COUNT(*) AS total, COALESCE(MAX(at),0) AS latest')
+                ->first();
+            $revision = implode('-', [
+                $member->id,
+                $member->version,
+                FleetLedger::day($now),
+                $referralCount,
+                $requestRevision->total.'-'.$requestRevision->created.'-'.$requestRevision->reviewed.'-'.$requestRevision->confirmed,
+                $movementRevision->total.'-'.$movementRevision->latest,
+                $applicationRevision->total.'-'.$applicationRevision->latest,
+                $auditRevision->total.'-'.$auditRevision->latest,
+            ]);
+            if ($request->query('revision') === $revision) {
                 return response()->json(['unchanged' => true]);
             }
 
             $detail = $this->memberDetail($member, $now, $user, $referralCount);
 
-            return response()->json($detail + ['admin' => (bool) $user->is_admin]);
+            return response()->json($detail + ['revision' => $revision, 'admin' => (bool) $user->is_admin]);
         }
 
         if ($view === 'qr') {

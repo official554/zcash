@@ -5,7 +5,20 @@ const synced=(()=>{
  const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
  const date=n=>new Date(n).toLocaleString('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'})
  let data=null,busy=false,reading=false,counter=0,refreshTimer=0,refreshStarted=false,topupAmount='300',pendingTopup=null
- let withdrawalSheetState=null
+ let withdrawalSheetState=null,topupSheetState=null
+ function cleanupSheetState(){
+  const state=withdrawalSheetState||topupSheetState
+  if(!state)return
+  document.body.style.overflow=state.previousOverflow
+  if(!state.navHidden)document.querySelector('nav')?.classList.remove('nav-scroll-hidden')
+  withdrawalSheetState=null
+  topupSheetState=null
+ }
+ modal.addEventListener('close',()=>{
+  cleanupSheetState()
+  modal.oncancel=null
+  modal.onpointerdown=null
+ })
  const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}}
  const put=(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}}
  const shouldStart=()=>new URLSearchParams(location.search).get('sync')==='1'||!!get(flag)
@@ -45,7 +58,7 @@ const synced=(()=>{
  }
  async function load(force){
   const stamp=++counter
-  const latest=await api('?view=mine'+(!force&&data?'&revision='+[data.id,data.version,data.day,data.referralCount].join('-'):''))
+  const latest=await api('?view=mine'+(!force&&data?'&revision='+encodeURIComponent(data.revision||''):''))
   if(stamp!==counter||latest.unchanged)return false
   if((data&&latest.id!==data.id)||(!data&&get(flag)&&get(flag)!==latest.id))throw Object.assign(Error('Your signed-in account changed. Sign in again.'),{status:401})
   data=latest
@@ -83,13 +96,11 @@ const synced=(()=>{
    if(await load(false)){
     render()
     if(modal.open){
-     if(modal.classList.contains('wallet-view'))wallet()
-     else if(modal.classList.contains('fleet-view'))fleet()
-     else if(modal.classList.contains('activity-view'))activity(modal.dataset.filter)
-     else if(modal.classList.contains('checkin-view'))checkin()
-     else if(modal.classList.contains('sync-history'))requests()
-     else if(modal.classList.contains('botSheet'))sheet(Number(modal.dataset.bot))
-     else if(modal.classList.contains('topup-wait'))topupWaiting(modal.dataset.request)
+     if(modal.classList.contains('topup-wait'))topupWaiting(modal.dataset.request)
+     else {
+      const balance=modal.querySelector('[data-balance]')
+      if(balance)balance.textContent=money(s.balance)
+     }
     }
    }
   }catch(e){if(e.status===401||e.status===404)showFailure(e.message,e.status===401);else if(manual)pop('Refresh failed','<p>'+escape(e.message)+'</p>')}
@@ -112,7 +123,8 @@ const synced=(()=>{
   if(!data||busy)return
   busy=true;counter++
   const submit=modal.querySelector('button[type=submit]')
-  if(submit)submit.disabled=true
+  const submitText=submit?.textContent
+  if(submit){submit.disabled=true;submit.textContent='Saving…';submit.setAttribute('aria-busy','true')}
   let saved=false
   try{
    const result=await api('',{action,...args,version:data.version,account:data.id})
@@ -133,7 +145,7 @@ const synced=(()=>{
    const error=modal.querySelector('.sync-form [role=alert]')
    if(error&&!saved)error.textContent=message
    else pop(saved?'Update saved':'Please check','<p>'+escape(message)+'</p>')
-  }finally{busy=false;if(submit)submit.disabled=false}
+  }finally{busy=false;if(submit){submit.disabled=false;submit.textContent=submitText||'Try again';submit.removeAttribute('aria-busy')}}
  }
  function leaveWallet(){
   if(modal.classList.contains('wallet-matched-view'))modal.close()
@@ -155,7 +167,7 @@ const synced=(()=>{
    <section class="wallet-matched-card" aria-label="ZEC wallet balance">
     <img src="card%20wallet.png?v=wallet-3" alt="" aria-hidden="true">
     <strong>${(s.balance/100).toFixed(5)} ZEC</strong>
-    <div><span>PHP</span><b>₱${(s.balance/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div>
+    <div><span>ZEC</span><b>${(s.balance/100).toFixed(5)} ZEC</b></div>
    </section>
    <p class="wallet-matched-held">${money(s.held)} held for withdrawals</p>
    <div class="wallet-matched-actions">
@@ -419,11 +431,7 @@ const synced=(()=>{
    modal.oncancel=null
    modal.onpointerdown=null
    modal.className=''
-   if(withdrawalSheetState){
-    document.body.style.overflow=withdrawalSheetState.previousOverflow
-    if(!withdrawalSheetState.navHidden)document.querySelector('nav')?.classList.remove('nav-scroll-hidden')
-    withdrawalSheetState=null
-   }
+   cleanupSheetState()
   },320)
  }
  function showWithdrawalSheet(html){
@@ -436,7 +444,6 @@ const synced=(()=>{
    setTimeout(build,160)
   }else build()
  }
- let topupSheetState=null
  function setupTopupSheet(){
   if(topupSheetState)return
   const nav=document.querySelector('nav')
@@ -485,11 +492,7 @@ const synced=(()=>{
    modal.oncancel=null
    modal.onpointerdown=null
    modal.className=''
-   if(topupSheetState){
-    document.body.style.overflow=topupSheetState.previousOverflow
-    if(!topupSheetState.navHidden)document.querySelector('nav')?.classList.remove('nav-scroll-hidden')
-    topupSheetState=null
-   }
+   cleanupSheetState()
   },320)
  }
  function showTopupSheet(html){
@@ -510,9 +513,21 @@ const synced=(()=>{
  function generateQr(){
   if(!data)return
   const payload=JSON.stringify({type:'zcash_receive',member:data.id,referralCode:data.pilot.referralCode||''})
-  const code=qrcode(0,'M')
-  code.addData(payload)
-  code.make()
+  if(typeof qrcode!=='function'){
+   pop('QR unavailable','<p>The QR generator could not load. Refresh the app and try again.</p>')
+   modal.className='qr-view'
+   return
+  }
+  let code
+  try{
+   code=qrcode(0,'M')
+   code.addData(payload)
+   code.make()
+  }catch(error){
+   pop('QR unavailable','<p>Could not generate this QR. Refresh and try again.</p>')
+   modal.className='qr-view'
+   return
+  }
   const url=location.origin+'/register?invite='+encodeURIComponent(data.pilot.referralCode||'')
   panel('qr-view','<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="synced.qr()"><span>‹</span></button><h2>My QR</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'+
    '<section class="center"><div class="preview-qr">'+code.createSvgTag({scalable:true,title:'Zcash receive and referral QR'})+'</div>'+
@@ -588,7 +603,7 @@ const synced=(()=>{
     <section class="withdrawal-card" aria-label="Available withdrawal balance">
      <img class="withdrawal-card-art" src="card%20wallet.png?v=wallet-2" alt="" aria-hidden="true">
      <strong class="withdrawal-balance">${balance.toFixed(5)} ZEC</strong>
-     <div class="withdrawal-card-details"><div><span>PHP</span><b>₱${s.balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div><div><span>Account ID</span><b>${accountId}</b></div></div>
+     <div class="withdrawal-card-details"><div><span>ZEC</span><b>${balance.toFixed(5)} ZEC</b></div><div><span>Account ID</span><b>${accountId}</b></div></div>
     </section>
     <form class="withdrawal-form">
      <label for="withdrawalAmount" class="sr-only">Withdrawal amount</label>

@@ -177,15 +177,8 @@ function refreshCredits(){
  if(updated||renderedDay!==day(now)||simulator.due(s,now)){
   render()
   if(modal.open){
-   if(modal.classList.contains('fleet-view'))fleet()
-   else if(modal.classList.contains('wallet-view'))wallet()
-   else if(modal.classList.contains('activity-view'))activity(modal.dataset.filter)
-   else if(modal.classList.contains('checkin-view'))checkin()
-   else if(modal.classList.contains('botSheet'))sheet(Number(modal.dataset.bot))
-   else if(modal.classList.contains('review'))reviewCredit()
-   else if(modal.querySelector('#credits'))creditForm()
-   else if(modal.classList.contains('topup-history'))creditHistory()
-   else if(modal.querySelector('[data-balance]'))modal.querySelector('[data-balance]').textContent=money(s.balance)
+   const balance=modal.querySelector('[data-balance]')
+   if(balance)balance.textContent=money(s.balance)
   }
  }
 }
@@ -206,11 +199,18 @@ addEventListener('pageshow',refreshCredits)
 addEventListener('focus',refreshCredits)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCredits()})
 function go(i){
- if(i===3||page===3)history.replaceState(null,'',location.pathname+(i===3?'#me':i===1?'#bots':''))
+ tabScroll.set(page+':'+selected,scrollY)
+ const hash=i===0?'':i===1?'#bots':i===2?'#team':'#me'
+ if(location.hash!==hash){
+  history.pushState({page:i,selected:-1},'',location.pathname+hash)
+ }else{
+  history.replaceState({page:i,selected:-1},'',location.pathname+hash)
+ }
  page=i
+ selected=-1
  modal.close()
  render()
- scrollTo(0,0)
+ scrollTo(0,tabScroll.get(page+':'+selected)||0)
 }
 function pop(title,body){modal.className='';modal.innerHTML=row('<h2>'+title+'</h2>',btn('✕','modal.close()','link'))+body;if(!modal.open)modal.showModal()}
 function historyList(filter='',limit=9999){
@@ -617,6 +617,7 @@ function render(){
  else stopCurrentEarned()
 }
 let selected=-1,previousScroll=0,days=7,currentEarnedTimer=0,currentEarnedSlot=-1,currentEarnedRequest=0,currentEarnedBusy=false,currentEarnedValue=null,currentEarnedChangeTimer=0
+const tabScroll=new Map()
 function stopCurrentEarned(){
  clearInterval(currentEarnedTimer)
  clearTimeout(currentEarnedChangeTimer)
@@ -681,7 +682,8 @@ function watchCurrentEarned(slot){
 const botHash=name=>'#bots/'+name.toLowerCase()
 function openBot(i){
  previousScroll=scrollY
- history.pushState({fromBots:true},'',botHash(bots[i]))
+ tabScroll.set(page+':'+selected,scrollY)
+ history.pushState({fromBots:true,page:1,selected:i,scroll:0},'',botHash(bots[i]))
  routeBot()
 }
 function backBots(){
@@ -700,10 +702,13 @@ function routeBot(){
  }
  document.body.classList.toggle('detail',selected>=0)
  if(location.hash==='#me')page=3
- else if(selected>=0||back||location.hash==='#bots')page=1
+ else if(location.hash==='#team')page=2
+ else if(location.hash==='#bots'||selected>=0)page=1
+ else if(location.hash==='')page=0
  days=7
  render()
- scrollTo(0,back&&selected<0?previousScroll:0)
+ const routeScroll=history.state?.scroll
+ scrollTo(0,Number.isFinite(routeScroll)?routeScroll:(back&&selected<0?previousScroll:(tabScroll.get(page+':'+selected)||0)))
  updateTitle()
 }
 function updateTitle(){
