@@ -14,6 +14,9 @@ const synced=(()=>{
   withdrawalSheetState=null
   topupSheetState=null
  }
+ document.querySelector('dialog')?.addEventListener('close',()=>{
+  cleanupSheetState()
+ })
  const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}}
  const put=(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}}
  const shouldStart=()=>new URLSearchParams(location.search).get('sync')==='1'||!!get(flag)

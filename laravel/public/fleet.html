@@ -17,7 +17,7 @@
   <link rel="preload" href="account.js?v=pick-5" as="script">
   <link rel="preload" href="profile.js?v=dash-15" as="script">
   <link rel="preload" href="simulator.js?v=dash-9" as="script">
-  <link rel="preload" href="app.js?v=dash-48" as="script">
+  <link rel="preload" href="app.js?v=dash-49" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
@@ -135,37 +135,30 @@
       style.href = 'style.css?v=pick-12'
       style.onerror = assetFailed
       style.onload = () => {
-        const syncedScript = document.createElement('script')
-        syncedScript.async = false
-        syncedScript.src = 'synced.js?v=dash-38'
-        syncedScript.onerror = assetFailed
-        const accountScript = document.createElement('script')
-        accountScript.async = false
-        accountScript.src = 'account.js?v=pick-5'
-        accountScript.onerror = assetFailed
-        const profileScript = document.createElement('script')
-        profileScript.async = false
-        profileScript.src = 'profile.js?v=dash-15'
-        profileScript.onerror = assetFailed
-        const simulatorScript = document.createElement('script')
-        simulatorScript.async = false
-        simulatorScript.src = 'simulator.js?v=dash-9'
-        simulatorScript.onerror = assetFailed
-        const qrScript = document.createElement('script')
-        qrScript.async = false
-        qrScript.src = 'vendor/qrcode-2.0.4.js?v=1'
-        qrScript.onerror = assetFailed
-        const script = document.createElement('script')
-        script.async = false
-        script.src = 'app.js?v=dash-48'
-        script.onerror = assetFailed
-        script.onload = () => {
-          if (!document.querySelector('main').firstElementChild) return showError()
-          clearTimers()
-          document.body.classList.remove('starting')
-          boot.remove()
+        const scripts = [
+          'synced.js?v=dash-39',
+          'account.js?v=pick-6',
+          'profile.js?v=dash-16',
+          'simulator.js?v=dash-10',
+          'vendor/qrcode-2.0.4.js?v=2',
+          'app.js?v=dash-49'
+        ]
+        const loadNext = (index) => {
+          if (index >= scripts.length) {
+            if (!document.querySelector('main').firstElementChild) return showError()
+            clearTimers()
+            document.body.classList.remove('starting')
+            boot.remove()
+            return
+          }
+          const script = document.createElement('script')
+          script.async = false
+          script.src = scripts[index]
+          script.onerror = assetFailed
+          script.onload = () => loadNext(index + 1)
+          document.body.append(script)
         }
-        document.body.append(syncedScript, accountScript, profileScript, simulatorScript, qrScript, script)
+        loadNext(0)
       }
       const dashboard = document.createElement('link')
       dashboard.rel = 'stylesheet'

@@ -1,6 +1,5 @@
 function art(name,size=38){return '<img class="assetIcon" src="icons/'+name+'.webp" width="'+size+'" height="'+size+'" alt="">'}
 const $=q=>document.querySelector(q),modal=$('dialog'),money=n=>'₱'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),day=simulator.day
-modal.addEventListener('close',()=>synced.closeCleanup?.())
 const {bots,botModels,cost,rate,activityName}=simulator
 const artwork = [
  {tone:'#d4f6b8', src:'bots/sprout-trial.png', alt:'Lime green robot with a flexible neck', face:'52% 1% / 248%', role:'Micro Mining Agent'},
