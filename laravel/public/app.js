@@ -545,9 +545,32 @@ function team(){
  const count=s.referralCount||0,activations=s.referralActivations||0,commission=s.referralCommission||0
  return '<section class="team">'+row('<div><label>Direct referrals</label><div class="big">'+count+'</div></div>',miner)+
   '<div class="pair">'+stat('Bot activations',activations)+stat('Commissions',money(commission))+'</div>'+
-  btn('Copy referral link','copyLink(this)','primary')+'<p class="center">Referral code · '+s.referralCode+'</p></section>'+
+  '<div class="two referral-actions">'+btn('Preview link','previewReferral()','stat')+btn('Copy link','copyLink(this)','primary')+'</div>'+
+  '<p class="center">Referral code · '+s.referralCode+'</p></section>'+
   '<div class="stack"><section><h2>Referral commissions</h2><h1 class="green">'+money(sum([day(),day()-6,0][period],'Referral commission ·'))+'</h1><div class="tabs">'+['Today','This week','Total'].map((t,i)=>btn(t,'period='+i+';render()',period===i?'on':'')).join('')+'</div>'+
   btn('Commission history',"activity('Referral')",'link')+'</section><section><h2>How referrals work</h2><p>Earn a 30% Commission on each paid bot activation by someone you directly referred. Sign-ups alone do not earn commissions, and there are no multi-level commissions.</p></section></div>'
+}
+function previewReferral(){
+ if(!s.referralCode)return pop('Referral link unavailable','<p>Refresh your account and try again.</p>')
+ const url=location.origin+'/register?invite='+encodeURIComponent(s.referralCode)
+ const safeUrl=url.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+ const host=location.host.replace(/^www\./,'')
+ pop('Referral link preview','<article class="referral-preview">'+
+  '<img src="/preview.jpeg" alt="Zcash referral preview">'+
+  '<div class="referral-preview-copy"><small>'+host+'</small><h3>Zcash — Join my fleet</h3>'+
+  '<p>Use my referral code '+s.referralCode+' to create a Zcash account.</p></div></article>'+
+  '<input class="referral-preview-url" aria-label="Referral link" readonly value="'+safeUrl+'">'+
+  '<div class="two referral-preview-actions">'+
+  btn('Copy link','copyPreviewLink(this)','primary')+
+  '<a class="referral-open" href="'+safeUrl+'" target="_blank" rel="noopener noreferrer">Open link</a>'+
+  '</div>')
+ modal.className='referral-preview-modal'
+}
+async function copyPreviewLink(el){
+ const input=$('dialog .referral-preview-url')
+ if(!input)return
+ try{await navigator.clipboard.writeText(input.value);el.textContent='Copied!'}
+ catch{input.select();document.execCommand('copy')}
 }
 async function copyLink(el){
  if(!s.referralCode)return pop('Referral link unavailable','<p>Refresh your account and try again.</p>')

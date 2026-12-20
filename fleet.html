@@ -15,11 +15,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="pwa-180.png?v=pwa-1">
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
   <link rel="preload" href="dashboard.css?v=3" as="style">
-  <link rel="preload" href="style.css?v=pick-7" as="style">
+  <link rel="preload" href="style.css?v=pick-8" as="style">
   <link rel="preload" href="account.js?v=pick-5" as="script">
   <link rel="preload" href="profile.js?v=dash-2" as="script">
   <link rel="preload" href="simulator.js?v=dash-2" as="script">
-  <link rel="preload" href="app.js?v=dash-11" as="script">
+  <link rel="preload" href="app.js?v=dash-12" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <script src="vendor/qrcode-2.0.4.js" defer></script>
   <style>
@@ -135,7 +135,7 @@
       }
       const style = document.createElement('link')
       style.rel = 'stylesheet'
-      style.href = 'style.css?v=pick-7'
+      style.href = 'style.css?v=pick-8'
       style.onerror = assetFailed
       style.onload = () => {
         const syncedScript = document.createElement('script')
@@ -156,7 +156,7 @@
         simulatorScript.onerror = assetFailed
         const script = document.createElement('script')
         script.async = false
-        script.src = 'app.js?v=dash-11'
+        script.src = 'app.js?v=dash-12'
         script.onerror = assetFailed
         script.onload = () => {
           if (!document.querySelector('main').firstElementChild) return showError()
