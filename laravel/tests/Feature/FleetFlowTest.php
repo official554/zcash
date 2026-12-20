@@ -22,8 +22,10 @@ final class FleetFlowTest extends TestCase
         $this->get('/register?invite='.$invite)
             ->assertOk()
             ->assertSee('<meta property="og:type" content="website">', false)
-            ->assertSee('<meta property="og:title" content="Join my Zcash fleet">', false)
-            ->assertSee('<meta property="og:description" content="Create your Zcash account and join my fleet. Sign up using my referral link.">', false)
+            ->assertSee('<meta property="og:title" content="ZEC crypto mining">', false)
+            ->assertSee('<meta property="og:description" content="Unlock the power of AI-Bots to mine ZEC more efficiently, securely, and reliably.">', false)
+            ->assertSee('<meta name="twitter:title" content="ZEC crypto mining">', false)
+            ->assertSee('<meta name="twitter:description" content="Unlock the power of AI-Bots to mine ZEC more efficiently, securely, and reliably.">', false)
             ->assertSee('<meta property="og:url" content="'.e(url('/register?invite='.$invite)).'">', false)
             ->assertSee('<meta property="og:image" content="'.e(asset('preview.jpeg')).'">', false)
             ->assertSee('<meta property="og:image:type" content="image/jpeg">', false);

@@ -557,8 +557,8 @@ function previewReferral(){
  const host=location.host.replace(/^www\./,'')
  pop('Referral link preview','<article class="referral-preview">'+
   '<img src="/preview.jpeg" alt="Zcash referral preview">'+
-  '<div class="referral-preview-copy"><small>'+host+'</small><h3>Zcash — Join my fleet</h3>'+
-  '<p>Use my referral code '+s.referralCode+' to create a Zcash account.</p></div></article>'+
+  '<div class="referral-preview-copy"><small>'+host+'</small><h3>ZEC crypto mining</h3>'+
+  '<p>Unlock the power of AI-Bots to mine ZEC more efficiently, securely, and reliably.</p></div></article>'+
   '<input class="referral-preview-url" aria-label="Referral link" readonly value="'+safeUrl+'">'+
   '<div class="two referral-preview-actions">'+
   btn('Copy link','copyPreviewLink(this)','primary')+

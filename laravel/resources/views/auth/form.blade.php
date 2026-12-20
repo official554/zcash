@@ -8,11 +8,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
     <script src="/browser-guards.js?v=1" defer></script>
     <meta name="theme-color" content="#090b10">
-    <title>{{ $mode === 'register' ? 'Join my Zcash fleet' : 'Sign in' }} · ZEC worker</title>
+    <title>{{ $mode === 'register' ? 'ZEC crypto mining' : 'Sign in' }} · ZEC worker</title>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="ZEC worker">
-    <meta property="og:title" content="{{ $mode === 'register' ? 'Join my Zcash fleet' : 'Sign in to ZEC worker' }}">
-    <meta property="og:description" content="{{ $mode === 'register' ? 'Create your Zcash account and join my fleet. Sign up using my referral link.' : 'Sign in to your ZEC worker account.' }}">
+    <meta property="og:title" content="{{ $mode === 'register' ? 'ZEC crypto mining' : 'Sign in to ZEC worker' }}">
+    <meta property="og:description" content="{{ $mode === 'register' ? 'Unlock the power of AI-Bots to mine ZEC more efficiently, securely, and reliably.' : 'Sign in to your ZEC worker account.' }}">
     <meta property="og:url" content="{{ request()->fullUrl() }}">
     <meta property="og:image" content="{{ asset('preview.jpeg') }}">
     <meta property="og:image:secure_url" content="{{ asset('preview.jpeg') }}">
@@ -20,8 +20,8 @@
     <meta property="og:image:width" content="2814">
     <meta property="og:image:height" content="1472">
     <meta property="og:image:alt" content="Zcash worker fleet preview">
-    <meta name="twitter:title" content="{{ $mode === 'register' ? 'Join my Zcash fleet' : 'Sign in to ZEC worker' }}">
-    <meta name="twitter:description" content="{{ $mode === 'register' ? 'Create your Zcash account and join my fleet. Sign up using my referral link.' : 'Sign in to your ZEC worker account.' }}">
+    <meta name="twitter:title" content="{{ $mode === 'register' ? 'ZEC crypto mining' : 'Sign in to ZEC worker' }}">
+    <meta name="twitter:description" content="{{ $mode === 'register' ? 'Unlock the power of AI-Bots to mine ZEC more efficiently, securely, and reliably.' : 'Sign in to your ZEC worker account.' }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="{{ asset('preview.jpeg') }}">
     <meta name="twitter:image:alt" content="Zcash worker fleet preview">

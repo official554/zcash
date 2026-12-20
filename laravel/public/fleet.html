@@ -37,7 +37,7 @@
   <link rel="preload" href="profile.js?v=dash-17" as="script">
   <link rel="preload" href="simulator.js?v=dash-10" as="script">
   <link rel="preload" href="vendor/qrcode-2.0.4.js?v=2" as="script">
-  <link rel="preload" href="app.js?v=dash-54" as="script">
+  <link rel="preload" href="app.js?v=dash-55" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
@@ -164,7 +164,7 @@
       style.onload = () => {
         if (bootFailed) return
         const scripts = ['synced.js?v=dash-44','account.js?v=pick-6','profile.js?v=dash-17',
-          'simulator.js?v=dash-10','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-54']
+          'simulator.js?v=dash-10','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-55']
         const loadNext = (index) => {
           if (bootFailed) return
           if (index >= scripts.length) {
