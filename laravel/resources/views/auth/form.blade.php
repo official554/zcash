@@ -8,16 +8,23 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
     <script src="/browser-guards.js?v=1" defer></script>
     <meta name="theme-color" content="#090b10">
-    <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · ZEC worker</title>
-    <meta property="og:title" content="ZEC worker">
+    <title>{{ $mode === 'register' ? 'Join my Zcash fleet' : 'Sign in' }} · ZEC worker</title>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ZEC worker">
+    <meta property="og:title" content="{{ $mode === 'register' ? 'Join my Zcash fleet' : 'Sign in to ZEC worker' }}">
+    <meta property="og:description" content="{{ $mode === 'register' ? 'Create your Zcash account and join my fleet. Sign up using my referral link.' : 'Sign in to your ZEC worker account.' }}">
+    <meta property="og:url" content="{{ request()->fullUrl() }}">
     <meta property="og:image" content="{{ asset('preview.jpeg') }}">
+    <meta property="og:image:secure_url" content="{{ asset('preview.jpeg') }}">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="2814">
     <meta property="og:image:height" content="1472">
-    <meta property="og:image:alt" content="ZEC worker preview">
-    <meta name="twitter:title" content="ZEC worker">
+    <meta property="og:image:alt" content="Zcash worker fleet preview">
+    <meta name="twitter:title" content="{{ $mode === 'register' ? 'Join my Zcash fleet' : 'Sign in to ZEC worker' }}">
+    <meta name="twitter:description" content="{{ $mode === 'register' ? 'Create your Zcash account and join my fleet. Sign up using my referral link.' : 'Sign in to your ZEC worker account.' }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="{{ asset('preview.jpeg') }}">
-    <meta name="twitter:image:alt" content="ZEC worker preview">
+    <meta name="twitter:image:alt" content="Zcash worker fleet preview">
     <link rel="preload" as="image" href="{{ asset('logo.png') }}">
     <link rel="stylesheet" href="/style.css?v=curtain-9">
     <link rel="stylesheet" href="/auth.css?v=coin-16">

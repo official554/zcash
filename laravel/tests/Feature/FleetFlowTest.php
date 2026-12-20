@@ -16,6 +16,19 @@ final class FleetFlowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_referral_registration_page_has_social_share_metadata(): void
+    {
+        $invite = 'AB12CD34EF56';
+        $this->get('/register?invite='.$invite)
+            ->assertOk()
+            ->assertSee('<meta property="og:type" content="website">', false)
+            ->assertSee('<meta property="og:title" content="Join my Zcash fleet">', false)
+            ->assertSee('<meta property="og:description" content="Create your Zcash account and join my fleet. Sign up using my referral link.">', false)
+            ->assertSee('<meta property="og:url" content="'.e(url('/register?invite='.$invite)).'">', false)
+            ->assertSee('<meta property="og:image" content="'.e(asset('preview.jpeg')).'">', false)
+            ->assertSee('<meta property="og:image:type" content="image/jpeg">', false);
+    }
+
     public function test_registration_requires_pin_setup_and_pin_unlocks_the_remembered_device(): void
     {
         $push = \Mockery::mock(FleetPushNotifier::class);
