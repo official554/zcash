@@ -3,6 +3,7 @@
     const dashboardRevealKey = 'fleet.auth-dashboard-reveal';
     const loader = document.getElementById('auth-loading-screen');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let dashboardTransitionStarted = false;
 
     if (!loader) return;
 
@@ -45,13 +46,16 @@
         }, wait);
     }
 
-    function startDashboardTransition() {
+    function startDashboardTransition(minimumDuration = true) {
+        delete document.documentElement.dataset.fleetConnectPending;
+        if (dashboardTransitionStarted) return;
+        dashboardTransitionStarted = true;
         const startedAt = performance.now();
         let finished = false;
         const finish = failed => {
             if (finished) return;
             finished = true;
-            const minimum = reducedMotion.matches ? 320 : 1800;
+            const minimum = minimumDuration ? (reducedMotion.matches ? 320 : 1800) : 0;
             const wait = failed ? 0 : Math.max(0, minimum - (performance.now() - startedAt));
             hideDashboardLoader(wait);
         };
@@ -150,8 +154,12 @@
         });
     });
 
-    if (document.documentElement.dataset.authRevealPending === '1') {
+    const loginSyncPending = new URLSearchParams(window.location.search).get('sync') === '1';
+    document.addEventListener('fleet:dashboard-connect-start', () => startDashboardTransition(false), { once: true });
+    if (document.documentElement.dataset.authRevealPending === '1' || loginSyncPending) {
         delete document.documentElement.dataset.authRevealPending;
         startDashboardTransition();
+    } else if (document.documentElement.dataset.fleetConnectPending === '1') {
+        startDashboardTransition(false);
     }
 })();

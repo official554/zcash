@@ -67,18 +67,21 @@ const synced=(()=>{
  }
  async function connect(){
   if(busy)return
+  const loginTransition=new URLSearchParams(location.search).get('sync')==='1'
   busy=true
   startRefresh()
-  $('main').innerHTML='<section class="sync-login" role="status">Opening your fleet…</section>'
+  document.documentElement.dataset.fleetConnectPending='1'
+  document.dispatchEvent(new Event('fleet:dashboard-connect-start'))
+  $('main').innerHTML='<section class="sync-login" aria-hidden="true"></section>'
   try{
-   if(new URLSearchParams(location.search).get('sync')==='1'){
+   if(loginTransition){
     put(flag,'')
     await api('',{action:'signin'})
     // Switching modes clears only the old auto-login marker.
     try{sessionStorage.removeItem('gridbot.active');localStorage.removeItem('gridbot.active')}catch{}
    }
    await load(true)
-   if(new URLSearchParams(location.search).get('sync')==='1')history.replaceState(null,'',location.pathname+location.hash)
+   if(loginTransition)history.replaceState(null,'',location.pathname+location.hash)
    selected=-1;page=period=0
    document.body.classList.remove('account-page')
    $('meta[name="theme-color"]').content='#141519'

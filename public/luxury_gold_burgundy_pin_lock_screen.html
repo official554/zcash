@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enter PIN — Luxury Lock Screen</title>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* =====================================================================
+       RESET & BASE VIEWPORT
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: #fff9f2;
+      user-select: none;
+    }
+
+    /* =====================================================================
+       1. OUTER FRAME (METALLIC CHAMPAGNE-GOLD BORDER)
+       Double-wrapper / pseudo-element gradient border for crisp radius
+       ===================================================================== */
+    .phone-frame {
+      position: relative;
+      width: 360px;
+      max-width: 92vw;
+      min-height: 730px;
+      max-height: 95vh;
+      aspect-ratio: 9 / 17.8;
+      border-radius: 40px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.9),
+        0 0 40px rgba(120, 42, 48, 0.14);
+
+      /* 2. CARD INTERIOR ATMOSPHERIC GRADIENT BACKGROUND */
+      background-color: #09090d;
+      background-image:
+        /* Faint warm bottom edge sheen */
+        radial-gradient(ellipse 62% 18% at 50% 100%, rgba(130, 86, 56, 0.26) 0%, transparent 75%),
+        /* Warm crimson halo centered behind the coin emblem */
+        radial-gradient(circle at 50% 21%, rgba(168, 30, 38, 0.56) 0%, rgba(108, 17, 27, 0.30) 27%, transparent 56%),
+        /* Top-left wine glow */
+        radial-gradient(ellipse 85% 52% at 20% 18%, #5f1d27 0%, #3a0f18 45%, transparent 80%),
+        /* Bottom-left subtle burgundy mist */
+        radial-gradient(ellipse 75% 44% at 18% 84%, rgba(76, 22, 32, 0.72) 0%, rgba(42, 13, 21, 0.38) 55%, transparent 86%),
+        /* Bottom-right deep midnight indigo */
+        radial-gradient(ellipse 70% 42% at 82% 86%, rgba(16, 18, 30, 0.85) 0%, transparent 82%),
+        /* Deep cool charcoal-navy right side */
+        radial-gradient(ellipse 68% 72% at 88% 44%, #131624 0%, #0a0c15 52%, transparent 85%);
+    }
+
+    /* Crisp 1.8px metallic champagne-gold gradient border via masked pseudo-element */
+    .phone-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 40px;
+      padding: 1.8px;
+      background: linear-gradient(
+        142deg,
+        #f5db9e 0%,
+        #e6be72 18%,
+        #8f6f52 38%,
+        #3a2e34 55%,
+        #5e453b 74%,
+        #caa262 89%,
+        #f0d494 100%
+      );
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Inner layout container that stays centered & responsive */
+    .screen-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 44px;
+      padding-bottom: 24px;
+      padding-left: 20px;
+      padding-right: 20px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .screen-content::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* =====================================================================
+       3. GOLD COIN EMBLEM
+       ===================================================================== */
+    .coin-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter:
+        drop-shadow(0 0 22px rgba(215, 148, 50, 0.42))
+        drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+    }
+
+    .coin-svg {
+      width: 152px;
+      height: 152px;
+      display: block;
+    }
+
+    /* =====================================================================
+       4. TYPOGRAPHY SECTION
+       ===================================================================== */
+    .heading-group {
+      text-align: center;
+      margin-top: 24px;
+      flex-shrink: 0;
+    }
+
+    .eyebrow {
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.19em;
+      text-transform: uppercase;
+      color: #e8dfd1;
+      line-height: 1.2;
+    }
+
+    .main-title {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: #fff9f2;
+      margin-top: 6px;
+      line-height: 1.15;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .subtitle {
+      font-size: 12.5px;
+      font-weight: 400;
+      color: #cec2b5;
+      margin-top: 10px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       5. PIN INDICATOR DOTS
+       ===================================================================== */
+    .pin-section {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 26px;
+      flex-shrink: 0;
+    }
+
+    .pin-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .pin-dot {
+      width: 11.5px;
+      height: 11.5px;
+      border-radius: 50%;
+      background: transparent;
+      border: 1.5px solid rgba(235, 210, 168, 0.78);
+      box-shadow: 0 0 6px rgba(235, 210, 168, 0.18);
+      transition:
+        transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background 0.18s ease,
+        box-shadow 0.18s ease,
+        border-color 0.18s ease;
+    }
+
+    .pin-dot.filled {
+      border-color: transparent;
+      background: radial-gradient(circle at 38% 35%, #fff8dc 0%, #f5cd74 52%, #c98e32 100%);
+      box-shadow:
+        0 0 9px rgba(248, 206, 108, 0.9),
+        0 0 18px rgba(224, 158, 52, 0.55);
+      transform: scale(1.12);
+    }
+
+    .pin-dot.pop {
+      animation: dotPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .pin-dot.error {
+      border-color: rgba(255, 107, 114, 0.95);
+      background: radial-gradient(circle at 38% 35%, #ffd2d4 0%, #e85560 55%, #991e28 100%);
+      box-shadow:
+        0 0 10px rgba(235, 76, 86, 0.85),
+        0 0 20px rgba(190, 38, 48, 0.5);
+    }
+
+    .pin-dot.success {
+      border-color: transparent;
+      background: radial-gradient(circle at 38% 35%, #ffffff 0%, #ffe293 48%, #d99b34 100%);
+      box-shadow:
+        0 0 14px rgba(255, 224, 130, 1),
+        0 0 26px rgba(232, 168, 58, 0.78);
+      transform: scale(1.22);
+    }
+
+    .pin-dots.shake {
+      animation: shakeX 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Non-shifting inline status message below dots */
+    .status-msg {
+      position: absolute;
+      top: 20px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: #ff9ca3;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.22s ease;
+    }
+    .status-msg.visible {
+      opacity: 1;
+    }
+
+    @keyframes dotPop {
+      0% { transform: scale(0.85); }
+      55% { transform: scale(1.32); }
+      100% { transform: scale(1.12); }
+    }
+
+    @keyframes shakeX {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(5px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-7px, 0, 0); }
+      40%, 60% { transform: translate3d(7px, 0, 0); }
+    }
+
+    /* =====================================================================
+       6. 3x4 NUMERIC KEYPAD
+       ===================================================================== */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 68px);
+      column-gap: 24px;
+      row-gap: 17px;
+      justify-content: center;
+      margin-top: 34px;
+      flex-shrink: 0;
+    }
+
+    .key-btn {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      font-size: 27px;
+      font-weight: 700;
+      color: #fffaf2;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      background: radial-gradient(
+        circle at 34% 28%,
+        rgba(82, 70, 65, 0.34) 0%,
+        rgba(30, 26, 33, 0.55) 60%,
+        rgba(16, 14, 20, 0.74) 100%
+      );
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow:
+        inset 0 1px 6px rgba(255, 224, 158, 0.25),
+        inset 0 -2px 8px rgba(208, 154, 68, 0.22),
+        0 6px 14px rgba(0, 0, 0, 0.38);
+      transition:
+        transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.16s ease,
+        background 0.16s ease;
+    }
+
+    /* Metallic champagne-gold gradient rim (~1.5px) via masked pseudo-element */
+    .key-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      padding: 1.5px;
+      background: linear-gradient(
+        148deg,
+        #fae2a8 0%,
+        #9b7340 28%,
+        #6d5234 50%,
+        #c89d58 76%,
+        #f8df9f 100%
+      );
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: 0.96;
+      transition: opacity 0.16s ease, filter 0.16s ease;
+    }
+
+    .key-btn:hover {
+      background: radial-gradient(
+        circle at 34% 28%,
+        rgba(116, 94, 78, 0.44) 0%,
+        rgba(42, 35, 42, 0.62) 60%,
+        rgba(22, 18, 25, 0.78) 100%
+      );
+      box-shadow:
+        inset 0 1px 8px rgba(255, 232, 178, 0.38),
+        inset 0 -2px 10px rgba(224, 168, 72, 0.32),
+        0 8px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .key-btn:active,
+    .key-btn.pressed {
+      transform: scale(0.94);
+      box-shadow:
+        inset 0 0 14px rgba(248, 206, 108, 0.48),
+        0 3px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .key-btn:active::before,
+    .key-btn.pressed::before {
+      filter: brightness(1.22);
+    }
+
+    /* Transparent icon buttons (Face ID & Backspace) */
+    .icon-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #d9b372;
+      transition: transform 0.15s ease, color 0.18s ease, filter 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      color: #f6d998;
+      filter: drop-shadow(0 0 8px rgba(240, 194, 104, 0.45));
+    }
+
+    .icon-btn:active {
+      transform: scale(0.91);
+    }
+
+    .icon-btn svg {
+      width: 32px;
+      height: 32px;
+      display: block;
+    }
+
+    .icon-btn.scanning {
+      animation: faceScanPulse 0.65s ease-in-out infinite alternate;
+      color: #ffe39e;
+    }
+
+    @keyframes faceScanPulse {
+      from {
+        transform: scale(0.96);
+        filter: drop-shadow(0 0 4px rgba(245, 205, 116, 0.45));
+      }
+      to {
+        transform: scale(1.1);
+        filter: drop-shadow(0 0 14px rgba(255, 222, 132, 0.95));
+      }
+    }
+
+    /* =====================================================================
+       7. BOTTOM ACTION LINK
+       ===================================================================== */
+    .forgot-wrap {
+      margin-top: auto;
+      padding-top: 24px;
+      padding-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .forgot-btn {
+      background: none;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 400;
+      color: #d8cab6;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-color: rgba(216, 202, 182, 0.65);
+      transition: color 0.2s ease, text-decoration-color 0.2s ease;
+    }
+
+    .forgot-btn:hover {
+      color: #f5d896;
+      text-decoration-color: rgba(245, 216, 150, 0.9);
+    }
+
+    /* =====================================================================
+       8. IN-CARD OVERLAYS (UNLOCKED & FORGOT PIN MODAL)
+       ===================================================================== */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      text-align: center;
+      background: rgba(10, 9, 14, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay-card {
+      position: relative;
+      width: 100%;
+      max-width: 286px;
+      padding: 32px 24px;
+      border-radius: 26px;
+      background: linear-gradient(
+        160deg,
+        rgba(56, 24, 30, 0.55) 0%,
+        rgba(18, 18, 28, 0.78) 100%
+      );
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+      transform: translateY(12px) scale(0.96);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay.active .overlay-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .overlay-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      padding: 1.4px;
+      background: linear-gradient(
+        145deg,
+        rgba(248, 222, 160, 0.85) 0%,
+        rgba(110, 82, 54, 0.45) 48%,
+        rgba(218, 174, 96, 0.75) 100%
+      );
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .overlay-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 228, 152, 0.24), rgba(145, 96, 30, 0.14));
+      border: 1.5px solid rgba(242, 202, 118, 0.72);
+      box-shadow: 0 0 24px rgba(226, 168, 62, 0.35);
+      color: #f6d586;
+    }
+
+    .overlay-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff8ee;
+      letter-spacing: -0.01em;
+    }
+
+    .overlay-desc {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #d4c6b8;
+    }
+
+    .demo-pin-pill {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      padding-left: calc(20px + 0.28em);
+      color: #ffe39e;
+      background: rgba(255, 214, 128, 0.1);
+      border: 1px solid rgba(240, 196, 108, 0.45);
+    }
+
+    .overlay-btn {
+      position: relative;
+      margin-top: 24px;
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #fff8ec;
+      background: linear-gradient(180deg, rgba(168, 122, 52, 0.42) 0%, rgba(74, 52, 26, 0.65) 100%);
+      box-shadow:
+        inset 0 1px 4px rgba(255, 232, 175, 0.45),
+        0 6px 16px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, filter 0.18s ease;
+    }
+
+    .overlay-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      padding: 1.3px;
+      background: linear-gradient(145deg, #fae2a8 0%, #9b7340 50%, #f5d896 100%);
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .overlay-btn:hover {
+      filter: brightness(1.16);
+    }
+
+    .overlay-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* =====================================================================
+       RESPONSIVE TWEAKS FOR SHORT / NARROW SCREENS
+       ===================================================================== */
+    @media (max-height: 750px) {
+      .phone-frame {
+        min-height: 0;
+        height: 94vh;
+        aspect-ratio: auto;
+      }
+      .screen-content {
+        padding-top: 28px;
+        padding-bottom: 18px;
+      }
+      .coin-svg {
+        width: 132px;
+        height: 132px;
+      }
+      .heading-group {
+        margin-top: 16px;
+      }
+      .pin-section {
+        margin-top: 20px;
+      }
+      .keypad {
+        margin-top: 24px;
+        row-gap: 13px;
+        column-gap: 22px;
+      }
+      .key-btn, .icon-btn {
+        width: 62px;
+        height: 62px;
+      }
+      .forgot-wrap {
+        padding-top: 18px;
+      }
+    }
+
+    @media (max-width: 370px) {
+      .keypad {
+        grid-template-columns: repeat(3, 62px);
+        column-gap: 18px;
+        row-gap: 14px;
+      }
+      .key-btn, .icon-btn {
+        width: 62px;
+        height: 62px;
+      }
+      .key-btn {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="phone-frame" aria-label="PIN Lock Screen">
+    <div class="screen-content">
+      <!-- 3. Gold Coin Emblem (Inline SVG) -->
+      <div class="coin-wrapper" id="coinEmblem">
+        <svg class="coin-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gold Z Emblem">
+          <defs>
+            <!-- Outer thick beveled gold rim gradient -->
+            <linearGradient id="outerGoldRim" x1="15%" y1="10%" x2="88%" y2="92%">
+              <stop offset="0%" stop-color="#fff3be" />
+              <stop offset="16%" stop-color="#f2cf78" />
+              <stop offset="38%" stop-color="#c98828" />
+              <stop offset="56%" stop-color="#6b410a" />
+              <stop offset="76%" stop-color="#b97b22" />
+              <stop offset="92%" stop-color="#f4d07c" />
+              <stop offset="100%" stop-color="#fff0b8" />
+            </linearGradient>
+
+            <!-- Outer bevel highlight counter-gradient -->
+            <linearGradient id="outerBevelInner" x1="85%" y1="15%" x2="15%" y2="85%">
+              <stop offset="0%" stop-color="#5c3608" />
+              <stop offset="28%" stop-color="#d49635" />
+              <stop offset="55%" stop-color="#fae19a" />
+              <stop offset="80%" stop-color="#9e6416" />
+              <stop offset="100%" stop-color="#fff3be" />
+            </linearGradient>
+
+            <!-- Inner smooth polished gold bezel -->
+            <linearGradient id="innerBezelGold" x1="18%" y1="12%" x2="86%" y2="90%">
+              <stop offset="0%" stop-color="#fff5c8" />
+              <stop offset="22%" stop-color="#e9bd5c" />
+              <stop offset="52%" stop-color="#9b6114" />
+              <stop offset="78%" stop-color="#e8bc5c" />
+              <stop offset="100%" stop-color="#fff0b3" />
+            </linearGradient>
+
+            <!-- Minted tick mark gradient -->
+            <linearGradient id="tickGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff2ba" />
+              <stop offset="55%" stop-color="#d69c3c" />
+              <stop offset="100%" stop-color="#7d4c10" />
+            </linearGradient>
+
+            <!-- Deep ruby-crimson center disk -->
+            <radialGradient id="rubyDisk" cx="38%" cy="32%" r="72%" fx="34%" fy="28%">
+              <stop offset="0%" stop-color="#b8232a" />
+              <stop offset="32%" stop-color="#8c1218" />
+              <stop offset="68%" stop-color="#4d070b" />
+              <stop offset="100%" stop-color="#160203" />
+            </radialGradient>
+
+            <!-- Glossy glass crescent highlight -->
+            <linearGradient id="rubyGloss" x1="18%" y1="12%" x2="72%" y2="68%">
+              <stop offset="0%" stop-color="rgba(255, 224, 226, 0.34)" />
+              <stop offset="48%" stop-color="rgba(255, 196, 200, 0.08)" />
+              <stop offset="100%" stop-color="rgba(255, 255, 255, 0)" />
+            </linearGradient>
+
+            <!-- Bold 3D metallic gold Z gradient -->
+            <linearGradient id="zGoldFace" x1="18%" y1="8%" x2="82%" y2="92%">
+              <stop offset="0%" stop-color="#fff6c9" />
+              <stop offset="28%" stop-color="#f0c660" />
+              <stop offset="62%" stop-color="#c48520" />
+              <stop offset="100%" stop-color="#8d5710" />
+            </linearGradient>
+
+            <!-- Z top-left specular bevel edge -->
+            <linearGradient id="zEdgeHighlight" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fffbe0" stop-opacity="0.95" />
+              <stop offset="50%" stop-color="#f5d178" stop-opacity="0.35" />
+              <stop offset="100%" stop-color="#6b3e08" stop-opacity="0.6" />
+            </linearGradient>
+
+            <!-- Soft dark drop shadow for Z onto ruby face -->
+            <filter id="zDropShadow" x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="#0b0001" flood-opacity="0.72" />
+            </filter>
+
+            <!-- Clip path for ruby center -->
+            <clipPath id="rubyClip">
+              <circle cx="100" cy="100" r="60" />
+            </clipPath>
+          </defs>
+
+          <!-- a) Outer thick beveled 3D metallic gold rim -->
+          <circle cx="100" cy="100" r="94" fill="url(#outerGoldRim)" />
+          <circle cx="100" cy="100" r="88.5" fill="none" stroke="url(#outerBevelInner)" stroke-width="5.5" opacity="0.72" />
+
+          <!-- b) Thin recessed dark bronze groove ring -->
+          <circle cx="100" cy="100" r="81" fill="#3b2206" stroke="#4a2c08" stroke-width="2" />
+
+          <!-- c) Ornate minted/braided inner coin ring -->
+          <circle cx="100" cy="100" r="74" fill="none" stroke="#5c360b" stroke-width="10" />
+          <g id="coinTicks"></g>
+
+          <!-- d) Smooth polished bright gold inner bezel ring -->
+          <circle cx="100" cy="100" r="69" fill="url(#innerBezelGold)" />
+          <circle cx="100" cy="100" r="62.5" fill="#2c1604" />
+
+          <!-- e) Glossy deep ruby-crimson center disk -->
+          <circle cx="100" cy="100" r="60" fill="url(#rubyDisk)" />
+
+          <!-- f) Curved glossy specular glass highlight crescent -->
+          <g clip-path="url(#rubyClip)">
+            <ellipse cx="78" cy="56" rx="54" ry="30" transform="rotate(-26 78 56)" fill="url(#rubyGloss)" />
+            <!-- Subtle dark vignette edge inside ruby bezel -->
+            <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(18, 2, 4, 0.72)" stroke-width="4" />
+          </g>
+
+          <!-- g) Centered bold 3D metallic gold stylized "Z" emblem with top & bottom prongs -->
+          <g filter="url(#zDropShadow)">
+            <path
+              d="M 92 50
+                 H 108
+                 V 63
+                 H 130
+                 V 79
+                 L 87 121
+                 H 130
+                 V 137
+                 H 108
+                 V 150
+                 H 92
+                 V 137
+                 H 70
+                 V 121
+                 L 113 79
+                 H 70
+                 V 63
+                 H 92
+                 Z"
+              fill="url(#zGoldFace)"
+              stroke="url(#zEdgeHighlight)"
+              stroke-width="1.2"
+              stroke-linejoin="miter"
+            />
+          </g>
+        </svg>
+      </div>
+
+      <!-- 4. Typography Section -->
+      <header class="heading-group">
+        <p class="eyebrow">WELCOME BACK</p>
+        <h1 class="main-title">Enter PIN</h1>
+        <p class="subtitle">Enter your 4-digit security PIN to unlock</p>
+      </header>
+
+      <!-- 5. PIN Indicator Dots -->
+      <section class="pin-section" aria-label="PIN Progress">
+        <div class="pin-dots" id="pinDots">
+          <span class="pin-dot" data-index="0"></span>
+          <span class="pin-dot" data-index="1"></span>
+          <span class="pin-dot" data-index="2"></span>
+          <span class="pin-dot" data-index="3"></span>
+        </div>
+        <div class="status-msg" id="statusMsg" role="status" aria-live="polite">Incorrect PIN. Try again.</div>
+      </section>
+
+      <!-- 6. 3x4 Numeric Keypad -->
+      <section class="keypad" aria-label="Numeric Keypad">
+        <button class="key-btn" type="button" data-digit="1">1</button>
+        <button class="key-btn" type="button" data-digit="2">2</button>
+        <button class="key-btn" type="button" data-digit="3">3</button>
+        <button class="key-btn" type="button" data-digit="4">4</button>
+        <button class="key-btn" type="button" data-digit="5">5</button>
+        <button class="key-btn" type="button" data-digit="6">6</button>
+        <button class="key-btn" type="button" data-digit="7">7</button>
+        <button class="key-btn" type="button" data-digit="8">8</button>
+        <button class="key-btn" type="button" data-digit="9">9</button>
+
+        <!-- Row 4, Col 1: Face ID Button -->
+        <button class="icon-btn" id="faceIdBtn" type="button" aria-label="Unlock with Face ID">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <!-- 4 rounded corner brackets -->
+            <path d="M5 11V8.5A3.5 3.5 0 0 1 8.5 5H11" />
+            <path d="M21 5h2.5A3.5 3.5 0 0 1 27 8.5V11" />
+            <path d="M27 21v2.5a3.5 3.5 0 0 1-3.5 3.5H21" />
+            <path d="M11 27H8.5A3.5 3.5 0 0 1 5 23.5V21" />
+            <!-- Two short vertical eyes -->
+            <path d="M11.6 12.2v2.4" />
+            <path d="M20.4 12.2v2.4" />
+            <!-- Vertical nose curving slightly left at bottom -->
+            <path d="M16 12.2v5.1a1.3 1.3 0 0 1-1.3 1.3h-.4" />
+            <!-- Gentle smile curve -->
+            <path d="M12.2 21.1a5.2 5.2 0 0 0 7.6 0" />
+          </svg>
+        </button>
+
+        <!-- Row 4, Col 2: 0 Button -->
+        <button class="key-btn" type="button" data-digit="0">0</button>
+
+        <!-- Row 4, Col 3: Backspace Button -->
+        <button class="icon-btn" id="backspaceBtn" type="button" aria-label="Delete last digit">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Left-pointing pentagon/tag outline -->
+            <path d="M11.6 8.2h13.2a2.4 2.4 0 0 1 2.4 2.4v10.8a2.4 2.4 0 0 1-2.4 2.4H11.6a2.4 2.4 0 0 1-1.8-.8l-5.2-5.7a2 2 0 0 1 0-2.6l5.2-5.7a2.4 2.4 0 0 1 1.8-.8Z" />
+            <!-- Centered X cross -->
+            <path d="M15.2 13.1l5.6 5.8" />
+            <path d="M20.8 13.1l-5.6 5.8" />
+          </svg>
+        </button>
+      </section>
+
+      <!-- 7. Bottom Action Link -->
+      <div class="forgot-wrap">
+        <button class="forgot-btn" id="forgotBtn" type="button">Forgot PIN?</button>
+      </div>
+    </div>
+
+    <!-- In-Card Overlay: Unlocked State -->
+    <div class="overlay" id="unlockedOverlay" aria-hidden="true">
+      <div class="overlay-card">
+        <div class="overlay-icon">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </div>
+        <h2 class="overlay-title">Unlocked</h2>
+        <p class="overlay-desc">Identity verified. Welcome back to your secure vault.</p>
+        <button class="overlay-btn" id="lockAgainBtn" type="button">Lock Again</button>
+      </div>
+    </div>
+
+    <!-- In-Card Overlay: Forgot PIN Modal -->
+    <div class="overlay" id="forgotOverlay" aria-hidden="true">
+      <div class="overlay-card">
+        <div class="overlay-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <h2 class="overlay-title">Demo PIN</h2>
+        <p class="overlay-desc">Enter the 4-digit security code below to unlock this screen.</p>
+        <div class="demo-pin-pill">1234</div>
+        <button class="overlay-btn" id="gotItBtn" type="button">Got it</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      // ===================================================================
+      // 1. Generate 52 ornate slanted minted coin tick marks around r=79..69
+      // ===================================================================
+      const coinTicks = document.getElementById('coinTicks');
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const TICK_COUNT = 52;
+
+      for (let i = 0; i < TICK_COUNT; i++) {
+        const angleDeg = (360 / TICK_COUNT) * i;
+        const tick = document.createElementNS(SVG_NS, 'line');
+        tick.setAttribute('x1', '100');
+        tick.setAttribute('y1', '21.8');
+        tick.setAttribute('x2', '102.2');
+        tick.setAttribute('y2', '30.5');
+        tick.setAttribute('stroke', 'url(#tickGold)');
+        tick.setAttribute('stroke-width', '2.1');
+        tick.setAttribute('stroke-linecap', 'round');
+        tick.setAttribute('transform', `rotate(${angleDeg} 100 100)`);
+        coinTicks.appendChild(tick);
+      }
+
+      // ===================================================================
+      // 2. Interactive PIN State & Logic
+      // ===================================================================
+      const VALID_PIN = '1234';
+      const MAX_LEN = 4;
+
+      // IMPORTANT INITIAL STATE: Start with 2 digits entered ("12")
+      // so the first 2 dots glow gold and the last 2 are hollow.
+      let pin = '12';
+      let isBusy = false;
+
+      const dotEls = Array.from(document.querySelectorAll('.pin-dot'));
+      const pinDotsContainer = document.getElementById('pinDots');
+      const statusMsg = document.getElementById('statusMsg');
+      const digitButtons = document.querySelectorAll('.key-btn[data-digit]');
+      const backspaceBtn = document.getElementById('backspaceBtn');
+      const faceIdBtn = document.getElementById('faceIdBtn');
+      const forgotBtn = document.getElementById('forgotBtn');
+      const unlockedOverlay = document.getElementById('unlockedOverlay');
+      const forgotOverlay = document.getElementById('forgotOverlay');
+      const lockAgainBtn = document.getElementById('lockAgainBtn');
+      const gotItBtn = document.getElementById('gotItBtn');
+
+      function renderDots(animateIndex = -1, stateClass = '') {
+        dotEls.forEach((dot, idx) => {
+          dot.classList.remove('filled', 'pop', 'error', 'success');
+          if (stateClass === 'error') {
+            dot.classList.add('error');
+            return;
+          }
+          if (stateClass === 'success') {
+            dot.classList.add('success');
+            return;
+          }
+          if (idx < pin.length) {
+            dot.classList.add('filled');
+            if (idx === animateIndex) {
+              // Trigger reflow so animation replays cleanly
+              void dot.offsetWidth;
+              dot.classList.add('pop');
+            }
+          }
+        });
+      }
+
+      function showErrorMessage(show) {
+        statusMsg.classList.toggle('visible', show);
+      }
+
+      function triggerUnlock() {
+        isBusy = true;
+        showErrorMessage(false);
+        renderDots(-1, 'success');
+        setTimeout(() => {
+          unlockedOverlay.classList.add('active');
+          unlockedOverlay.setAttribute('aria-hidden', 'false');
+          isBusy = false;
+        }, 320);
+      }
+
+      function triggerError() {
+        isBusy = true;
+        renderDots(-1, 'error');
+        showErrorMessage(true);
+        pinDotsContainer.classList.remove('shake');
+        void pinDotsContainer.offsetWidth;
+        pinDotsContainer.classList.add('shake');
+
+        setTimeout(() => {
+          pin = '';
+          renderDots();
+          isBusy = false;
+        }, 560);
+
+        setTimeout(() => {
+          showErrorMessage(false);
+        }, 1900);
+      }
+
+      function handleDigit(digit) {
+        if (isBusy) return;
+        if (unlockedOverlay.classList.contains('active') || forgotOverlay.classList.contains('active')) return;
+        if (pin.length >= MAX_LEN) return;
+
+        showErrorMessage(false);
+        pin += digit;
+        renderDots(pin.length - 1);
+
+        if (pin.length === MAX_LEN) {
+          if (pin === VALID_PIN) {
+            triggerUnlock();
+          } else {
+            triggerError();
+          }
+        }
+      }
+
+      function handleBackspace() {
+        if (isBusy) return;
+        if (unlockedOverlay.classList.contains('active') || forgotOverlay.classList.contains('active')) return;
+        if (pin.length === 0) return;
+
+        pin = pin.slice(0, -1);
+        renderDots();
+      }
+
+      // Click / Tap listeners for numeric keys
+      digitButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          handleDigit(btn.dataset.digit);
+        });
+      });
+
+      backspaceBtn.addEventListener('click', handleBackspace);
+
+      // Face ID quick pulsing scan + unlock
+      faceIdBtn.addEventListener('click', () => {
+        if (isBusy) return;
+        if (unlockedOverlay.classList.contains('active') || forgotOverlay.classList.contains('active')) return;
+
+        isBusy = true;
+        faceIdBtn.classList.add('scanning');
+        showErrorMessage(false);
+
+        setTimeout(() => {
+          faceIdBtn.classList.remove('scanning');
+          pin = VALID_PIN;
+          triggerUnlock();
+        }, 720);
+      });
+
+      // Forgot PIN modal open/close
+      forgotBtn.addEventListener('click', () => {
+        forgotOverlay.classList.add('active');
+        forgotOverlay.setAttribute('aria-hidden', 'false');
+      });
+
+      gotItBtn.addEventListener('click', () => {
+        forgotOverlay.classList.remove('active');
+        forgotOverlay.setAttribute('aria-hidden', 'true');
+      });
+
+      // Lock Again button resets cleanly to empty dots
+      lockAgainBtn.addEventListener('click', () => {
+        unlockedOverlay.classList.remove('active');
+        unlockedOverlay.setAttribute('aria-hidden', 'true');
+        pin = '';
+        showErrorMessage(false);
+        renderDots();
+      });
+
+      // Close modal on backdrop tap
+      forgotOverlay.addEventListener('click', (e) => {
+        if (e.target === forgotOverlay) {
+          forgotOverlay.classList.remove('active');
+          forgotOverlay.setAttribute('aria-hidden', 'true');
+        }
+      });
+
+      // Full keyboard support (0-9, Backspace, Enter)
+      document.addEventListener('keydown', (e) => {
+        if (forgotOverlay.classList.contains('active')) {
+          if (e.key === 'Escape' || e.key === 'Enter') {
+            forgotOverlay.classList.remove('active');
+            forgotOverlay.setAttribute('aria-hidden', 'true');
+          }
+          return;
+        }
+
+        if (unlockedOverlay.classList.contains('active')) {
+          if (e.key === 'Enter' || e.key === 'Escape') {
+            lockAgainBtn.click();
+          }
+          return;
+        }
+
+        if (e.key >= '0' && e.key <= '9') {
+          const btn = document.querySelector(`.key-btn[data-digit="${e.key}"]`);
+          if (btn) {
+            btn.classList.add('pressed');
+            setTimeout(() => btn.classList.remove('pressed'), 120);
+          }
+          handleDigit(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          handleBackspace();
+        } else if (e.key === 'Enter' && pin.length === MAX_LEN) {
+          if (pin === VALID_PIN) {
+            triggerUnlock();
+          } else {
+            triggerError();
+          }
+        }
+      });
+
+      // Initial render (shows first 2 dots filled glowing gold, last 2 hollow)
+      renderDots();
+    })();
+  </script>
+</body>
+</html>

@@ -90,7 +90,7 @@
 </main>
 @if ($mode === 'login')
     <x-auth-loading-screen />
-    <script src="{{ asset('auth-loading.js') }}?v=6" defer></script>
+    <script src="{{ asset('auth-loading.js') }}?v=8" defer></script>
 @endif
 </body>
 </html>
