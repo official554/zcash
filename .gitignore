@@ -41,6 +41,7 @@ yarn-error.log*
 /.codex/
 /outputs/
 /work/
+/public/Untitled L8.gif
 
 # OS metadata
 .DS_Store

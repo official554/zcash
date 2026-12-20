@@ -2,29 +2,19 @@ function art(name,size=38){return '<img class="assetIcon" src="icons/'+name+'.we
 const $=q=>document.querySelector(q),modal=$('dialog'),money=n=>'₱'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),day=simulator.day
 const {bots,botModels,cost,rate,activityName}=simulator
 const artwork = [
- {tone:'#d4f6b8', src:'bots/sprout-trial.png', alt:'Lime green robot with a flexible neck', face:'52% 1% / 248%', role:'Micro Mining Agent'},
- {tone:'#bae6ff', src:'bots/scout.webp', alt:'Blue robot cat with glowing whiskers', face:'56% 0% / 138%'},
- {tone:'#ffebad', src:'bots/spark.webp', face:'47% 0% / 202%', alt:'Silver and yellow robot waving'},
- {tone:'#ffc7ca', src:'bots/bolt.webp', face:'49% 0% / 184%', alt:'Red and white robot cheering'},
- {tone:'#ddd1ff', src:'bots/mechanic.webp', alt:'Round purple robot with a glowing chest panel', face:'48% 0% / 166%'},
- {tone:'#adedef', src:'bots/navigator.webp', alt:'Tall teal robot with an outstretched hand', face:'43% 0% / 324%'},
- {tone:'#ffdfbd', src:'bots/guardian.webp', alt:'Orange robot giving a thumbs-up', face:'52% -10% / 175%'},
- {tone:'#ffe3a5', src:'bots/captain.webp?v=gold', alt:'Black and gold robot hovering on two glowing thrusters', face:'50% -4% / 199%'}
+ {tone:'#d4f6b8', src:'bots/pixel-new.webp', alt:'Silver humanoid robot with green lights', face:'50% 0% / 100%', role:'Micro Mining Agent'},
+ {tone:'#bae6ff', src:'bots/echo-new.webp', alt:'Silver humanoid robot with blue lights', face:'50% 0% / 100%'},
+ {tone:'#ffebad', src:'bots/spark-new.webp', alt:'Dark metallic humanoid robot with gold lights', face:'50% 0% / 100%'},
+ {tone:'#ffc7ca', src:'bots/bolt-new.webp', alt:'Black humanoid robot with red lights', face:'50% 0% / 100%'},
+ {tone:'#ddd1ff', src:'bots/nova-new.webp', alt:'White humanoid robot with orange lights', face:'50% 0% / 100%'},
+ {tone:'#adedef', src:'bots/nexus-new.webp', alt:'Dark humanoid robot with purple lights', face:'50% 0% / 100%'},
+ {tone:'#ffdfbd', src:'bots/titan-new.webp', alt:'Armored dark robot with gold lights', face:'50% 0% / 100%'},
+ {tone:'#ffe3a5', src:'bots/omega-new.webp', alt:'Silver and black humanoid robot', face:'50% 0% / 100%'}
 ]
 function botImage(i){
- const {src,sprite}=artwork[i]
+ const {src}=artwork[i]
  const alt=bots[i]+' — '+artwork[i].alt
- if(i===0){
-  return `<span class="botArt sproutArt">
-   <span class="sproutArm" aria-hidden="true">
-    <img class="sproutLink" src="${src}" alt="">
-    <img class="sproutHand" src="${src}" alt="">
-   </span>
-   <img class="sproutBody" src="${src}" alt="${alt}">
-   <img class="sproutHead" src="${src}" alt="">
-  </span>`
- }
- return movingBot(botModels[i],{src,sprite,alt})
+ return `<img class="botArt newBotArt" data-bot-level="${i+1}" src="${src}" alt="${alt}">`
 }
 
 // Paths follow the joints on the original artwork. Both views use the same
@@ -126,8 +116,8 @@ function captainFlight(alt,image,cuts,layers){
  </svg>`
 }
 function botAvatar(i){
- const {src,face,tone,sprite}=artwork[i]
- const crop=src?`url(${src}) ${face}`:`url(2.webp) ${48-sprite[0]}px ${55-sprite[1]}px`
+ const {src,face,tone}=artwork[i]
+ const crop=`url(${src}) ${face}`
  return `<span class="bubble" aria-hidden="true" style="background:${tone} ${crop} no-repeat"></span>`
 }
 
@@ -861,6 +851,41 @@ document.addEventListener('visibilitychange',()=>{
 })
 resetInactivityTimer()
 
+function addL8View(host){
+ const stage=host.querySelector('.op-stage')
+ const liveSwitch=host.querySelector('.op-switch')
+ if(!stage||!liveSwitch)return
+ const controls=document.createElement('div')
+ controls.className='op-view-switch'
+ controls.setAttribute('role','group')
+ controls.setAttribute('aria-label','Mining center view')
+ controls.innerHTML='<button type="button" data-view="workstation" aria-pressed="true">3D Workstation</button><button type="button" data-view="l8" aria-pressed="false">L8 Animation</button>'
+ const image=document.createElement('img')
+ image.className='op-l8-view'
+ image.alt='Animated L8 mining view'
+ image.loading='lazy'
+ image.dataset.src='ops/l8-mining.webp'
+ image.addEventListener('error',()=>{
+  image.classList.add('is-error')
+  const message=document.createElement('p')
+  message.className='op-l8-error'
+  message.setAttribute('role','alert')
+  message.textContent='L8 animation could not be loaded.'
+  stage.querySelector('.op-l8-error')?.remove()
+  stage.append(message)
+ })
+ stage.append(image)
+ controls.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-view]')
+  if(!button)return
+  const showL8=button.dataset.view==='l8'
+  if(showL8&&!image.hasAttribute('src'))image.src=image.dataset.src
+  stage.classList.toggle('is-l8-view',showL8)
+  controls.querySelectorAll('button[data-view]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)))
+ })
+ liveSwitch.insertAdjacentElement('afterend',controls)
+}
+
 async function openCenter(slot){
  const bot=s.fleet[slot]
  if(!bot)return
@@ -869,6 +894,9 @@ async function openCenter(slot){
  const host=$('#operations')
  try{
  const module=await import('./ops/center.js?v=fleet-24h-cycle-6')
- if(host.isConnected&&modal.open)module.open(host,bot,slot,bots[bot.i],cost[bot.i],simulator,fleet,synced.active?()=>synced.preview(slot):null)
+ if(host.isConnected&&modal.open){
+  module.open(host,bot,slot,bots[bot.i],cost[bot.i],simulator,fleet,synced.active?()=>synced.preview(slot):null)
+  if(bot.i===7)addL8View(host)
+ }
  }catch(e){console.error(e);host.innerHTML='Could not load 3D tools. <button onclick="fleet()">Back to fleet</button>'}
 }
