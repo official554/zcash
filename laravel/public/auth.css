@@ -327,6 +327,17 @@ body.account-page.login-page {
     background-size: cover;
 }
 
+@media (max-width: 540px) {
+    body.account-page.login-page {
+        background-image:
+            linear-gradient(rgba(7, 9, 16, .38), rgba(7, 9, 16, .56)),
+            url("/Midnight%20satin%20wave%20gradient.png");
+        background-position: center, center;
+        background-repeat: no-repeat;
+        background-size: cover;
+    }
+}
+
 body.account-page.login-page::before,
 body.account-page.login-page::after {
     display: none;

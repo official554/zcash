@@ -13,7 +13,7 @@
     <meta name="twitter:title" content="ZEC worker">
     <link rel="preload" as="image" href="{{ asset('logo.png') }}">
     <link rel="stylesheet" href="/style.css?v=curtain-9">
-    <link rel="stylesheet" href="/auth.css?v=coin-15">
+    <link rel="stylesheet" href="/auth.css?v=coin-16">
     @if ($mode === 'login')
         <link rel="stylesheet" href="{{ asset('auth-loading.css') }}?v=7">
     @endif
