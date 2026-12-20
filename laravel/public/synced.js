@@ -25,9 +25,9 @@ const synced=(()=>{
   data=null;put(flag,'')
   const token=document.querySelector('meta[name="csrf-token"]')?.content
   try{
-   const response=await fetch('/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-TOKEN':token||'','Accept':'application/json'}})
+   const response=await fetch('/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRF-TOKEN':token||'','Accept':'application/json'},body:new URLSearchParams({_token:token||''})})
    if(!response.ok)throw Error('Could not sign out. Reload and try again.')
-   location.assign('/')
+   location.replace(response.url&&response.url!==location.href?response.url:'/')
   }catch(e){showFailure(e.message||'Could not sign out. Reload and try again.')}
  }
  function showFailure(message,signInRequired=false){

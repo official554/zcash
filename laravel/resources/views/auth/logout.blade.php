@@ -19,7 +19,11 @@
 <main>
     <h1>Sign out?</h1>
     <p>Your Laravel account will be signed out. Any existing browser-local data is left untouched.</p>
-    <form method="post" action="/logout">@csrf<button type="submit">Sign out</button><a href="/admin">Cancel</a></form>
+    <form method="post" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit">Sign out</button>
+        <a href="{{ $cancelTo ?? '/' }}">Cancel</a>
+    </form>
 </main>
 </body>
 </html>

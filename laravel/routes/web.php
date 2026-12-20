@@ -58,7 +58,9 @@ Route::get('/sync', function () {
     return auth()->user()->is_admin ? redirect('/admin') : redirect('/?sync=1');
 });
 Route::get('/signout-with-chatgpt', function () {
-    return auth()->user()->is_admin ? redirect('/admin') : view('auth.logout');
+    return view('auth.logout', [
+        'cancelTo' => auth()->user()->is_admin ? '/admin' : '/',
+    ]);
 })->middleware('auth');
 
 Route::match(['get', 'post'], '/api/fleet', [FleetController::class, 'handle'])

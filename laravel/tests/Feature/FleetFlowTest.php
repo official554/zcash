@@ -822,6 +822,10 @@ final class FleetFlowTest extends TestCase
         $this->get('/operations/'.Str::uuid())->assertForbidden();
         $this->assertDatabaseMissing('members', ['user_id' => $admin->id]);
         $this->withoutVite()->get('/admin')->assertOk();
+        $this->get('/signout-with-chatgpt')
+            ->assertOk()
+            ->assertSee('Sign out?', false)
+            ->assertSee('href="/admin"', false);
 
         $this->post('/logout')->assertRedirect('/');
         $member = User::factory()->create();
