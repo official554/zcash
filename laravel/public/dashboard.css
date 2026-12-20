@@ -88,6 +88,9 @@ body:not(.account-page,.detail)>main{margin-top:24px}
   border-radius:25px;background:#1b1c21ed;backdrop-filter:blur(20px);border:1px solid var(--edge);box-shadow:0 9px 28px #0005
  }
  body:not(.account-page,.detail)>nav button{padding:6px 2px;height:55px;font-size:12px;gap:4px;border-radius:17px}
+ body:not(.account-page,.detail)>nav button img[src^="QR.png"]{
+  transform:scale(1.8);transform-origin:center bottom;position:relative;z-index:2
+ }
  body:not(.account-page,.detail)>nav button.active{background:#302a1d;color:var(--blue)}
  header .fleet-brand{font-size:24px}
 }
