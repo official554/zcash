@@ -495,6 +495,21 @@ body.pin-page {
   }
 }
 
+@media (max-width: 600px) {
+  .pin-screen {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .pin-screen::before {
+    display: none;
+  }
+}
+
 @media (max-width: 350px) {
   body.pin-page {
     padding-inline: 12px;
