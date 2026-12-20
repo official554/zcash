@@ -9,7 +9,7 @@
     <link rel="preload" as="image" href="{{ asset('logo.png') }}">
     <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=1">
     <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
-    <link rel="stylesheet" href="/pin.css?v=8">
+    <link rel="stylesheet" href="/pin.css?v=9">
     @if ($mode === 'login')
         <link rel="stylesheet" href="{{ asset('auth-loading.css') }}?v=7">
     @endif
