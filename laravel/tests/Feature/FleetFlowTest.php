@@ -726,6 +726,7 @@ final class FleetFlowTest extends TestCase
         $this->get('/login/form')
             ->assertOk()
             ->assertSee('class="gate gate-login"', false)
+            ->assertSee('<meta property="og:image" content="'.e(asset('preview.jpeg')).'">', false)
             ->assertSee('name="return_to"', false);
 
         $this->get('/register?invite=ABCDEF123456')
@@ -825,7 +826,11 @@ final class FleetFlowTest extends TestCase
         $this->post('/logout')->assertRedirect('/');
         $member = User::factory()->create();
         $this->actingAs($member);
-        $this->get('/')->assertOk();
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('<meta property="og:image" content="'.e(asset('preview.jpeg')).'">', false)
+            ->assertSee('<meta name="twitter:image" content="'.e(asset('preview.jpeg')).'">', false)
+            ->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
         $this->get('/admin')->assertForbidden();
         $this->getJson('/api/fleet?view=summary')->assertForbidden();
     }

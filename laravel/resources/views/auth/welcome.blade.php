@@ -9,7 +9,14 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
     <title>Welcome · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">
+    <meta property="og:image" content="{{ asset('preview.jpeg') }}">
+    <meta property="og:image:width" content="2814">
+    <meta property="og:image:height" content="1472">
+    <meta property="og:image:alt" content="ZEC worker preview">
     <meta name="twitter:title" content="ZEC worker">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ asset('preview.jpeg') }}">
+    <meta name="twitter:image:alt" content="ZEC worker preview">
     <link rel="preload" as="image" href="/zcash-logo.png">
     <link rel="stylesheet" href="/style.css?v=curtain-9">
     <link rel="stylesheet" href="/auth.css?v=coin-10">
