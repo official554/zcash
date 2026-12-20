@@ -363,7 +363,7 @@ function dashboardHeader(){
   ['Home','home.png?v=nav-1','go(0)',page===0],
   ['Miners','miners.png?v=nav-1','go(1)',page===1],
   ['QR','QR.png?v=nav-2','qr()',false],
-  ['Wallet','wallet%20nav.png?v=nav-1','wallet()',false],
+  ['Activity','activity.png?v=nav-1','activity()',false],
   ['Me','me.png?v=nav-1','go(3)',page===3],
  ]
  $('nav').innerHTML=links.map(([label,image,action,active])=>
