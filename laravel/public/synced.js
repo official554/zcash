@@ -84,7 +84,15 @@ const synced=(()=>{
    $('meta[name="theme-color"]').content='#141519'
    routeBot()
    window.fleetProfile.promptAfterLogin()
-  }catch(e){showFailure(e.message,e.status===401)}
+   document.body.classList.add('auth-dashboard-ready')
+   document.documentElement.dataset.fleetReady='true'
+   document.dispatchEvent(new Event('fleet:dashboard-ready'))
+  }catch(e){
+   showFailure(e.message,e.status===401)
+   document.body.classList.add('auth-dashboard-ready')
+   document.documentElement.dataset.fleetFailed='true'
+   document.dispatchEvent(new Event('fleet:dashboard-error'))
+  }
   finally{busy=false}
  }
  async function refresh(manual=false){

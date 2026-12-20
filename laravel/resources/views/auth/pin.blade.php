@@ -6,9 +6,13 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#101522">
     <title>{{ $mode === 'setup' ? 'Set up your PIN' : 'Enter your PIN' }} · ZEC worker</title>
+    <link rel="preload" as="image" href="{{ asset('logo.png') }}">
     <link rel="icon" type="image/png" sizes="128x128" href="/logo.png?v=logo-2">
     <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
     <link rel="stylesheet" href="/pin.css?v=8">
+    @if ($mode === 'login')
+        <link rel="stylesheet" href="{{ asset('auth-loading.css') }}?v=7">
+    @endif
 </head>
 <body class="pin-page">
     <div class="pin-curtain" aria-hidden="true"></div>
@@ -22,7 +26,7 @@
             {{ $mode === 'setup' ? 'Choose a 4-digit security PIN for this account.' : 'Enter your 4-digit security PIN to unlock.' }}
         </p>
 
-        <form class="pin-form" method="post" action="{{ $mode === 'setup' ? route('pin.setup') : route('pin.login') }}" id="pinForm">
+        <form class="pin-form" method="post" action="{{ $mode === 'setup' ? route('pin.setup') : route('pin.login') }}" id="pinForm" @if ($mode === 'login') data-auth-loading-form @endif>
             @csrf
             <input type="hidden" name="return_to" value="{{ $returnTo }}">
             <input type="hidden" name="pin" id="pinValue">
@@ -64,6 +68,10 @@
             @endif
         </footer>
     </main>
+    @if ($mode === 'login')
+        <x-auth-loading-screen />
+        <script src="{{ asset('auth-loading.js') }}?v=6" defer></script>
+    @endif
     <script>
         (() => {
             const mode = @json($mode);
@@ -183,6 +191,20 @@
                 revealed = !revealed;
                 reveal.setAttribute('aria-pressed', String(revealed));
                 reveal.textContent = revealed ? 'Hide PIN' : 'Show PIN';
+                render();
+            });
+
+            form.addEventListener('auth:login-error', event => {
+                busy = false;
+                pin = '';
+                firstPin = '';
+                confirming = false;
+                valueField.value = '';
+                if (confirmField) confirmField.value = '';
+                status.textContent = event.detail.message;
+                document.getElementById('pinSlots').classList.add('is-error');
+                keypad.querySelectorAll('button').forEach(button => button.disabled = false);
+                setTimeout(() => document.getElementById('pinSlots').classList.remove('is-error'), 450);
                 render();
             });
 

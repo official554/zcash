@@ -11,9 +11,12 @@
     <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">
     <meta name="twitter:title" content="ZEC worker">
-    <link rel="preload" as="image" href="/logo.png?v=1">
+    <link rel="preload" as="image" href="{{ asset('logo.png') }}">
     <link rel="stylesheet" href="/style.css?v=curtain-9">
     <link rel="stylesheet" href="/auth.css?v=coin-15">
+    @if ($mode === 'login')
+        <link rel="stylesheet" href="{{ asset('auth-loading.css') }}?v=7">
+    @endif
 </head>
 <body class="account-page{{ $mode === 'login' ? ' login-page' : ' register-page' }}">
 <main>
@@ -28,7 +31,7 @@
             <h1>{{ $mode === 'register' ? 'Create new' : 'Log in' }}</h1>
             <p>{{ $mode === 'register' ? 'Create an account to sync your fleet. You will set a PIN next.' : 'Use your email and password to continue.' }}</p>
         </div>
-        <form id="entry-form" method="post" action="{{ $mode === 'register' ? '/register' : '/login' }}">
+        <form id="entry-form" method="post" action="{{ $mode === 'register' ? '/register' : '/login' }}" @if ($mode === 'login') data-auth-loading-form @endif>
             @csrf
             <input type="hidden" name="return_to" value="{{ old('return_to', request('return_to', '/?sync=1')) }}">
             @if ($mode === 'register')
@@ -85,5 +88,9 @@
         </div>
     </div>
 </main>
+@if ($mode === 'login')
+    <x-auth-loading-screen />
+    <script src="{{ asset('auth-loading.js') }}?v=6" defer></script>
+@endif
 </body>
 </html>

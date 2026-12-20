@@ -22,6 +22,7 @@ Route::get('/', function (Request $request) {
 
     $csrf = '<meta name="csrf-token" content="'.e(csrf_token()).'">';
     $html = str_replace('</head>', $csrf.'</head>', $html);
+    $html = str_replace('</body>', view('components.auth-loading-screen')->render().'</body>', $html);
 
     return response($html)
         ->header('Cache-Control', 'no-store')

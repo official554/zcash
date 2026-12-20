@@ -4,6 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#141519">
+  <script>
+    try {
+      if (sessionStorage.getItem('fleet.auth-dashboard-reveal') === '1') {
+        sessionStorage.removeItem('fleet.auth-dashboard-reveal')
+        document.documentElement.classList.add('auth-dashboard-reveal')
+        document.documentElement.dataset.authRevealPending = '1'
+      }
+    } catch {}
+  </script>
   <script src="/browser-guards.js?v=1" defer></script>
   <title>ZEC worker</title>
   <meta property="og:title" content="ZEC worker">
@@ -11,10 +20,12 @@
   <link rel="icon" type="image/png" sizes="128x128" href="/logo.png?v=logo-2">
   <link rel="manifest" href="/gridbot.webmanifest?v=pwa-2">
   <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
+  <link rel="stylesheet" href="auth-loading.css?v=7">
+  <script src="auth-loading.js?v=6" defer></script>
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
   <link rel="preload" href="dashboard.css?v=35" as="style">
   <link rel="preload" href="style.css?v=pick-13" as="style">
-  <link rel="preload" href="synced.js?v=dash-41" as="script">
+  <link rel="preload" href="synced.js?v=dash-42" as="script">
   <link rel="preload" href="account.js?v=pick-6" as="script">
   <link rel="preload" href="profile.js?v=dash-16" as="script">
   <link rel="preload" href="simulator.js?v=dash-10" as="script">
@@ -23,6 +34,15 @@
   <script src="miner-motion.js?v=1" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
+    html.auth-dashboard-reveal { background: #090a0c }
+    html.auth-dashboard-reveal body {
+      opacity: 0; background: #090a0c;
+      transition: opacity 400ms cubic-bezier(.22, 1, .36, 1)
+    }
+    html.auth-dashboard-reveal body.auth-dashboard-ready { opacity: 1 }
+    @media (prefers-reduced-motion: reduce) {
+      html.auth-dashboard-reveal body { transition-duration: .01ms }
+    }
     body.starting { margin: 0; background: #17181b }
     .starting > header, .starting > main, .starting > nav { visibility: hidden }
     #boot, #boot * { box-sizing: border-box }
@@ -103,6 +123,9 @@
       function showError(title, message) {
         bootFailed = true
         clearTimers()
+        document.body.classList.add('auth-dashboard-ready')
+        document.documentElement.dataset.fleetFailed = 'true'
+        document.dispatchEvent(new Event('fleet:dashboard-error'))
         document.getElementById('boot-loading').hidden = true
         boot.hidden = failure.hidden = false
         const offline = navigator.onLine === false
@@ -132,7 +155,7 @@
       style.onerror = assetFailed
       style.onload = () => {
         if (bootFailed) return
-        const scripts = ['synced.js?v=dash-41','account.js?v=pick-6','profile.js?v=dash-16',
+        const scripts = ['synced.js?v=dash-42','account.js?v=pick-6','profile.js?v=dash-16',
           'simulator.js?v=dash-10','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-50']
         const loadNext = (index) => {
           if (bootFailed) return
@@ -143,6 +166,7 @@
             clearTimers()
             document.body.classList.remove('starting')
             boot.remove()
+            document.documentElement.dataset.fleetAssetsReady = 'true'
             return
           }
           const script = document.createElement('script')
