@@ -286,6 +286,15 @@ final class FleetLedger
                 $action = $value > 0 ? 'Admin credit' : 'Admin deduction';
                 $add($action, $value);
                 break;
+            case 'transfer':
+                $value = -self::amount($body['amount'] ?? null, 100000);
+                self::check($value < 0 && $value >= -10000000, 'Enter an amount to send.');
+                self::check(is_string($body['recipient'] ?? null) && preg_match('/\A[a-f0-9-]{36}\z/i', $body['recipient']), 'Choose a valid Zcash member.');
+                $action = 'Sent balance transfer';
+                $description = 'ZEC credits';
+                $ref = (string) $body['recipient'];
+                $add('Sent balance transfer', $value);
+                break;
             case 'grant':
             case 'activate':
                 $index = $body['bot'] ?? null;

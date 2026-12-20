@@ -362,7 +362,7 @@ function dashboardHeader(){
  const links=[
   ['Home','home.png?v=nav-1','go(0)',page===0],
   ['Miners','miners.png?v=nav-1','go(1)',page===1],
-  ['Activity','QR.png?v=nav-2','activity()',false],
+  ['QR','QR.png?v=nav-2','qr()',false],
   ['Wallet','wallet%20nav.png?v=nav-1','wallet()',false],
   ['Me','me.png?v=nav-1','go(3)',page===3],
  ]
@@ -505,6 +505,12 @@ function withdrawDemo(){
  log('Withdrawal · '+(s.payout==='Maya'?'Maya':'GCash'),-n)
  render()
  wallet()
+}
+function qr(){
+ if(synced.active)return synced.qr()
+ pop('QR','<p>QR features are available with a synced Zcash account.</p>'+
+  '<div class="two">'+btn('Create account',"location.assign('/register?return_to=%2F%3Fsync%3D1')",'primary')+btn('Sign in',"location.assign('/sync')",'stat')+'</div>')
+ modal.className='qr-view'
 }
 function team(){
  if(!synced.active)return '<section class="team"><h2>Referral program</h2><p>Referral links are available for synced accounts. Create an account to invite people and track commissions.</p>'+btn('Create synced account',"location.assign('/register?return_to=%2F%3Fsync%3D1')",'primary')+'</section>'

@@ -502,6 +502,78 @@ const synced=(()=>{
    setTimeout(build,160)
   }else build()
  }
+ function qr(){
+  pop('QR','<p>Generate a QR to receive balance or invite referrals, or upload a QR to send credits.</p>'+
+   '<div class="two">'+btn('Generate QR','synced.generateQr()','primary')+btn('Upload QR','synced.uploadQr()','wallet-matched-withdraw')+'</div>')
+  modal.className='qr-view'
+ }
+ function generateQr(){
+  if(!data)return
+  const payload=JSON.stringify({type:'zcash_receive',member:data.id,referralCode:data.pilot.referralCode||''})
+  const code=qrcode(0,'M')
+  code.addData(payload)
+  code.make()
+  const url=location.origin+'/register?invite='+encodeURIComponent(data.pilot.referralCode||'')
+  panel('qr-view','<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="synced.qr()"><span>‹</span></button><h2>My QR</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'+
+   '<section class="center"><div class="preview-qr">'+code.createSvgTag({scalable:true,title:'Zcash receive and referral QR'})+'</div>'+
+   '<p>Scan to send ZEC credits to this account.</p><small>Referral code · '+escape(data.pilot.referralCode||'Unavailable')+'</small>'+
+   '<button type="button" class="primary qr-copy" onclick="synced.copyQrReferral(this)">Copy referral link</button>'+
+   '<input class="qr-referral-link" type="hidden" value="'+escape(url)+'"></section>')
+ }
+ async function copyQrReferral(button){
+  const url=modal.querySelector('.qr-referral-link')?.value
+  if(!url)return
+  try{await navigator.clipboard.writeText(url);button.textContent='Copied!'}
+  catch{button.textContent=url}
+ }
+ function uploadQr(){
+  pop('Upload QR','<p>Choose a Zcash or referral QR image.</p>'+
+   '<label class="qr-upload-label">QR image<input id="qrUpload" type="file" accept="image/png,image/webp,image/jpeg,image/*"></label>'+
+   '<p class="qr-upload-status" role="status"></p>')
+  modal.className='qr-view'
+  modal.querySelector('#qrUpload').onchange=async event=>{
+   const file=event.target.files?.[0]
+   if(!file)return
+   const status=modal.querySelector('.qr-upload-status')
+   if(file.size>2097152){status.textContent='Use a QR image up to 2 MB.';return}
+   status.textContent='Reading QR…'
+   try{
+    if(!('BarcodeDetector' in window))throw Error('QR scanning is not supported here. Use a recent Chrome or Edge browser.')
+    const bitmap=await createImageBitmap(file)
+    const detector=new BarcodeDetector({formats:['qr_code']})
+    const results=await detector.detect(bitmap)
+    bitmap.close?.()
+    const value=results?.[0]?.rawValue
+    if(!value)throw Error('No QR code found in this image.')
+    let payload
+    try{payload=JSON.parse(value)}catch{payload=null}
+    if(payload?.type==='zcash_receive'&&payload.member){
+     transferForm(payload.member)
+    }else if(payload?.referralCode){
+     location.assign(location.origin+'/register?invite='+encodeURIComponent(payload.referralCode))
+    }else if(/^https?:\/\//i.test(value)){
+     location.assign(value)
+    }else{
+     throw Error('This QR is not a Zcash referral or receive QR.')
+    }
+   }catch(error){status.textContent=error.message||'Could not read this QR code.'}
+  }
+ }
+ function transferForm(recipient){
+  pop('Send ZEC credits','<p>Available balance · '+money(s.balance)+'</p>'+
+   '<form class="sync-form"><label>Amount<input name="amount" type="number" inputmode="decimal" min="0.01" max="'+(s.balance/100).toFixed(2)+'" step="0.01" required placeholder="0.00"></label>'+
+   '<input type="hidden" name="recipient" value="'+escape(recipient)+'"><div role="alert"></div><button type="submit" class="primary">Send balance</button></form>')
+  modal.className='qr-view'
+  modal.querySelector('form').onsubmit=async event=>{
+   event.preventDefault()
+   const fields=new FormData(event.currentTarget)
+   const submit=modal.querySelector('button[type=submit]')
+   submit.disabled=true
+   try{await act('transfer',{recipient:String(fields.get('recipient')),amount:String(fields.get('amount'))})}
+   catch(error){modal.querySelector('[role=alert]').textContent=error.message}
+   finally{submit.disabled=false}
+  }
+ }
  function requestForm(kind,i){
   const deposit=kind==='deposit'
   if(!deposit){
@@ -563,5 +635,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,qr,generateQr,uploadQr,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

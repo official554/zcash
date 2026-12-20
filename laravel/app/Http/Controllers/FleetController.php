@@ -190,7 +190,7 @@ final class FleetController
 
         $user = $request->user();
         $adminActions = ['adjust', 'grant', 'review', 'upload_qr', 'upload_default_qr'];
-        $userActions = ['signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'confirm_topup', 'cancel_topup', 'apply'];
+        $userActions = ['signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'transfer', 'confirm_topup', 'cancel_topup', 'apply'];
         $settingActions = ['seen', 'subscribe', 'unsubscribe'];
         $admin = in_array($body['action'], $adminActions, true);
         $setting = in_array($body['action'], $settingActions, true);
@@ -318,6 +318,40 @@ final class FleetController
                         'login' => $body['action'] === 'signin' ? $now : $member->login,
                         'version' => $version,
                     ]);
+
+                    if ($body['action'] === 'transfer') {
+                        $recipientId = (string) $body['recipient'];
+                        FleetLedger::check($recipientId !== $member->id, 'Choose another Zcash member.', 409);
+                        $recipient = DB::table('members')->where('id', $recipientId)->lockForUpdate()->first();
+                        FleetLedger::check((bool) $recipient, 'Zcash member was not found.', 404);
+                        $recipientState = FleetLedger::decodeState($recipient->portfolio);
+                        $recipientState['base'] += -$outcome['value'];
+                        $recipientVersion = (int) $recipient->version + 1;
+                        DB::table('members')->where('id', $recipient->id)->where('version', $recipient->version)->update([
+                            'portfolio' => json_encode($recipientState, JSON_THROW_ON_ERROR),
+                            'version' => $recipientVersion,
+                        ]);
+                        DB::table('audit')->insert([
+                            'operation' => $operation.':received',
+                            'actor' => $user->email,
+                            'role' => 'Member',
+                            'member' => $recipient->id,
+                            'version' => $recipientVersion,
+                            'action' => 'Received balance transfer',
+                            'description' => 'ZEC credits',
+                            'amount' => -$outcome['value'],
+                            'ref' => $member->id,
+                            'at' => $now,
+                            'notify' => true,
+                        ]);
+                        DB::table('movements')->insert([
+                            'member' => $recipient->id,
+                            'operation' => $operation.':received',
+                            'label' => 'Received balance transfer',
+                            'amount' => -$outcome['value'],
+                            'at' => $now,
+                        ]);
+                    }
 
                     foreach ($outcome['movement'] as [$label, $amount]) {
                         DB::table('movements')->insert([

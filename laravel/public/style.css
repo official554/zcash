@@ -736,6 +736,11 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  dialog[open]::backdrop{opacity:0}
  }
 }
+dialog.qr-view .preview-qr{margin:8px auto 14px}
+dialog.qr-view .qr-copy{margin-top:14px}
+dialog.qr-view .qr-upload-label{display:grid;gap:8px;padding:14px;border:1px dashed #9ba8c7;border-radius:18px;background:#f5f7fd;text-transform:none;letter-spacing:0}
+dialog.qr-view .qr-upload-label input{margin:4px 0 0}
+dialog.qr-view .qr-upload-status{min-height:20px;margin-top:10px}
 @media(prefers-reduced-motion:reduce){button,.entry-field,dialog,dialog::backdrop{transition:none!important}}
 @media(max-height:640px) and (max-width:510px){
  .login .entry-panel{padding-top:12px}
