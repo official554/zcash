@@ -14,11 +14,6 @@ const synced=(()=>{
   withdrawalSheetState=null
   topupSheetState=null
  }
- modal.addEventListener('close',()=>{
-  cleanupSheetState()
-  modal.oncancel=null
-  modal.onpointerdown=null
- })
  const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}}
  const put=(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}}
  const shouldStart=()=>new URLSearchParams(location.search).get('sync')==='1'||!!get(flag)
@@ -520,6 +515,7 @@ const synced=(()=>{
    '</main><footer class="qr-scanner-actions"><label class="qr-upload-action">⇧ <b>Upload QR</b><input type="file" accept="image/png,image/webp,image/jpeg,image/*" onchange="synced.uploadQrFile(this.files[0])"></label>'+
    '<button type="button" class="qr-show-action" onclick="synced.generateQr()">⌘ <b>Show my QR</b></button></footer>'+
    '</div>')
+  modal.addEventListener('close',stopQrCamera,{once:true})
   modal.scrollTop=0
  }
  function generateQr(){
@@ -560,7 +556,6 @@ const synced=(()=>{
   qrStream?.getTracks().forEach(track=>track.stop())
   qrStream=null
  }
- modal.addEventListener('close',stopQrCamera)
  async function enableQrCamera(){
   const video=modal.querySelector('#qrCamera')
   const status=modal.querySelector('.qr-camera-status')
@@ -743,5 +738,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

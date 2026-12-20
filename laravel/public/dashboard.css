@@ -657,8 +657,8 @@ body:not(.account-page).home-dashboard .performance-days button.present{color:#f
   position:sticky;top:0;z-index:5;width:100%;height:80px;padding-inline:max(4%,calc((100% - 1280px)/2))
  }
  body:not(.account-page,.detail).home-dashboard>nav{
-  position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6;
-  width:max-content;max-width:calc(100vw - 460px);padding:5px
+  position:fixed;inset:14px auto auto 50%;transform:translateX(-50%);z-index:6;
+  width:max-content;max-width:calc(100vw - 460px);height:auto;bottom:auto;right:auto;padding:5px
  }
  body:not(.account-page,.detail).home-dashboard>nav button{padding-inline:13px}
  body:not(.account-page,.detail).home-dashboard>main{
