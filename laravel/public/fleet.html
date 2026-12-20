@@ -17,7 +17,7 @@
   <title>ZEC worker</title>
   <meta property="og:title" content="ZEC worker">
   <meta name="twitter:title" content="ZEC worker">
-  <link rel="icon" type="image/png" sizes="128x128" href="/logo.png?v=logo-2">
+  <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=1">
   <link rel="manifest" href="/gridbot.webmanifest?v=pwa-2">
   <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
   <link rel="stylesheet" href="auth-loading.css?v=7">
@@ -30,7 +30,7 @@
   <link rel="preload" href="profile.js?v=dash-16" as="script">
   <link rel="preload" href="simulator.js?v=dash-10" as="script">
   <link rel="preload" href="vendor/qrcode-2.0.4.js?v=2" as="script">
-  <link rel="preload" href="app.js?v=dash-50" as="script">
+  <link rel="preload" href="app.js?v=dash-51" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
@@ -156,7 +156,7 @@
       style.onload = () => {
         if (bootFailed) return
         const scripts = ['synced.js?v=dash-42','account.js?v=pick-6','profile.js?v=dash-16',
-          'simulator.js?v=dash-10','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-50']
+          'simulator.js?v=dash-10','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-51']
         const loadNext = (index) => {
           if (bootFailed) return
           if (index >= scripts.length) {

@@ -263,7 +263,31 @@ function weekPanel(){
   <polyline points="${points}"/><g>${dots}</g>
  </svg></div><div class="performance-days">${labels}</div></section>`
 }
-function homePerformance(activeBots,ownedBots,today,dailyOutput){
+// Keep this generated preview aligned with the Live Mining Center's displayed rate.
+function livePreviewHashrate(bot,slot,now=Date.now()){
+ const day=864e5,cycleStart=bot.activated??bot.start*day-288e5
+ const start=cycleStart+Math.max(0,Math.floor((now-cycleStart)/day))*day
+ const finalEventLimit=start+Math.floor(day*.98)
+ const seedText=bot.unit||[bot.i,slot,bot.start].join('-')
+ const seed=Array.from(seedText).reduce((value,char)=>Math.imul(value,31)+char.charCodeAt(0),0)
+ let state=seed>>>0
+ const random=()=>{state=Math.imul(1664525,state)+1013904223>>>0;return state/4294967296}
+ let lastEvent=start+Math.min(8500,Math.floor(day*.3))
+ while(lastEvent<=finalEventLimit){
+  random()
+  const nextEvent=lastEvent+Math.floor(12000+random()*38000)
+  if(nextEvent>finalEventLimit)break
+  lastEvent=nextEvent
+ }
+ const sampleTime=Math.floor(now/1000)*1000
+ if(sampleTime<start+3800||sampleTime>=lastEvent+1800)return 0
+ const second=Math.floor(now/1000)
+ let noise=Math.imul(second+seed,73244475)
+ noise=Math.imul(noise^(noise>>>16),73244475)
+ return Math.round([48,110,255,490,860,1400,2300,4150][bot.i]*
+  (.85+.1*Math.sin(second*.62)+.18*(noise>>>0)/4294967296))
+}
+function homePerformance(activeBots,ownedBots,today,dailyOutput,hashrate){
  const capacity=ownedBots.length?Math.round(activeBots.length/ownedBots.length*100):0
  const workers=activeBots.slice(0,4).map((bot,index)=>`
   <div class="home-core">
@@ -282,7 +306,7 @@ function homePerformance(activeBots,ownedBots,today,dailyOutput){
   <div class="home-performance-stats">
    <div class="home-performance-stat">
     <svg class="home-performance-gauge" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 32a18 18 0 1 1 34 0M24 25l11-10M11 33h26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="25" r="3" fill="currentColor"/></svg>
-    <div><small>Mining speed</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong><span>credits / day</span></div>
+     <div><small>Hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')}</strong><span>Sol/s · live preview</span></div>
    </div>
    <div class="home-performance-stat">
     <img class="home-performance-coin" src="icon.png?v=coin-1" alt="" aria-hidden="true">
@@ -315,6 +339,7 @@ function home(){
    Number.isInteger(bot.last)&&Number.isInteger(bot.start)?bot.last-bot.start:0
   return Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)<simulator.term
  })
+ const hashrate=activeBots.length?activeBots.reduce((total,bot)=>total+livePreviewHashrate(bot,s.fleet.indexOf(bot)),0):null
  const featured=activeBots[0]?.i??ownedBots[0]?.i??0
  const dailyOutput=activeBots.reduce((amount,bot)=>amount+rate[bot.i],0)
  const miningTotal=s.log.reduce((amount,[label,value])=>
@@ -340,10 +365,10 @@ function home(){
  <section class="home-metrics" aria-label="Mining summary">
   <div class="home-metric"><small>Today’s earnings</small><strong>${money(total)}</strong></div>
   <div class="home-metric"><small>Total mining earnings</small><strong>${money(miningTotal)}</strong></div>
-  <div class="home-metric"><small>Mining speed</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
+  <div class="home-metric"><small>Hash rate · preview</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
   <div class="home-metric"><small>Bot output per day</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
  </section>
-  ${homePerformance(activeBots,ownedBots,total,dailyOutput)}
+  ${homePerformance(activeBots,ownedBots,total,dailyOutput,hashrate)}
  ${weekPanel()}
 `
 }
