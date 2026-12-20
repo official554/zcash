@@ -8,15 +8,17 @@
   <title>ZEC worker</title>
   <meta property="og:title" content="ZEC worker">
   <meta name="twitter:title" content="ZEC worker">
-  <link rel="icon" type="image/png" sizes="128x128" href="/zcash-favicon-128.png?v=logo-1">
-  <link rel="manifest" href="/gridbot.webmanifest?v=pwa-1">
-  <link rel="apple-touch-icon" sizes="180x180" href="/pwa-180.png?v=pwa-1">
+  <link rel="icon" type="image/png" sizes="128x128" href="/logo.png?v=logo-2">
+  <link rel="manifest" href="/gridbot.webmanifest?v=pwa-2">
+  <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
-  <link rel="preload" href="dashboard.css?v=34" as="style">
-  <link rel="preload" href="style.css?v=pick-11" as="style">
-  <link rel="preload" href="account.js?v=pick-5" as="script">
-  <link rel="preload" href="profile.js?v=dash-15" as="script">
-  <link rel="preload" href="simulator.js?v=dash-9" as="script">
+  <link rel="preload" href="dashboard.css?v=35" as="style">
+  <link rel="preload" href="style.css?v=pick-13" as="style">
+  <link rel="preload" href="synced.js?v=dash-41" as="script">
+  <link rel="preload" href="account.js?v=pick-6" as="script">
+  <link rel="preload" href="profile.js?v=dash-16" as="script">
+  <link rel="preload" href="simulator.js?v=dash-10" as="script">
+  <link rel="preload" href="vendor/qrcode-2.0.4.js?v=2" as="script">
   <link rel="preload" href="app.js?v=dash-49" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <style>
@@ -89,6 +91,7 @@
       const boot = document.getElementById('boot')
       const failure = document.getElementById('boot-error')
       const retry = document.getElementById('boot-retry')
+      let bootFailed = false
       const slow = setTimeout(() => { boot.hidden = false }, 450)
       const timeout = setTimeout(showError, 25000)
 
@@ -97,34 +100,27 @@
         clearTimeout(timeout)
       }
 
-      function showError() {
+      function showError(title, message) {
+        bootFailed = true
         clearTimers()
         document.getElementById('boot-loading').hidden = true
         boot.hidden = failure.hidden = false
         const offline = navigator.onLine === false
-        document.getElementById('boot-title').textContent = offline ? 'You’re offline' : 'Zcash couldn’t load'
-        document.getElementById('boot-message').textContent = offline
+        document.getElementById('boot-title').textContent = title || (offline ? 'You’re offline' : 'Zcash couldn’t load')
+        document.getElementById('boot-message').textContent = message || (offline
           ? 'Reconnect, then select Retry.'
-          : 'Check your connection and try again.'
+          : 'Check your connection and try again.')
         retry.focus()
       }
 
       function assetFailed() {
-        // Limit automatic refreshes to one per minute in this tab.
-        if (failure.hidden && navigator.onLine !== false) {
-          try {
-            const key = 'gridbot-chunk-reload-attempted'
-            const now = Date.now()
-            const previous = Number(sessionStorage.getItem(key))
-            if (!previous || now - previous >= 60000) {
-              sessionStorage.setItem(key, String(now))
-              location.reload()
-              return
-            }
-          } catch { /* Storage may be disabled. Keep manual retry available. */ }
-        }
-        showError()
+        showError('Couldn’t load app files', 'Check your connection, then select Retry to load the app again.')
       }
+      window.addEventListener('error', event => {
+        if (document.body.classList.contains('starting') && event.filename) {
+          showError('Couldn’t start Zcash', 'An app script failed to start. Select Retry to reload the app.')
+        }
+      })
 
       retry.onclick = () => {
         if (navigator.onLine === false) return showError()
@@ -132,20 +128,18 @@
       }
       const style = document.createElement('link')
       style.rel = 'stylesheet'
-      style.href = 'style.css?v=pick-12'
+      style.href = 'style.css?v=pick-13'
       style.onerror = assetFailed
       style.onload = () => {
-        const scripts = [
-          'synced.js?v=dash-39',
-          'account.js?v=pick-6',
-          'profile.js?v=dash-16',
-          'simulator.js?v=dash-10',
-          'vendor/qrcode-2.0.4.js?v=2',
-          'app.js?v=dash-49'
-        ]
+        if (bootFailed) return
+        const scripts = ['synced.js?v=dash-41','account.js?v=pick-6','profile.js?v=dash-16',
+          'simulator.js?v=dash-10','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-49']
         const loadNext = (index) => {
+          if (bootFailed) return
           if (index >= scripts.length) {
-            if (!document.querySelector('main').firstElementChild) return showError()
+            if (!document.querySelector('main').firstElementChild) {
+              return showError('Couldn’t start Zcash', 'The app loaded but did not display. Select Retry to try again.')
+            }
             clearTimers()
             document.body.classList.remove('starting')
             boot.remove()

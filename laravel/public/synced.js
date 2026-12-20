@@ -505,25 +505,30 @@ const synced=(()=>{
  }
  function qr(){
   panel('qr-scanner-view','<div class="qr-scanner-screen">'+
-   '<header class="qr-scanner-header"><button type="button" class="qr-scanner-back" aria-label="Back" onclick="modal.close()">‹</button>'+
-   '<div class="qr-brand"><span>Z</span><b>Zcash</b></div><button type="button" class="qr-scanner-flash" aria-label="Camera options" onclick="synced.toggleQrFlash()">ϟ</button></header>'+
+   '<header class="qr-scanner-header"><button type="button" class="qr-scanner-back" aria-label="Back" onclick="modal.close()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg></button>'+
+   '<div class="qr-brand"><img src="/logo.png?v=logo-2" alt=""><b>Zcash</b></div><button type="button" class="qr-scanner-flash" aria-label="Toggle flashlight" onclick="synced.toggleQrFlash()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-7l1-7Z"/></svg></button></header>'+
    '<main class="qr-scanner-main">'+
    '<h2>Scan a QR code</h2><p>Scan a wallet QR code to get its address.</p>'+
-   '<div class="qr-network"><span>Z</span><b>Zcash</b><small>ZEC Network</small></div>'+
+   '<div class="qr-network"><img src="/logo.png?v=logo-2" alt=""><b>Zcash</b><small>ZEC Network</small></div>'+
    '<div class="qr-camera-frame"><video id="qrCamera" autoplay muted playsinline></video>'+
-   '<canvas id="qrSnapshot" hidden></canvas><span class="qr-corner tl"></span><span class="qr-corner tr"></span><span class="qr-corner bl"></span><span class="qr-corner br"></span>'+
-   '<button type="button" class="qr-enable-camera" onclick="synced.enableQrCamera()"><span class="qr-camera-icon" aria-hidden="true"></span><b>Enable camera</b><small>Tap to start scanning</small></button>'+
-   '<p class="qr-camera-status" role="status"></p></div>'+
+   '<canvas id="qrSnapshot" hidden></canvas><span class="qr-corner tl"></span><span class="qr-corner tr"></span><span class="qr-corner bl"></span><span class="qr-corner br"></span><span class="qr-scan-line" aria-hidden="true"></span>'+
+   '<button type="button" class="qr-enable-camera" onclick="synced.enableQrCamera()"><span class="qr-camera-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h-4L8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-2-2Z"/><circle cx="12" cy="12" r="3.5"/></svg></span><b>Enable camera</b><small>Tap to start scanning</small></button>'+
+   '<p class="qr-camera-status" role="status" aria-live="polite"></p></div>'+
    '<p class="qr-frame-guide">Position the QR code inside the frame.</p>'+
-   '</main><footer class="qr-scanner-actions"><label class="qr-upload-action">⇧ <b>Upload QR</b><input type="file" accept="image/png,image/webp,image/jpeg,image/*" onchange="synced.uploadQrFile(this.files[0])"></label>'+
-   '<button type="button" class="qr-show-action" onclick="synced.generateQr()">⌘ <b>Show my QR</b></button></footer>'+
+   '</main><footer class="qr-scanner-actions"><label class="qr-upload-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"/></svg><b>Upload QR</b><input type="file" accept="image/png,image/webp,image/jpeg,image/*" onchange="synced.uploadQrFile(this.files[0])"></label>'+
+   '<button type="button" class="qr-show-action" onclick="synced.generateQr()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zm7 0v3m-7 4h3m4-4v4h-4"/></svg><b>Show my QR</b></button></footer>'+
    '</div>')
   modal.addEventListener('close',stopQrCamera,{once:true})
   modal.scrollTop=0
  }
  function generateQr(){
   if(!data)return
-  const payload=JSON.stringify({type:'zcash_receive',member:data.id,referralCode:data.pilot.referralCode||''})
+  stopQrCamera()
+  const referralUrl=new URL('/register',location.origin)
+  referralUrl.searchParams.set('invite',data.pilot.referralCode||'')
+  const qrUrl=new URL(referralUrl)
+  qrUrl.searchParams.set('recipient',String(data.id))
+  const payload=qrUrl.toString()
   if(typeof qrcode!=='function'){
    pop('QR unavailable','<p>The QR generator could not load. Refresh the app and try again.</p>')
    modal.className='qr-view'
@@ -539,12 +544,11 @@ const synced=(()=>{
    modal.className='qr-view'
    return
   }
-  const url=location.origin+'/register?invite='+encodeURIComponent(data.pilot.referralCode||'')
   panel('qr-view','<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="synced.qr()"><span>‹</span></button><h2>My QR</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'+
    '<section class="center"><div class="preview-qr">'+code.createSvgTag({scalable:true,title:'Zcash receive and referral QR'})+'</div>'+
-   '<p>Scan to send ZEC credits to this account.</p><small>Referral code · '+escape(data.pilot.referralCode||'Unavailable')+'</small>'+
+   '<p>Opens your referral link on the web, or a send form when scanned in this app.</p><small>Referral code · '+escape(data.pilot.referralCode||'Unavailable')+'</small>'+
    '<button type="button" class="primary qr-copy" onclick="synced.copyQrReferral(this)">Copy referral link</button>'+
-   '<input class="qr-referral-link" type="hidden" value="'+escape(url)+'"></section>')
+   '<input class="qr-referral-link" type="hidden" value="'+escape(referralUrl.toString())+'"></section>')
  }
  async function copyQrReferral(button){
   const url=modal.querySelector('.qr-referral-link')?.value
@@ -562,14 +566,22 @@ const synced=(()=>{
  async function enableQrCamera(){
   const video=modal.querySelector('#qrCamera')
   const status=modal.querySelector('.qr-camera-status')
-  if(!video||!status)return
+  const enableButton=modal.querySelector('.qr-enable-camera')
+  if(!video||!status||enableButton?.disabled)return
+  if(enableButton)enableButton.disabled=true
+  status.textContent='Requesting camera access…'
+  modal.querySelector('.qr-camera-frame')?.classList.add('is-requesting')
   try{
    if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera access is unavailable in this browser.')
    qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+   if(!modal.open){stopQrCamera();return}
    video.srcObject=qrStream
    await video.play()
+   const frame=modal.querySelector('.qr-camera-frame')
+   frame?.classList.remove('is-requesting')
+   frame?.classList.add('is-scanning')
    modal.querySelector('.qr-enable-camera')?.remove()
-   status.textContent='Camera active · scanning'
+   status.textContent='Camera ready · scanning'
    if('BarcodeDetector' in window){
     const detector=new BarcodeDetector({formats:['qr_code']})
     qrScanTimer=setInterval(async()=>{
@@ -583,11 +595,15 @@ const synced=(()=>{
     status.textContent='Camera active · upload a QR if this browser cannot scan.'
    }
   }catch(error){
+   modal.querySelector('.qr-camera-frame')?.classList.remove('is-requesting')
+   stopQrCamera()
+   video.srcObject=null
+   if(enableButton)enableButton.disabled=false
    status.textContent=error.message||'Could not enable the camera.'
   }
  }
  async function toggleQrFlash(){
-  if(!qrStream)return
+  if(!qrStream){showQrStatus('Enable the camera to use the flashlight.');return}
   const track=qrStream.getVideoTracks()[0]
   const capabilities=track?.getCapabilities?.()
   if(!capabilities?.torch)showQrStatus('Flash is not available on this camera.')
@@ -599,23 +615,45 @@ const synced=(()=>{
  }
  function showQrStatus(message){
   const status=modal.querySelector('.qr-camera-status')
-  if(status)status.textContent=message
+  if(status&&status.textContent!==message)status.textContent=message
+ }
+ function qrRecipientFromUrl(value){
+  try{
+   const url=new URL(value)
+   if(url.origin!==location.origin||url.pathname.replace(/\/+$/,'')!=='/register'||!url.searchParams.has('invite'))return null
+   const recipient=url.searchParams.get('recipient')
+   return recipient&&/^[a-f\d-]{36}$/i.test(recipient)?recipient:null
+  }catch{return null}
  }
  function handleQrValue(value){
-  clearInterval(qrScanTimer)
-  qrScanTimer=0
   let payload=null
   try{payload=JSON.parse(value)}catch{}
+  const recipientFromUrl=qrRecipientFromUrl(value)
   if(payload?.type==='zcash_receive'&&payload.member){
    stopQrCamera()
-   transferForm(payload.member)
+   const frame=modal.querySelector('.qr-camera-frame')
+   frame?.classList.add('qr-detected')
+   setTimeout(()=>transferForm(payload.member),240)
+  }else if(recipientFromUrl){
+   stopQrCamera()
+   const frame=modal.querySelector('.qr-camera-frame')
+   frame?.classList.add('qr-detected')
+   setTimeout(()=>transferForm(recipientFromUrl),240)
   }else if(payload?.referralCode){
-   location.assign(location.origin+'/register?invite='+encodeURIComponent(payload.referralCode))
+   const frame=modal.querySelector('.qr-camera-frame')
+   frame?.classList.add('qr-detected')
+   stopQrCamera()
+   setTimeout(()=>location.assign(location.origin+'/register?invite='+encodeURIComponent(payload.referralCode)),240)
   }else if(/^https?:\/\//i.test(value)){
-   location.assign(value)
+   const frame=modal.querySelector('.qr-camera-frame')
+   frame?.classList.add('qr-detected')
+   stopQrCamera()
+   setTimeout(()=>location.assign(value),240)
   }else{
    showQrStatus('This QR is not a Zcash referral or receive QR.')
+   return false
   }
+  return true
  }
  async function uploadQrFile(file){
   if(!file)return
@@ -658,7 +696,9 @@ const synced=(()=>{
     }else if(payload?.referralCode){
      location.assign(location.origin+'/register?invite='+encodeURIComponent(payload.referralCode))
     }else if(/^https?:\/\//i.test(value)){
-     location.assign(value)
+     const recipient=qrRecipientFromUrl(value)
+     if(recipient)transferForm(recipient)
+     else location.assign(value)
     }else{
      throw Error('This QR is not a Zcash referral or receive QR.')
     }

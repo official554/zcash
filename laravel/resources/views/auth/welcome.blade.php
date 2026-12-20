@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#17181b">
     <script src="/browser-guards.js?v=1" defer></script>
-    <link rel="icon" type="image/png" sizes="128x128" href="/zcash-favicon-128.png?v=logo-1">
-    <link rel="apple-touch-icon" sizes="180x180" href="/pwa-180.png?v=pwa-1">
+    <link rel="icon" type="image/png" sizes="128x128" href="/logo.png?v=logo-2">
+    <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
     <title>Welcome · ZEC worker</title>
     <meta property="og:title" content="ZEC worker">
     <meta name="twitter:title" content="ZEC worker">
