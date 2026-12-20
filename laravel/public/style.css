@@ -741,6 +741,47 @@ dialog.qr-view .qr-copy{margin-top:14px}
 dialog.qr-view .qr-upload-label{display:grid;gap:8px;padding:14px;border:1px dashed #9ba8c7;border-radius:18px;background:#f5f7fd;text-transform:none;letter-spacing:0}
 dialog.qr-view .qr-upload-label input{margin:4px 0 0}
 dialog.qr-view .qr-upload-status{min-height:20px;margin-top:10px}
+body:not(.account-page) dialog.qr-scanner-view{
+ width:min(100%,520px);height:min(100dvh,920px);max-height:100dvh;padding:0;overflow:hidden;
+ border:1px solid #34353b;border-radius:28px;background:#17181c
+}
+body:not(.account-page) dialog.qr-scanner-view::backdrop{background:#000c;backdrop-filter:blur(8px)}
+.qr-scanner-screen{min-height:100%;display:grid;grid-template-rows:68px 1fr 88px;background:radial-gradient(ellipse at 50% 38%,#202238 0,#17181c 58%)}
+.qr-scanner-header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:12px 16px;border-bottom:1px solid #ffffff12}
+.qr-scanner-header button{width:40px;height:40px;border-radius:50%;padding:0;background:#292a30;color:#f3f3f5}
+.qr-scanner-back{font-size:28px}
+.qr-scanner-flash.is-on{color:#f4c96a;background:#4a3d22}
+.qr-brand{display:flex;align-items:center;justify-self:center;gap:7px;color:#f5f5f6}
+.qr-brand span,.qr-network span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(145deg,#ffc85a,#8d5b12);color:#1a160c;font:800 16px Sora,sans-serif}
+.qr-brand b{font:700 16px Sora,sans-serif}
+.qr-scanner-main{text-align:center;padding:24px 20px 12px;min-height:0}
+.qr-scanner-main h2{font-size:24px;margin:0 0 6px}
+.qr-scanner-main>p{margin:0;color:#aeb0ba;font-size:13px}
+.qr-network{display:flex;align-items:center;justify-content:center;gap:7px;margin:18px 0}
+.qr-network b{font-size:13px}.qr-network small{border-left:1px solid #fff2;padding-left:7px;color:#aeb0ba;font-size:11px}
+.qr-camera-frame{position:relative;width:min(72vw,320px);aspect-ratio:1;margin:64px auto 20px;border-radius:28px}
+.qr-camera-frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:28px;background:#08090b}
+.qr-corner{position:absolute;width:50px;height:50px;border-color:#e5ad3b;border-style:solid;filter:drop-shadow(0 0 5px #e5ad3b55)}
+.qr-corner.tl{left:-2px;top:-2px;border-width:3px 0 0 3px;border-radius:20px 0 0 0}
+.qr-corner.tr{right:-2px;top:-2px;border-width:3px 3px 0 0;border-radius:0 20px 0 0}
+.qr-corner.bl{left:-2px;bottom:-2px;border-width:0 0 3px 3px;border-radius:0 0 0 20px}
+.qr-corner.br{right:-2px;bottom:-2px;border-width:0 3px 3px 0;border-radius:0 0 20px 0}
+.qr-enable-camera{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:220px;height:220px;border-radius:20px;display:flex;flex-direction:column;gap:7px;background:transparent!important;color:#efc25f!important}
+.qr-enable-camera b{font-size:13px}.qr-enable-camera small{color:#9d9fab;font-size:11px}
+.qr-camera-icon{position:relative;display:block;width:34px;height:27px;border:2px solid #efc25f;border-radius:5px}
+.qr-camera-icon:before{content:'';position:absolute;width:10px;height:10px;border:2px solid #efc25f;border-radius:50%;left:10px;top:7px}
+.qr-camera-icon:after{content:'';position:absolute;width:9px;height:5px;border:2px solid #efc25f;border-bottom:0;border-radius:4px 4px 0 0;left:4px;top:-8px}
+.qr-camera-status{position:absolute;left:12px;right:12px;bottom:-30px;color:#c9a85e;font-size:11px}
+.qr-scanner-main .qr-frame-guide{margin:34px 0 0;color:#aeb0ba;font-size:12px}
+.qr-scanner-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;padding:12px 16px env(safe-area-inset-bottom);border-top:1px solid #ffffff12;background:#17181c}
+.qr-upload-action,.qr-show-action{min-height:52px;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #fff1!important;text-transform:none;letter-spacing:0;color:#eee!important}
+.qr-upload-action{background:#292a30}.qr-show-action{background:linear-gradient(110deg,#d8ad58,#f0c76c)!important;color:#1c170e!important;border:0!important}
+.qr-upload-action input{position:absolute;width:1px;height:1px;opacity:0}
+@media(max-width:540px){
+ body:not(.account-page) dialog.qr-scanner-view{width:100%;height:100dvh;max-height:none;border:0;border-radius:0}
+ .qr-scanner-screen{grid-template-rows:64px 1fr 76px}
+ .qr-camera-frame{width:min(78vw,320px);margin-top:min(8vh,64px)}
+}
 @media(prefers-reduced-motion:reduce){button,.entry-field,dialog,dialog::backdrop{transition:none!important}}
 @media(max-height:640px) and (max-width:510px){
  .login .entry-panel{padding-top:12px}

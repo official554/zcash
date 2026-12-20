@@ -506,9 +506,21 @@ const synced=(()=>{
   }else build()
  }
  function qr(){
-  pop('QR','<p>Generate a QR to receive balance or invite referrals, or upload a QR to send credits.</p>'+
-   '<div class="two">'+btn('Generate QR','synced.generateQr()','primary')+btn('Upload QR','synced.uploadQr()','wallet-matched-withdraw')+'</div>')
-  modal.className='qr-view'
+  panel('qr-scanner-view','<div class="qr-scanner-screen">'+
+   '<header class="qr-scanner-header"><button type="button" class="qr-scanner-back" aria-label="Back" onclick="modal.close()">‹</button>'+
+   '<div class="qr-brand"><span>Z</span><b>Zcash</b></div><button type="button" class="qr-scanner-flash" aria-label="Camera options" onclick="synced.toggleQrFlash()">ϟ</button></header>'+
+   '<main class="qr-scanner-main">'+
+   '<h2>Scan a QR code</h2><p>Scan a wallet QR code to get its address.</p>'+
+   '<div class="qr-network"><span>Z</span><b>Zcash</b><small>ZEC Network</small></div>'+
+   '<div class="qr-camera-frame"><video id="qrCamera" autoplay muted playsinline></video>'+
+   '<canvas id="qrSnapshot" hidden></canvas><span class="qr-corner tl"></span><span class="qr-corner tr"></span><span class="qr-corner bl"></span><span class="qr-corner br"></span>'+
+   '<button type="button" class="qr-enable-camera" onclick="synced.enableQrCamera()"><span class="qr-camera-icon" aria-hidden="true"></span><b>Enable camera</b><small>Tap to start scanning</small></button>'+
+   '<p class="qr-camera-status" role="status"></p></div>'+
+   '<p class="qr-frame-guide">Position the QR code inside the frame.</p>'+
+   '</main><footer class="qr-scanner-actions"><label class="qr-upload-action">⇧ <b>Upload QR</b><input type="file" accept="image/png,image/webp,image/jpeg,image/*" onchange="synced.uploadQrFile(this.files[0])"></label>'+
+   '<button type="button" class="qr-show-action" onclick="synced.generateQr()">⌘ <b>Show my QR</b></button></footer>'+
+   '</div>')
+  modal.scrollTop=0
  }
  function generateQr(){
   if(!data)return
@@ -540,6 +552,87 @@ const synced=(()=>{
   if(!url)return
   try{await navigator.clipboard.writeText(url);button.textContent='Copied!'}
   catch{button.textContent=url}
+ }
+ let qrStream=null,qrScanTimer=0
+ function stopQrCamera(){
+  clearInterval(qrScanTimer)
+  qrScanTimer=0
+  qrStream?.getTracks().forEach(track=>track.stop())
+  qrStream=null
+ }
+ modal.addEventListener('close',stopQrCamera)
+ async function enableQrCamera(){
+  const video=modal.querySelector('#qrCamera')
+  const status=modal.querySelector('.qr-camera-status')
+  if(!video||!status)return
+  try{
+   if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera access is unavailable in this browser.')
+   qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+   video.srcObject=qrStream
+   await video.play()
+   modal.querySelector('.qr-enable-camera')?.remove()
+   status.textContent='Camera active · scanning'
+   if('BarcodeDetector' in window){
+    const detector=new BarcodeDetector({formats:['qr_code']})
+    qrScanTimer=setInterval(async()=>{
+     if(video.readyState<2)return
+     try{
+      const results=await detector.detect(video)
+      if(results?.[0]?.rawValue)handleQrValue(results[0].rawValue)
+     }catch{}
+    },600)
+   }else{
+    status.textContent='Camera active · upload a QR if this browser cannot scan.'
+   }
+  }catch(error){
+   status.textContent=error.message||'Could not enable the camera.'
+  }
+ }
+ async function toggleQrFlash(){
+  if(!qrStream)return
+  const track=qrStream.getVideoTracks()[0]
+  const capabilities=track?.getCapabilities?.()
+  if(!capabilities?.torch)showQrStatus('Flash is not available on this camera.')
+  else{
+   const button=modal.querySelector('.qr-scanner-flash')
+   const enabled=button?.classList.toggle('is-on')
+   try{await track.applyConstraints({advanced:[{torch:enabled}]})}catch{showQrStatus('Could not control the camera flash.')}
+  }
+ }
+ function showQrStatus(message){
+  const status=modal.querySelector('.qr-camera-status')
+  if(status)status.textContent=message
+ }
+ function handleQrValue(value){
+  clearInterval(qrScanTimer)
+  qrScanTimer=0
+  let payload=null
+  try{payload=JSON.parse(value)}catch{}
+  if(payload?.type==='zcash_receive'&&payload.member){
+   stopQrCamera()
+   transferForm(payload.member)
+  }else if(payload?.referralCode){
+   location.assign(location.origin+'/register?invite='+encodeURIComponent(payload.referralCode))
+  }else if(/^https?:\/\//i.test(value)){
+   location.assign(value)
+  }else{
+   showQrStatus('This QR is not a Zcash referral or receive QR.')
+  }
+ }
+ async function uploadQrFile(file){
+  if(!file)return
+  showQrStatus('Reading QR…')
+  if(file.size>2097152){showQrStatus('Use a QR image up to 2 MB.');return}
+  try{
+   if(!('BarcodeDetector' in window))throw Error('QR scanning is not supported here. Use a recent Chrome or Edge browser.')
+   const bitmap=await createImageBitmap(file)
+   const detector=new BarcodeDetector({formats:['qr_code']})
+   const results=await detector.detect(bitmap)
+   bitmap.close?.()
+   const value=results?.[0]?.rawValue
+   if(!value)throw Error('No QR code found in this image.')
+   handleQrValue(value)
+  }catch(error){showQrStatus(error.message||'Could not read this QR code.')}
  }
  function uploadQr(){
   pop('Upload QR','<p>Choose a Zcash or referral QR image.</p>'+
@@ -650,5 +743,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,qr,generateQr,uploadQr,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()
