@@ -494,10 +494,11 @@ body:not(.account-page,.detail).home-dashboard>nav button.active{color:#f2bd4b;b
 body:not(.account-page,.detail).home-dashboard>nav button svg{stroke-width:1.9}
 body:not(.account-page).home-dashboard .home-grid{grid-template-columns:1fr;gap:14px}
 body:not(.account-page).home-dashboard .home-wallet-card{
- position:relative;isolation:isolate;padding:19px 20px;background:none;border:0;border-radius:0
+ position:relative;isolation:isolate;align-self:start;width:100%;height:auto;min-height:0;max-height:none;
+ padding:0;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible
 }
-.home-wallet-card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1;pointer-events:none}
-.home-wallet-card>*:not(.home-wallet-card-art){position:relative;z-index:1}
+.home-wallet-card-art{display:block;position:relative;width:100%;height:auto;object-fit:contain;object-position:center;z-index:0;filter:drop-shadow(0 8px 14px #0005);pointer-events:none}
+.home-wallet-card-content{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:space-between;padding:5%;box-sizing:border-box}
 .home-wallet-heading{display:flex;align-items:center;justify-content:space-between}
 .home-wallet-heading>div{display:grid;gap:2px}
 .home-wallet-heading small{font-size:12px}
@@ -624,7 +625,6 @@ body:not(.account-page).home-dashboard .performance-days button.present{color:#f
 @media(max-width:540px){
  body:not(.account-page,.detail).home-dashboard>header{background:#15161aed}
  body:not(.account-page,.detail).home-dashboard>nav{background:#1b1c21}
- body:not(.account-page).home-dashboard .home-wallet-card{padding:17px}
  body:not(.account-page).home-dashboard .home-mining-card{padding:14px;gap:10px}
  .home-mining-main{gap:9px}
  .home-mining-main .bubble{width:52px;height:52px}
@@ -668,9 +668,7 @@ body:not(.account-page).home-dashboard .performance-days button.present{color:#f
  body:not(.account-page).home-dashboard .home-grid{
   grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:18px
  }
- body:not(.account-page).home-dashboard .home-wallet-card,
  body:not(.account-page).home-dashboard .home-mining-card{min-height:190px}
- body:not(.account-page).home-dashboard .home-wallet-card{padding:24px}
  body:not(.account-page).home-dashboard .home-wallet-balance{font-size:clamp(34px,3vw,46px)}
  body:not(.account-page).home-dashboard .home-mining-card{padding:22px}
  body:not(.account-page).home-dashboard .home-mining-main .bubble{width:76px;height:76px}
