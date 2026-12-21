@@ -147,7 +147,7 @@ const synced=(()=>{
    if(action==='request_premium')return premiumWaiting(result.ref)
    if(action==='subscribe_bot'){
     const expires=s.premiumUntil?' until '+escape(date(s.premiumUntil)):''
-    return pop('Bot subscription active','<p>'+money(Math.abs(Number(result.value)||0)/100)+' was deducted from your available balance. The selected bot’s simulated interest is doubled while its subscription is active'+expires+'. Premium CPU capacity is available, but your selected CPU capacity stays unchanged until you adjust it.</p>')
+    return pop('Bot subscription active','<p>'+money(Math.abs(Number(result.value)||0)/100)+' was deducted from your available balance. The selected bot’s displayed interest rate is doubled while its subscription is active'+expires+'. Premium CPU capacity is available, but your selected CPU capacity stays unchanged until you adjust it.</p>')
    }
    if(action==='purchase_premium'){
     const expires=s.premiumUntil?' until '+escape(date(s.premiumUntil)):''
@@ -343,7 +343,7 @@ const synced=(()=>{
    :'<div class="priceBox">'+row('<small>Current balance</small>','<b>'+money(s.balance)+'</b>')+'</div>'
   panel('credit synced-credit review topup-wait','<div class="row credit-header"><h2>'+title+'</h2><button class="link" aria-label="Close" onclick="modal.close()">✕</button></div>'+
    '<section class="center review-card">'+
-    '<span class="demo-label">'+escape(request.channel)+' QR preview</span>'+
+    '<span class="context-label">'+escape(request.channel)+' QR preview</span>'+
     '<h1>'+money(request.amount/100)+'</h1>'+qr+state+
     balances+
    '</section>'+
@@ -427,11 +427,11 @@ const synced=(()=>{
    '<button type="button" class="link" aria-label="Close" onclick="modal.close()">Close</button>'+
    '<h2>'+(active?'Manage bot subscriptions':'Subscribe to a bot')+'</h2>'+
    status+
-   '<p>Each bot subscription costs '+percent+'% of that bot’s base price, doubles its simulated daily interest for '+days+' days, and unlocks premium CPU capacity.</p>'+
+   '<p>Each bot subscription costs '+percent+'% of that bot’s base price, doubles its displayed daily interest rate for '+days+' days, and unlocks premium CPU capacity.</p>'+
    plan+
    '<div class="premium-wallet-balance"><span>Available wallet balance</span><strong>'+money(balance)+'</strong></div>'+
    (bots.length?'<button type="button" class="link" onclick="synced.topupForm()">Top up wallet</button>':'')+
-   '<small>Hash rate and credits are simulations, not actual mining income. Subscriptions do not guarantee earnings. The CPU slider is not increased automatically.</small>'+
+   '<small>Hash rate and credits shown are estimates, not actual mining output or earnings. Subscriptions do not guarantee income. The CPU slider is not increased automatically.</small>'+
    '</div>')
   if(selected)updatePremiumPlan(selected.unit)
  }
@@ -445,7 +445,7 @@ const synced=(()=>{
   const baseRate=simulator.rate[bot.i]
   const basePercent=Number(simulator.percent(bot.i).replace('%',''))||0
   priceElement.textContent=money(price/100)
-  outputElement.textContent=basePercent+'% → '+(basePercent*2)+'% interest · '+money(baseRate)+' → '+money(baseRate*2)+' simulated credits/day · '+(Number(s.premiumDurationDays)||0)+' days'
+  outputElement.textContent=basePercent+'% → '+(basePercent*2)+'% interest · '+money(baseRate)+' → '+money(baseRate*2)+' estimated credits/day · '+(Number(s.premiumDurationDays)||0)+' days'
   button.dataset.unit=unit
   button.disabled=bot.subscriptionActive||Math.round((Number(s.balance)||0)*100)<price
   button.textContent=bot.subscriptionActive?'Already subscribed'
@@ -462,7 +462,7 @@ const synced=(()=>{
     btn('Top up wallet','synced.topupForm()','primary'))
    return
   }
-  const question='Subscribe to '+simulator.bots[bot.i]+' for '+money(price/100)+' ('+percent+'% of its base price)? Its simulated daily interest will double from '+money(rate)+' to '+money(rate*2)+' for '+(Number(s.premiumDurationDays)||0)+' days. The subscription also unlocks up to '+(Number(s.premiumCapacityLimit)||100)+'% CPU capacity, but will not change your selected CPU capacity.'
+  const question='Subscribe to '+simulator.bots[bot.i]+' for '+money(price/100)+' ('+percent+'% of its base price)? Its displayed daily credit rate will double from '+money(rate)+' to '+money(rate*2)+' for '+(Number(s.premiumDurationDays)||0)+' days. The subscription also unlocks up to '+(Number(s.premiumCapacityLimit)||100)+'% CPU capacity, but will not change your selected CPU capacity.'
   if(!confirm(question))return
   await act('subscribe_bot',{unit})
  }
@@ -491,9 +491,9 @@ const synced=(()=>{
   panel('premium-upgrade premium-wait','<div class="premium-content">'+
    '<button type="button" class="link" aria-label="Close" onclick="modal.close()">Close</button>'+
    '<h2>Premium payment review</h2>'+
-   '<div class="premium-plan"><strong>'+money(request.amount/100)+'</strong><span>'+request.subscription_days+' days · up to '+request.subscription_capacity+'% simulated CPU capacity</span></div>'+
+   '<div class="premium-plan"><strong>'+money(request.amount/100)+'</strong><span>'+request.subscription_days+' days · up to '+request.subscription_capacity+'% CPU capacity</span></div>'+
    qr+action+
-   '<small>Payment is handled outside this app and reviewed manually by an administrator. This app does not process payments. Performance and credits are simulations, not guaranteed mining income.</small>'+
+   '<small>Payment is handled outside this app and reviewed manually by an administrator. This app does not process payments. Performance figures and credits are estimates, not actual ZEC mining output or guaranteed earnings.</small>'+
    '</div>')
   modal.dataset.request=id
  }

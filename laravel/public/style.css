@@ -212,7 +212,7 @@ dialog:is(.wallet-view,.fleet-view,.activity-view)>.row:first-child{margin-botto
 .daily-panel{background:#eff4ff;border-radius:20px;padding:16px;font-variant-numeric:tabular-nums}
 .daily-panel h2{font-size:1.05rem;letter-spacing:-.03em}
 .daily-head,.daily-note,.daily-actions,.daily-values{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.demo-label{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:10px;background:#e0e9ff;color:#2041a0;font-size:.83rem;font-weight:700}
+.context-label{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:10px;background:#e0e9ff;color:#2041a0;font-size:.83rem;font-weight:700}
 .daily-values{margin:17px 0 11px;gap:12px;align-items:start}
 .daily-values>div{flex:1;min-width:0}
 .daily-values strong,.daily-values small{display:block}

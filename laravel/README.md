@@ -2,7 +2,7 @@
 
 This Laravel 13 application is the migration target for Laravel Cloud. It keeps the existing simulator assets and React admin dashboard while replacing the Cloudflare backend with Laravel sessions, SQL migrations, and Laravel routes. The old Cloudflare application remains at the repository root during migration.
 
-All credits and wallet actions are virtual demos. Each bot's output accrues every 24 hours from its activation for up to 60 cycles, at rates from 26% to 40% of bot price per cycle. A referral link attributes new accounts to its inviter; the inviter earns a 30% virtual commission on each direct referral's paid bot activation. Sign-ups do not earn commissions, and there are no multi-level commissions. There is no real mining, payment collection, deposit, or withdrawal.
+All credits and wallet actions are virtual account values with no cash value. Each bot's output accrues every 24 hours from its activation for up to 60 cycles, at rates from 26% to 40% of bot price per cycle. A referral link attributes new accounts to its inviter; the inviter earns a 30% virtual commission on each direct referral's paid bot activation. Sign-ups do not earn commissions, and there are no multi-level commissions. There is no real mining, payment collection, deposit, or withdrawal.
 
 ## Local setup
 

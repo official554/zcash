@@ -21,7 +21,7 @@ body:not(.account-page) :is(button.primary,.daily-actions button.active,dialog b
  background:var(--gold);color:#211904;font-weight:780;box-shadow:0 4px 16px #ffb93620,inset 0 1px #fff4;border-radius:13px
 }
 body:not(.account-page) :is(.link,.sync-tools button,.sync-tools a,.credit-clock,.daily-values>div+div strong,.info .row>b){color:var(--blue);background:transparent}
-body:not(.account-page) :is(.tag,.chip,.demo-label,.quick button),body:not(.account-page) .wallet:after{background:#3b321f;color:#f2c65d}
+body:not(.account-page) :is(.tag,.chip,.context-label,.quick button),body:not(.account-page) .wallet:after{background:#3b321f;color:#f2c65d}
 body:not(.account-page) :is(.green,.success-mark){color:#55d9a5}
 body:not(.account-page) :is(.tabs,.stat,.daily-panel:not(.daily-home),.priceBox){background:var(--raised);border-radius:14px}
 body:not(.account-page) .tabs button{color:var(--muted);background:none;border-radius:10px}
@@ -718,7 +718,6 @@ body:not(.account-page).home-dashboard .home-performance-console{
 .home-performance-footer>div{display:grid;gap:2px;min-width:0}
 .home-performance-footer strong{color:var(--ink);font-size:11px}
 .home-performance-footer small{color:var(--muted);font-size:9px;line-height:1.4}
-.home-performance-mark{margin-left:auto;padding-left:12px;border-left:1px solid var(--edge);color:var(--blue);font-size:11px;font-weight:750;letter-spacing:.18em}
 body:not(.account-page).home-dashboard .weekly{
  gap:12px;padding:17px 17px 12px;background:#1d1e23;
  border:1px solid #303137;border-radius:19px;
@@ -770,7 +769,6 @@ body:not(.account-page).home-dashboard .performance-days button.present{color:#f
  .worker-status{padding:5px 7px;font-size:8px}
  .premium-upgrade .premium-content{padding:19px}
  .home-performance-footer{gap:8px;padding:12px}
- .home-performance-mark{padding-left:8px;font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){
  .home-capacity-fill::after,.home-capacity-locked::before,.home-capacity-locked::after,

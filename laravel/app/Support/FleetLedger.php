@@ -286,7 +286,7 @@ final class FleetLedger
             case 'payout':
                 self::check(in_array($body['channel'] ?? null, ['GCash', 'Maya'], true));
                 $state['payout'] = $body['channel'];
-                $action = 'Changed simulated wallet';
+                $action = 'Changed payout wallet';
                 $description = $state['payout'];
                 break;
             case 'claim':
@@ -404,7 +404,7 @@ final class FleetLedger
                 $value = -$price;
                 $ref = (string) Str::uuid();
                 $action = 'Bot subscription purchased';
-                $description = self::NAMES[$bot['i']].' · '.self::BOT_SUBSCRIPTION_PERCENT.'% of bot price · doubles simulated interest for '.$duration.' days';
+                $description = self::NAMES[$bot['i']].' · '.self::BOT_SUBSCRIPTION_PERCENT.'% of bot price · doubles displayed interest rate for '.$duration.' days';
                 $add('Bot subscription · '.self::NAMES[$bot['i']], $value);
                 $botSubscription = [
                     'unit' => $unit,
@@ -422,7 +422,7 @@ final class FleetLedger
                     'CPU capacity is above your current plan limit.', 403);
                 $cpuCapacity = $capacity;
                 $action = 'CPU capacity updated';
-                $description = 'Simulated CPU capacity set to '.$capacity.'%';
+                $description = 'CPU capacity set to '.$capacity.'%';
                 break;
             case 'review':
                 self::check($request && $request->member === $memberId && $request->status === 'pending', 'Request has already been reviewed or is unavailable.', 409);

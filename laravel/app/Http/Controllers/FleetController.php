@@ -998,7 +998,7 @@ final class FleetController
 
     private function decodeImage(mixed $value): array
     {
-        FleetLedger::check(is_string($value) && strlen($value) < 2_820_000, 'Use a PNG, JPEG or WebP demo image under 2 MB.');
+        FleetLedger::check(is_string($value) && strlen($value) < 2_820_000, 'Use a PNG, JPEG or WebP image under 2 MB.');
         if (! preg_match('/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+\/=]+)$/', $value, $matches)) {
             FleetLedger::check(false, 'Use a PNG, JPEG or WebP image.');
         }

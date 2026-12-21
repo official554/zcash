@@ -158,7 +158,7 @@ function dailyPanel(homeView=false){
  const timer=active?`<span class="credit-clock" role="timer" aria-label="Time to next credit">${countdown(nextAt)}</span>`:''
  const notice=active?'Each bot credits every 24 hours from its last credit':'Activate a bot to start a 60-cycle schedule.'
  return `<div class="daily-panel${homeView?' wide daily-home':''}">
-  <div class="daily-head"><h2>Daily interest</h2><span class="demo-label">Credits</span></div>
+  <div class="daily-head"><h2>Daily interest</h2><span class="context-label">Credits</span></div>
   <div class="daily-values">
    <div><small>Credited today</small><strong>${money(posted)}</strong></div>
    <div><small>Next credit</small><strong>${money(next)}</strong></div>
@@ -299,33 +299,33 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
      <span class="worker-status is-${status}" data-worker-status>${status.toUpperCase()}</span>
     </div>
     <div class="worker-processing-grid">
-     <div class="worker-processor" role="img" aria-label="Simulated CPU processor">
+     <div class="worker-processor" role="img" aria-label="CPU processing visualization">
       <svg class="worker-circuit" viewBox="0 0 320 150" preserveAspectRatio="none" aria-hidden="true">
        <path class="worker-circuit-base" d="M0 22H94L119 48H145M320 22H226L201 48H175M0 128H94L119 102H145M320 128H226L201 102H175M35 0V22M285 0V22M35 150V128M285 150V128"/>
        <path class="worker-circuit-energy" d="M0 22H94L119 48H145M320 22H226L201 48H175"/>
        <path class="worker-circuit-energy reverse" d="M0 128H94L119 102H145M320 128H226L201 102H175"/>
       </svg>
-      <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>SIMULATED</small></div>
+      <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>ESTIMATE</small></div>
       <span class="worker-processor-label">PROCESSING CORE</span>
      </div>
      <div class="worker-stat-stack">
-      <div class="worker-stat"><span>Simulated hashrate</span><strong><b data-worker-hashrate>0</b><small>Sol/s</small></strong></div>
+      <div class="worker-stat"><span>Estimated hashrate</span><strong><b data-worker-hashrate>0</b><small>Sol/s</small></strong></div>
       <div class="worker-stat"><span>Accepted shares</span><strong data-worker-shares>0</strong></div>
      </div>
     </div>
     <div class="worker-stream-panel">
      <div class="worker-stream-heading"><span>CPU streams used</span><strong><b data-worker-stream-count>0</b> / <span data-worker-stream-max>4</span> available</strong></div>
-     <div class="worker-stream-leds" role="img" aria-label="Simulated CPU stream indicators">
+     <div class="worker-stream-leds" role="img" aria-label="Estimated CPU stream indicators">
       ${Array.from({length:window.fleetWorkerPerformance.MAX_STREAMS},()=>'<i class="worker-stream is-locked" aria-hidden="true"></i>').join('')}
      </div>
      <div class="worker-stream-legend" aria-hidden="true">
       <span><i class="is-active"></i>Active</span><span><i class="is-idle"></i>Idle</span><span><i class="is-locked"></i>Locked</span>
      </div>
-     <div class="worker-utilization"><span>Simulated CPU utilization</span><strong data-worker-cpu>0%</strong></div>
+     <div class="worker-utilization"><span>Estimated CPU load</span><strong data-worker-cpu>0%</strong></div>
     </div>
     <div class="worker-wave-panel">
-     <div class="worker-wave-heading"><span>CPU stream flow · last 60 seconds</span><strong>SIMULATION</strong></div>
-     <canvas class="worker-wave" data-worker-wave role="img" aria-label="Simulated CPU activity over the previous 60 seconds"></canvas>
+     <div class="worker-wave-heading"><span>CPU activity estimate · last 60 seconds</span><strong>ESTIMATE</strong></div>
+     <canvas class="worker-wave" data-worker-wave role="img" aria-label="Estimated CPU activity over the previous 60 seconds"></canvas>
     </div>
    </article>
   </div>`
@@ -361,8 +361,7 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
   </div>
   <div class="home-performance-footer">
    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
-   <div><strong>Simulation details</strong><small>Hashrate, CPU load, streams and accepted shares are simulations—not device CPU readings, proof-of-work submissions, ZEC mining, or earnings. A subscription does not guarantee income.</small></div>
-   <span class="home-performance-mark">DEMO</span>
+   <div><strong>About these estimates</strong><small>Hashrate, CPU load, streams, shares, and credits are app-generated estimates—not device CPU readings, mining-pool submissions, or ZEC earnings. A subscription does not guarantee income.</small></div>
   </div>
  </section>`
 }
@@ -598,10 +597,10 @@ function home(){
   ${btn(mining.active?'View my crew':'Browse bots',mining.active?'fleet()':'go(1)','home-fleet-link')}
  </section>
  <section class="home-metrics" aria-label="Mining summary">
-  <div class="home-metric"><small>Today’s simulated credits</small><strong>${money(total)}</strong></div>
-  <div class="home-metric"><small>Total simulated credits</small><strong>${money(miningTotal)}</strong></div>
-  <div class="home-metric"><small>Simulated hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
-  <div class="home-metric"><small>Simulated output per day</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
+  <div class="home-metric"><small>Today’s credit estimate</small><strong>${money(total)}</strong></div>
+  <div class="home-metric"><small>Total credit estimate</small><strong>${money(miningTotal)}</strong></div>
+  <div class="home-metric"><small>Hash rate estimate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
+  <div class="home-metric"><small>Daily output estimate</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
  </section>
   ${homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity)}
  ${weekPanel()}
@@ -748,7 +747,7 @@ function fleet(){
   const left=Math.max(0,simulator.term-last+start)
   return `<button class="fleet-item op-link" onclick="openCenter(${slot})">
    ${botAvatar(i)}
-   <div><b>${bots[i]} · L${i+1}</b><span class="active op-action">View Bot Operations</span><small>${money(outputRate(bot))} simulated credits/day${bot.subscriptionActive?' · 2× subscription active':''}</small></div>
+   <div><b>${bots[i]} · L${i+1}</b><span class="active op-action">View Bot Operations</span><small>${money(outputRate(bot))} estimated credits/day${bot.subscriptionActive?' · 2× subscription active':''}</small></div>
    <span>${left?left+'d left':'Finished'}</span>
   </button>`
  }).join('')
