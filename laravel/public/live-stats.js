@@ -85,5 +85,10 @@
   return{hashrate:currentRate,acceptedShares:preview.at(now).count}
  }
 
- root.fleetLiveStats=Object.freeze({hashrate,dayPreview,forWorker})
+ root.fleetLiveStats=Object.freeze({
+  hashrate,
+  dayPreview,
+  forWorker,
+  baselineHashrate(workerIndex){return RATES[workerIndex]||0}
+ })
 })(globalThis)

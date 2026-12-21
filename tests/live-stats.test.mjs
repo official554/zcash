@@ -6,12 +6,13 @@ import assert from 'node:assert/strict'
 const source=await readFile(new URL('../laravel/public/live-stats.js',import.meta.url),'utf8')
 const context={}
 runInNewContext(source,context)
-const {forWorker}=context.fleetLiveStats
+const {forWorker,baselineHashrate}=context.fleetLiveStats
 const day=864e5
 const cycleStart=Date.UTC(2026,0,1,7)
 const bot={i:2,start:(cycleStart+8*3600e3)/day,unit:'worker-a'}
 
 test('worker preview matches the live rate and accepted-share timeline',()=>{
+ assert.equal(baselineHashrate(2),255)
  assert.deepEqual(
   {...forWorker(bot,0,800,60,cycleStart+60*60e3)},
   {hashrate:224,acceptedShares:114}

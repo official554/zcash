@@ -185,7 +185,6 @@ function refreshCredits(){
 function clockTick(){
  if(!account.active||document.hidden)return
  const now=Date.now()
- updateHomePerformanceStats(now)
  if(renderedDay!==day(now)||simulator.due(s,now)){
   if(!synced.active||now-syncedCreditRefresh>=30000){
    syncedCreditRefresh=now
@@ -198,7 +197,14 @@ function clockTick(){
 setInterval(clockTick,1000)
 addEventListener('pageshow',refreshCredits)
 addEventListener('focus',refreshCredits)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCredits()})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  document.querySelectorAll('.worker-slide.is-visible').forEach(slide=>slide.classList.remove('is-visible'))
+  return
+ }
+ refreshCredits()
+ updateWorkerCarousel()
+})
 function go(i){
  tabScroll.set(page+':'+selected,scrollY)
  const hash=i===0?'':i===1?'#bots':i===2?'#team':'#me'
@@ -274,74 +280,290 @@ function activeMiningBots(){
 function livePreviewHashrate(bot,slot,now=Date.now()){
  return window.fleetLiveStats.forWorker(bot,slot,cost[bot.i],simulator.term,now).hashrate
 }
-function liveMiningPerformance(activeBots,now=Date.now()){
- if(!activeBots.length)return{hashrate:null,acceptedShares:null}
- let hashrate=0,acceptedShares=0
- for(const bot of activeBots){
+const workerPerformanceStore=window.fleetWorkerPerformance.createStore(window.fleetLiveStats)
+let workerCapacityPreview=null,workerCarouselTimer=0,workerCarouselCleanup=null,workerCarouselScrollTimer=0,workerCarouselFrame=0
+function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity){
+ const slides=ownedBots.map(bot=>{
   const slot=s.fleet.indexOf(bot)
-  const stats=window.fleetLiveStats.forWorker(bot,slot,cost[bot.i],simulator.term,now)
-  hashrate+=stats.hashrate
-  acceptedShares+=stats.acceptedShares??0
- }
- return{hashrate,acceptedShares}
-}
-function updateHomePerformanceStats(now=Date.now()){
- const hashrateDisplay=$('#home-performance-hashrate')
- const sharesDisplay=$('#home-performance-shares')
- if(!hashrateDisplay||!sharesDisplay)return
- const stats=liveMiningPerformance(activeMiningBots(),now)
- const hashrate=stats.hashrate===null?'—':stats.hashrate.toLocaleString('en-US')
- const shares=stats.acceptedShares===null?'—':stats.acceptedShares.toLocaleString('en-US')
- if(hashrateDisplay.textContent!==hashrate)hashrateDisplay.textContent=hashrate
- if(sharesDisplay.textContent!==shares)sharesDisplay.textContent=shares
-}
-function homePerformance(activeBots,dailyOutput,performanceStats,cpuCapacity,premiumActive,premiumCapacity){
- const workers=activeBots.slice(0,4).map((bot,index)=>`
-  <div class="home-core">
-   <span class="home-core-label">WORKER ${index+1}</span>
-   <strong class="home-core-name">${bots[bot.i]}</strong>
-   <span class="home-core-hex"><span>₱${outputRate(bot).toLocaleString('en-US')}</span></span>
-   <small>credits / day</small>
-  </div>`).join('')
- const workerList=workers||'<p class="home-workers-empty">No active bots yet. Activate a bot to see its output here.</p>'
- const moreWorkers=activeBots.length>4?`<small class="home-more-workers">+${activeBots.length-4} more active ${activeBots.length-4===1?'worker':'workers'}</small>`:''
+  const unit=String(bot.unit||'').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,24)||String(slot+1)
+  const legacyPaid=Number.isInteger(bot.legacyPaid)?bot.legacyPaid:Number.isInteger(bot.last)&&Number.isInteger(bot.start)?bot.last-bot.start:0
+  const paid=Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)
+  const status=paid>=simulator.term?'offline':cpuCapacity===0?'idle':'active'
+  return `<div class="worker-slide" role="group" aria-roledescription="slide" aria-label="${bots[bot.i]} worker ${slot+1}" data-worker-slot="${slot}">
+   <article class="worker-dashboard-card" style="--worker-accent:${artwork[bot.i].tone}">
+    <div class="worker-dashboard-top">
+     <div class="worker-identification">
+      <span class="worker-avatar">${botAvatar(bot.i)}</span>
+      <div class="worker-title"><span>WORKER ${slot+1} · LVL ${bot.i+1}</span><h3>${bots[bot.i]}</h3><small>ID ${unit}</small></div>
+     </div>
+     <span class="worker-status is-${status}" data-worker-status>${status.toUpperCase()}</span>
+    </div>
+    <div class="worker-processing-grid">
+     <div class="worker-processor" role="img" aria-label="Simulated CPU processor">
+      <svg class="worker-circuit" viewBox="0 0 320 150" preserveAspectRatio="none" aria-hidden="true">
+       <path class="worker-circuit-base" d="M0 22H94L119 48H145M320 22H226L201 48H175M0 128H94L119 102H145M320 128H226L201 102H175M35 0V22M285 0V22M35 150V128M285 150V128"/>
+       <path class="worker-circuit-energy" d="M0 22H94L119 48H145M320 22H226L201 48H175"/>
+       <path class="worker-circuit-energy reverse" d="M0 128H94L119 102H145M320 128H226L201 102H175"/>
+      </svg>
+      <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>SIMULATED</small></div>
+      <span class="worker-processor-label">PROCESSING CORE</span>
+     </div>
+     <div class="worker-stat-stack">
+      <div class="worker-stat"><span>Simulated hashrate</span><strong><b data-worker-hashrate>0</b><small>Sol/s</small></strong></div>
+      <div class="worker-stat"><span>Accepted shares</span><strong data-worker-shares>0</strong></div>
+     </div>
+    </div>
+    <div class="worker-stream-panel">
+     <div class="worker-stream-heading"><span>CPU streams used</span><strong><b data-worker-stream-count>0</b> / <span data-worker-stream-max>4</span> available</strong></div>
+     <div class="worker-stream-leds" role="img" aria-label="Simulated CPU stream indicators">
+      ${Array.from({length:window.fleetWorkerPerformance.MAX_STREAMS},()=>'<i class="worker-stream is-locked" aria-hidden="true"></i>').join('')}
+     </div>
+     <div class="worker-stream-legend" aria-hidden="true">
+      <span><i class="is-active"></i>Active</span><span><i class="is-idle"></i>Idle</span><span><i class="is-locked"></i>Locked</span>
+     </div>
+     <div class="worker-utilization"><span>Simulated CPU utilization</span><strong data-worker-cpu>0%</strong></div>
+    </div>
+    <div class="worker-wave-panel">
+     <div class="worker-wave-heading"><span>CPU stream flow · last 60 seconds</span><strong>SIMULATION</strong></div>
+     <canvas class="worker-wave" data-worker-wave role="img" aria-label="Simulated CPU activity over the previous 60 seconds"></canvas>
+    </div>
+   </article>
+  </div>`
+ }).join('')
+ const slidesMarkup=slides||'<div class="worker-slide worker-slide-empty"><p>Activate a bot to view its individual processing dashboard.</p></div>'
+ const pagination=ownedBots.map((bot,index)=>`<button type="button" class="worker-page-dot${index===0?' is-current':''}" data-worker-dot="${index}" aria-label="Show worker ${index+1}: ${bots[bot.i]}" aria-current="${index===0?'true':'false'}" onclick="selectWorkerSlide(${index})"></button>`).join('')
  return `<section class="home-performance-console" aria-label="Mining performance">
   <div class="home-performance-head">
    <div><span class="home-performance-kicker">USER DASHBOARD</span><h2>Mining performance</h2></div>
-   <span class="home-performance-state"><i class="home-live-dot${activeBots.length?'':' is-idle'}"></i>${activeBots.length?'ACTIVE':'IDLE'}</span>
-  </div>
-  <div class="home-performance-stats">
-   <div class="home-performance-stat">
-    <svg class="home-performance-gauge" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 32a18 18 0 1 1 34 0M24 25l11-10M11 33h26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="25" r="3" fill="currentColor"/></svg>
-     <div><small>Hashrate</small><strong id="home-performance-hashrate">${performanceStats.hashrate===null?'—':performanceStats.hashrate.toLocaleString('en-US')}</strong><span>Sol/s · simulated</span></div>
-   </div>
-   <div class="home-performance-stat">
-    <img class="home-performance-coin" src="icon.png?v=coin-1" alt="" aria-hidden="true">
-    <div><small>Accepted Shares</small><strong id="home-performance-shares">${performanceStats.acceptedShares===null?'—':performanceStats.acceptedShares.toLocaleString('en-US')}</strong><span>simulated shares</span></div>
-   </div>
+   <span class="home-performance-state"><i class="home-live-dot${activeBots.length&&cpuCapacity>0?'':' is-idle'}"></i>${activeBots.length&&cpuCapacity>0?'ACTIVE':'IDLE'}</span>
   </div>
   <div class="home-capacity">
-   <div class="home-capacity-head"><span>CPU streams used</span><strong class="${premiumActive?'is-premium':''}">${premiumActive?'PREMIUM ACTIVE · UP TO '+premiumCapacity+'%':'STANDARD · 50% MAX'}</strong></div>
+   <div class="home-capacity-head"><span>Shared CPU capacity</span><strong class="${premiumActive?'is-premium':''}">${premiumActive?'PREMIUM ACTIVE · UP TO '+premiumCapacity+'%':'STANDARD · 50% MAX'}</strong></div>
    <div class="home-capacity-value"><span>Selected CPU capacity</span><output id="cpu-capacity-value" for="cpu-capacity">${cpuCapacity}%</output></div>
    <div class="home-capacity-track${premiumActive?' is-premium':''}" style="--cpu-premium-limit:${premiumCapacity}%">
     <span class="home-capacity-fill" style="width:${cpuCapacity}%"></span>
     ${!premiumActive?'<span class="home-capacity-locked" aria-hidden="true"></span>':''}
     <span class="home-capacity-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-     <input id="cpu-capacity" type="range" min="0" max="100" step="1" value="${cpuCapacity}" aria-label="CPU capacity" aria-valuemin="0" aria-valuemax="${premiumActive?premiumCapacity:50}" aria-valuetext="${cpuCapacity}% of ${premiumActive?premiumCapacity:50}% available" oninput="synced.cpuPreview(this.value)" onchange="synced.setCapacity(this.value)" onclick="synced.cpuClick(event)">
+     <input id="cpu-capacity" type="range" min="0" max="100" step="1" value="${cpuCapacity}" aria-label="CPU capacity" aria-valuemin="0" aria-valuemax="${premiumActive?premiumCapacity:50}" aria-valuetext="${cpuCapacity}% of ${premiumActive?premiumCapacity:50}% available" oninput="synced.cpuPreview(this.value);updateWorkerCapacityPreview(this.value)" onchange="synced.setCapacity(this.value)" onclick="synced.cpuClick(event)">
    </div>
    <div class="home-capacity-labels"><span>OFF</span><span>50% STANDARD</span><span>100% MAX</span></div>
    <button type="button" class="home-premium-cta${premiumActive?' is-premium':''}" onclick="synced.openPremium()">${premiumActive?'Manage Premium subscription':'Unlock up to 100% CPU capacity'}</button>
   </div>
-  <div class="home-core-section">
-   <div class="home-core-heading"><h3>Active workers</h3><span>${money(dailyOutput)} simulated credits / day</span></div>
-   <div class="home-core-grid">${workerList}</div>${moreWorkers}
+  <div class="worker-carousel-shell">
+   <div class="worker-carousel-controls">
+    <button type="button" class="worker-carousel-arrow" data-worker-prev aria-label="Previous worker" ${ownedBots.length<2?'disabled':''} onclick="moveWorkerCarousel(-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div class="worker-carousel-pagination"><span data-worker-page-count>${ownedBots.length?'1 / '+ownedBots.length:'0 workers'}</span><div>${pagination}</div></div>
+    <button type="button" class="worker-carousel-arrow" data-worker-next aria-label="Next worker" ${ownedBots.length<2?'disabled':''} onclick="moveWorkerCarousel(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+   </div>
+   <div class="worker-carousel-track" id="worker-carousel" role="region" aria-roledescription="carousel" aria-label="Individual worker performance dashboards">
+    ${slidesMarkup}
+   </div>
   </div>
   <div class="home-performance-footer">
    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
-   <div><strong>Simulation details</strong><small>Hashrate and credits are simulated statistics, not actual ZEC mining or guaranteed income. A bot subscription doubles that bot’s simulated interest while active and unlocks premium CPU capacity.</small></div>
+   <div><strong>Simulation details</strong><small>Hashrate, CPU load, streams and accepted shares are simulations—not device CPU readings, proof-of-work submissions, ZEC mining, or earnings. A subscription does not guarantee income.</small></div>
    <span class="home-performance-mark">DEMO</span>
   </div>
  </section>`
+}
+function workerCarouselParts(){
+ const track=$('#worker-carousel')
+ if(!track)return{track,slides:[],index:0}
+ const slides=Array.from(track.querySelectorAll('.worker-slide')).filter(slide=>slide.querySelector('.worker-dashboard-card'))
+ return{track,slides,index:slides.length?Math.max(0,Math.min(slides.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth)))):0}
+}
+function updateWorkerPagination(){
+ const {track,slides,index}=workerCarouselParts()
+ slides.forEach((slide,slideIndex)=>{
+  const visible=slideIndex===index
+  slide.classList.toggle('is-visible',visible)
+  slide.setAttribute('aria-hidden',visible?'false':'true')
+ })
+ const count=$('[data-worker-page-count]')
+ if(count)count.textContent=slides.length?`${index+1} / ${slides.length}`:'0 workers'
+ for(const button of document.querySelectorAll('[data-worker-prev],[data-worker-next]')){
+ button.disabled=slides.length<2||(button.hasAttribute('data-worker-prev')?index===0:index===slides.length-1)
+ }
+ for(const dot of document.querySelectorAll('[data-worker-dot]')){
+ const current=Number(dot.dataset.workerDot)===index
+ dot.classList.toggle('is-current',current)
+ dot.setAttribute('aria-current',current?'true':'false')
+ }
+ return{track,slides,index}
+}
+function selectWorkerSlide(index){
+ const {track,slides}=workerCarouselParts()
+ const slide=slides[index]
+ if(!track||!slide)return
+ track.scrollTo({
+ left:slide.offsetLeft-track.offsetLeft,
+ behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
+ })
+}
+function moveWorkerCarousel(direction){
+ const{index,slides}=workerCarouselParts()
+ selectWorkerSlide(index+direction)
+}
+function drawWorkerWave(canvas,samples,color){
+ const rect=canvas.getBoundingClientRect()
+ if(rect.width<1||rect.height<1)return
+ const width=rect.width,height=rect.height,dpr=Math.min(2,window.devicePixelRatio||1)
+ const bitmapWidth=Math.round(width*dpr),bitmapHeight=Math.round(height*dpr)
+ if(canvas.width!==bitmapWidth||canvas.height!==bitmapHeight){
+ canvas.width=bitmapWidth
+ canvas.height=bitmapHeight
+ }
+ const context=canvas.getContext('2d')
+ if(!context)return
+ context.setTransform(dpr,0,0,dpr,0,0)
+ context.clearRect(0,0,width,height)
+ context.strokeStyle='rgba(255,255,255,.07)'
+ context.lineWidth=1
+ for(const y of [height*.24,height*.5,height*.76]){
+ context.beginPath()
+ context.moveTo(0,y)
+ context.lineTo(width,y)
+ context.stroke()
+ }
+ if(!samples.length)return
+ const end=samples[samples.length-1].at,start=end-60000
+ const points=samples.map(sample=>({
+ x:Math.max(0,Math.min(width,(sample.at-start)/60000*width)),
+ y:height-7-Math.max(0,Math.min(1,sample.load))*(height-15)
+ }))
+ const fill=context.createLinearGradient(0,0,0,height)
+ fill.addColorStop(0,color+'48')
+ fill.addColorStop(1,color+'00')
+ context.beginPath()
+ context.moveTo(points[0].x,points[0].y)
+ for(let i=1;i<points.length;i++){
+ const middle=(points[i-1].x+points[i].x)/2
+ context.quadraticCurveTo(points[i-1].x,points[i-1].y,middle,(points[i-1].y+points[i].y)/2)
+ }
+ context.lineTo(points[points.length-1].x,points[points.length-1].y)
+ context.lineTo(points[points.length-1].x,height)
+ context.lineTo(points[0].x,height)
+ context.closePath()
+ context.fillStyle=fill
+ context.fill()
+ context.beginPath()
+ context.moveTo(points[0].x,points[0].y)
+ for(let i=1;i<points.length;i++){
+ const middle=(points[i-1].x+points[i].x)/2
+ context.quadraticCurveTo(points[i-1].x,points[i-1].y,middle,(points[i-1].y+points[i].y)/2)
+ }
+ context.lineTo(points[points.length-1].x,points[points.length-1].y)
+ context.strokeStyle=color
+ context.lineWidth=1.8
+ context.stroke()
+}
+function updateWorkerCarousel(now=Date.now()){
+ if(document.hidden||modal.open)return
+ const{slides,index}=updateWorkerPagination()
+ const slide=slides[index]
+ const card=slide?.querySelector('.worker-dashboard-card')
+ if(!card)return
+ const slot=Number(slide.dataset.workerSlot)
+ const bot=s.fleet[slot]
+ if(!bot)return
+ const premiumActive=!!s.premiumActive
+ const maximum=premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
+ const storedCapacity=Number.isInteger(s.cpuCapacity)?s.cpuCapacity:50
+ const selectedCapacity=workerCapacityPreview===null?storedCapacity:workerCapacityPreview
+ const capacity=Math.max(0,Math.min(maximum,selectedCapacity))
+ const stats=workerPerformanceStore.sample(bot,slot,cost[bot.i],simulator.term,capacity,maximum,now)
+ const status=card.querySelector('[data-worker-status]')
+ const hashrate=card.querySelector('[data-worker-hashrate]')
+ const shares=card.querySelector('[data-worker-shares]')
+ const streamCount=card.querySelector('[data-worker-stream-count]')
+ const streamMax=card.querySelector('[data-worker-stream-max]')
+ const utilization=card.querySelector('[data-worker-cpu]')
+ const setText=(element,value)=>{if(element&&element.textContent!==value)element.textContent=value}
+ setText(status,stats.status.toUpperCase())
+ if(status)status.className='worker-status is-'+stats.status
+ setText(hashrate,stats.hashrate.toLocaleString('en-US'))
+ setText(shares,stats.acceptedShares.toLocaleString('en-US'))
+ setText(streamCount,String(stats.activeStreams))
+ setText(streamMax,String(stats.maxStreams))
+ setText(utilization,stats.utilization+'%')
+ card.classList.toggle('is-processing',stats.processing)
+ card.style.setProperty('--worker-flow-duration',(2.6-stats.load*1.7).toFixed(2)+'s')
+ card.style.setProperty('--worker-load',String(stats.load))
+ card.style.setProperty('--worker-glow',(1+stats.load*5).toFixed(1)+'px')
+ card.style.setProperty('--worker-energy-opacity',(0.25+stats.load*0.75).toFixed(2))
+ const streams=card.querySelectorAll('.worker-stream')
+ streams.forEach((stream,index)=>{
+ stream.className='worker-stream '+(index<stats.activeStreams?'is-active':index<stats.unlockedStreams?'is-idle':'is-locked')
+ })
+ const canvas=card.querySelector('[data-worker-wave]')
+ if(canvas)drawWorkerWave(canvas,stats.samples,artwork[bot.i].tone)
+}
+function updateWorkerCapacityPreview(value){
+ const parsed=Number(value)
+ if(!Number.isFinite(parsed))return
+ const maximum=s.premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
+ workerCapacityPreview=Math.max(0,Math.min(maximum,Math.round(parsed)))
+ workerPerformanceStore.resetBaselines()
+ updateWorkerCarousel()
+}
+function startWorkerCarousel(){
+ const track=$('#worker-carousel')
+ if(!track)return
+ const onScroll=()=>{
+ if(!workerCarouselFrame){
+  workerCarouselFrame=requestAnimationFrame(()=>{
+   workerCarouselFrame=0
+   updateWorkerPagination()
+  })
+ }
+ clearTimeout(workerCarouselScrollTimer)
+ workerCarouselScrollTimer=setTimeout(()=>updateWorkerCarousel(),120)
+ }
+ let dragging=false,startX=0,startScroll=0,pointerId=null
+ const onPointerDown=event=>{
+ if(event.pointerType!=='mouse'||event.button!==0||event.target.closest('button,input,select,a'))return
+ dragging=true
+ startX=event.clientX
+ startScroll=track.scrollLeft
+ pointerId=event.pointerId
+ track.classList.add('is-dragging')
+ track.setPointerCapture(pointerId)
+ }
+ const onPointerMove=event=>{
+ if(!dragging||event.pointerId!==pointerId)return
+ track.scrollLeft=startScroll-(event.clientX-startX)
+ }
+ const finishDrag=event=>{
+ if(!dragging||event.pointerId!==pointerId)return
+ dragging=false
+ track.classList.remove('is-dragging')
+ if(track.hasPointerCapture(pointerId))track.releasePointerCapture(pointerId)
+ pointerId=null
+ }
+ track.addEventListener('scroll',onScroll,{passive:true})
+ track.addEventListener('pointerdown',onPointerDown)
+ track.addEventListener('pointermove',onPointerMove)
+ track.addEventListener('pointerup',finishDrag)
+ track.addEventListener('pointercancel',finishDrag)
+ workerCarouselCleanup=()=>{
+ track.removeEventListener('scroll',onScroll)
+ track.removeEventListener('pointerdown',onPointerDown)
+ track.removeEventListener('pointermove',onPointerMove)
+ track.removeEventListener('pointerup',finishDrag)
+ track.removeEventListener('pointercancel',finishDrag)
+ }
+ clearInterval(workerCarouselTimer)
+ workerCarouselTimer=setInterval(()=>updateWorkerCarousel(),1000)
+ updateWorkerPagination()
+ updateWorkerCarousel()
+}
+function stopWorkerCarousel(){
+ clearInterval(workerCarouselTimer)
+ clearTimeout(workerCarouselScrollTimer)
+ if(workerCarouselFrame)cancelAnimationFrame(workerCarouselFrame)
+ workerCarouselTimer=workerCarouselScrollTimer=workerCarouselFrame=0
+ workerCarouselCleanup?.()
+ workerCarouselCleanup=null
 }
 function home(){
  const {total}=breakdown(day()),mining=simulator.daily(s)
@@ -351,7 +573,6 @@ function home(){
  const premiumCapacity=premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
  const cpuCapacity=Number.isInteger(s.cpuCapacity)?Math.min(premiumActive?premiumCapacity:50,Math.max(0,s.cpuCapacity)):50
  const hashrate=activeBots.length?Math.round(activeBots.reduce((total,bot)=>total+livePreviewHashrate(bot,s.fleet.indexOf(bot)),0)*cpuCapacity/100):null
- const performanceStats=liveMiningPerformance(activeBots)
  const featured=activeBots[0]?.i??ownedBots[0]?.i??0
  const dailyOutput=activeBots.reduce((amount,bot)=>amount+outputRate(bot),0)
  const miningTotal=s.log.reduce((amount,[label,value])=>
@@ -382,7 +603,7 @@ function home(){
   <div class="home-metric"><small>Simulated hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
   <div class="home-metric"><small>Simulated output per day</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
  </section>
-  ${homePerformance(activeBots,dailyOutput,performanceStats,cpuCapacity,premiumActive,premiumCapacity)}
+  ${homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity)}
  ${weekPanel()}
 `
 }
@@ -671,6 +892,8 @@ function setupBottomNavScroll(){
  }
 }
 function render(){
+ stopWorkerCarousel()
+ workerCapacityPreview=null
  const view=page+':'+selected
  const viewChanged=view!==lastView
  if(view!==lastView && !matchMedia('(prefers-reduced-motion: reduce)').matches && $('main').animate){
@@ -694,6 +917,7 @@ function render(){
  if(selected>=0){stopCurrentEarned();return details(selected)}
  dashboardHeader()
  $('main').innerHTML=me?window.fleetProfile.view():'<div class="grid '+['home-grid','bot-grid','team-grid'][page]+'">'+[home,catalog,team][page]()+'</div>'
+ if(homeDashboard)startWorkerCarousel()
  const currentEarned=$('#home-current-earned')
  if(currentEarned)watchCurrentEarned(Number(currentEarned.dataset.slot))
  else stopCurrentEarned()
