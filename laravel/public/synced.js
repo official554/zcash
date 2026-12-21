@@ -530,10 +530,12 @@ const synced=(()=>{
   const outputElement=modal.querySelector('[data-premium-output]')
   const button=modal.querySelector('[data-premium-buy]')
   if(!bot||!priceElement||!outputElement||!button)return
+  const percent=Number(s.botSubscriptionPercent)||70
+  const basePrice=simulator.cost[bot.i]
   const baseRate=simulator.rate[bot.i]
   const basePercent=Number(simulator.percent(bot.i).replace('%',''))||0
   priceElement.textContent=money(price/100)
-  outputElement.textContent=basePercent+'% → '+(basePercent*2)+'% interest · '+money(baseRate)+' → '+money(baseRate*2)+' estimated credits/day · '+(Number(s.premiumDurationDays)||0)+' days'
+  outputElement.textContent=percent+'% of '+money(basePrice)+' base price · '+basePercent+'% → '+(basePercent*2)+'% interest · '+money(baseRate)+' → '+money(baseRate*2)+' estimated credits/day · '+(Number(s.premiumDurationDays)||0)+' days'
   button.dataset.unit=unit
   button.disabled=bot.subscriptionActive||Math.round((Number(s.balance)||0)*100)<price
   button.textContent=bot.subscriptionActive?'Already subscribed'
@@ -550,7 +552,7 @@ const synced=(()=>{
     btn('Top up wallet','synced.topupForm()','primary'))
    return
   }
-  const question='Subscribe to '+simulator.bots[bot.i]+' for '+money(price/100)+' ('+percent+'% of its base price)? Its displayed daily credit rate will double from '+money(rate)+' to '+money(rate*2)+' for '+(Number(s.premiumDurationDays)||0)+' days. The subscription also unlocks up to '+(Number(s.premiumCapacityLimit)||100)+'% CPU capacity, but will not change your selected CPU capacity.'
+  const question='Subscribe to '+simulator.bots[bot.i]+' for '+money(price/100)+' ('+percent+'% of its '+money(simulator.cost[bot.i])+' base price)? Its displayed daily credit rate will double from '+money(rate)+' to '+money(rate*2)+' for '+(Number(s.premiumDurationDays)||0)+' days. The subscription also unlocks up to '+(Number(s.premiumCapacityLimit)||100)+'% CPU capacity, but will not change your selected CPU capacity.'
   if(!confirm(question))return
   await act('subscribe_bot',{unit})
  }

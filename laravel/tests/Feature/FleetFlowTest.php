@@ -212,14 +212,14 @@ final class FleetFlowTest extends TestCase
         ])->assertStatus(409)->assertJsonPath('error', 'Select an active bot to purchase its subscription from your wallet balance.');
 
         $portfolio = json_decode(DB::table('members')->where('id', $member['id'])->value('portfolio'), true, 512, JSON_THROW_ON_ERROR);
-        $portfolio['base'] = 100_000;
+        $portfolio['base'] = 3_500_000;
         DB::table('members')->where('id', $member['id'])->update([
             'portfolio' => json_encode($portfolio, JSON_THROW_ON_ERROR),
         ]);
         $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->postFleet([
             'action' => 'activate',
-            'bot' => 0,
+            'bot' => 7,
             'account' => $member['id'],
             'version' => $member['version'],
         ])->assertOk();
@@ -234,18 +234,18 @@ final class FleetFlowTest extends TestCase
             'version' => $member['version'],
         ])->assertOk()
             ->assertJsonPath('action', 'Bot subscription purchased')
-            ->assertJsonPath('value', -21000);
+            ->assertJsonPath('value', -1_400_000);
         $active = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->assertTrue($active['pilot']['premiumActive']);
         $this->assertSame(90, $active['pilot']['premiumCapacity']);
         $this->assertSame(50, $active['pilot']['cpuCapacity']);
-        $this->assertEquals(490, $active['pilot']['balance']);
+        $this->assertEquals(1000, $active['pilot']['balance']);
         $this->assertEmpty($active['requests']);
         $this->assertTrue($active['pilot']['fleet'][0]['subscriptionActive']);
-        $this->assertSame(6, $active['pilot']['fleet'][0]['dailyRate']);
-        $this->assertSame(-21000, (int) DB::table('movements')
+        $this->assertSame(1200, $active['pilot']['fleet'][0]['dailyRate']);
+        $this->assertSame(-1_400_000, (int) DB::table('movements')
             ->where('member', $active['id'])
-            ->where('label', 'Bot subscription · Pixel')
+            ->where('label', 'Bot subscription · Omega')
             ->value('amount'));
         $this->postFleet([
             'action' => 'subscribe_bot',
@@ -272,7 +272,7 @@ final class FleetFlowTest extends TestCase
         $this->assertSame(50, $expired['pilot']['cpuCapacity']);
         $this->assertSame(50, $expired['pilot']['premiumCapacity']);
         $this->assertFalse($expired['pilot']['fleet'][0]['subscriptionActive']);
-        $this->assertSame(3, $expired['pilot']['fleet'][0]['dailyRate']);
+        $this->assertSame(600, $expired['pilot']['fleet'][0]['dailyRate']);
     }
 
     public function test_bot_subscription_rejects_insufficient_balance_without_charging(): void
