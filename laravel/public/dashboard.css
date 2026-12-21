@@ -795,11 +795,10 @@ body:not(.account-page).home-dashboard .performance-days button.present{color:#f
  .home-capacity-track.is-premium::after{opacity:0;transform:scaleX(0)}
  .home-capacity-track.is-premium .home-capacity-lock{visibility:hidden}
  .worker-carousel-arrow,.worker-page-dot,.worker-stream{transition:none}
- .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-circuit-energy,
- .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-network-pulse,
  .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-processor-core,
  .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-processor-core i{animation:none}
- .worker-particles{display:none}
+ .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-circuit-energy{animation-duration:8s}
+ .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-network-pulse{display:none}
  .worker-processor-core,.worker-processor-core>span,.worker-utilization strong{transition:none}
 }
 

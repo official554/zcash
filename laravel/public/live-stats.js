@@ -76,11 +76,7 @@
   const workerId=bot.unit||[bot.i,slot,bot.start].join('-')
   const workerSeed=seedFor(workerId)
   const preview=cachedDayPreview(start,seedFor(workerId,dayIndex),price)
-  const sampleTime=Math.floor(now/1000)*1000
-  const lastEvent=preview.events.at(-1)
-  const currentRate=sampleTime<start+3800||!lastEvent||sampleTime>=lastEvent.time+1800
-   ?0
-   :hashrate(Math.floor(now/1000),bot.i,workerSeed)
+  const currentRate=hashrate(Math.floor(now/1000),bot.i,workerSeed)
 
   return{hashrate:currentRate,acceptedShares:preview.at(now).count}
  }

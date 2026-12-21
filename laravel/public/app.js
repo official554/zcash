@@ -521,7 +521,7 @@ function stopWorkerParticles(){
  workerParticleSvg=null
 }
 function updateWorkerParticles(svg,load,processing){
- if(!svg||!processing||document.hidden||modal.open||matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(!svg||!processing||document.hidden||modal.open){
   stopWorkerParticles()
   return
  }
@@ -555,8 +555,9 @@ function updateWorkerParticles(svg,load,processing){
   const elapsed=state.lastFrame?Math.min(50,now-state.lastFrame):16
   state.lastFrame=now
   state.load+=(state.targetLoad-state.load)*Math.min(1,elapsed/180)
-  const duration=2.4-state.load*1.7
-  const activeParticleCount=Math.max(1,Math.ceil(state.load*3))
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const duration=(2.4-state.load*1.7)*(reducedMotion?2.5:1)
+  const activeParticleCount=Math.max(1,Math.ceil(state.load*(reducedMotion?1:3)))
   for(const particle of state.particles){
    const route=state.paths[particle.pathIndex]
    if(!route||route.length<=0)continue
