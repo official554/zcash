@@ -480,8 +480,8 @@ function updateWorkerCarousel(now=Date.now()){
  const setText=(element,value)=>{if(element&&element.textContent!==value)element.textContent=value}
  setText(status,stats.status.toUpperCase())
  if(status)status.className='worker-status is-'+stats.status
- setText(hashrate,stats.hashrate.toLocaleString('en-US'))
- setText(shares,stats.acceptedShares.toLocaleString('en-US'))
+ setText(hashrate,stats.hashrate===null?'—':stats.hashrate.toLocaleString('en-US'))
+ setText(shares,stats.acceptedShares===null?'—':stats.acceptedShares.toLocaleString('en-US'))
  setText(streamCount,String(stats.activeStreams))
  setText(streamMax,String(stats.maxStreams))
  setText(utilization,stats.utilization+'%')
@@ -502,7 +502,6 @@ function updateWorkerCapacityPreview(value){
  if(!Number.isFinite(parsed))return
  const maximum=s.premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
  workerCapacityPreview=Math.max(0,Math.min(maximum,Math.round(parsed)))
- workerPerformanceStore.resetBaselines()
  updateWorkerCarousel()
 }
 function startWorkerCarousel(){

@@ -22,30 +22,19 @@
    const id=key(bot,slot)
    let state=states.get(id)
    if(!state){
-    state={acceptedShares:0,lastRawShares:null,cycle:-1,skipNextDelta:false,samples:[],lastSampleAt:0}
+    state={samples:[],lastSampleAt:0}
     states.set(id,state)
    }
    const cycleStart=bot.activated??bot.start*DAY_MS-288e5
    const cycleEnd=cycleStart+term*DAY_MS
-   const offline=now>=cycleEnd||Number(bot.paid??Math.max(0,Number(bot.last)-Number(bot.start)))>=term
    const cpuCapacity=Math.max(0,Math.min(maximum,Math.round(capacity)))
    const stats=liveStats.forWorker(bot,slot,price,term,now)
+   const centerOffline=now>=cycleEnd||stats.acceptedShares===null
+   const legacyPaid=Number.isInteger(bot.legacyPaid)?bot.legacyPaid:
+    Number.isInteger(bot.last)&&Number.isInteger(bot.start)?Math.max(0,bot.last-bot.start):0
+   const paid=Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)
+   const offline=centerOffline||paid>=term
    const processing=!offline&&cpuCapacity>0
-   const cycle=Math.max(0,Math.floor((now-cycleStart)/DAY_MS))
-   const shares=Number.isSafeInteger(stats.acceptedShares)?stats.acceptedShares:null
-
-   if(shares!==null){
-    if(state.cycle!==cycle||state.lastRawShares===null){
-     if(processing&&!state.skipNextDelta)state.acceptedShares+=shares
-     state.cycle=cycle
-    }else if(processing&&!state.skipNextDelta){
-     state.acceptedShares+=Math.max(0,shares-state.lastRawShares)
-    }
-    state.lastRawShares=shares
-   }else{
-    state.lastRawShares=null
-   }
-   state.skipNextDelta=false
 
    const firstSample=now-WINDOW_MS+SAMPLE_MS
    let sampleAt=state.lastSampleAt?state.lastSampleAt+SAMPLE_MS:firstSample
@@ -62,8 +51,8 @@
     id,
     status:offline?'offline':'active',
     processing,
-    hashrate:processing?Math.round(stats.hashrate*cpuCapacity/100):0,
-    acceptedShares:state.acceptedShares,
+    hashrate:centerOffline?null:stats.hashrate,
+    acceptedShares:centerOffline?null:stats.acceptedShares,
     utilization:processing?cpuCapacity:0,
     activeStreams,
     unlockedStreams,
@@ -73,11 +62,7 @@
    }
   }
 
-  function resetBaselines(){
-   for(const state of states.values())state.skipNextDelta=true
-  }
-
-  return Object.freeze({sample,resetBaselines})
+  return Object.freeze({sample})
  }
 
  root.fleetWorkerPerformance=Object.freeze({createStore,MAX_STREAMS})
