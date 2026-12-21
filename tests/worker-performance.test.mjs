@@ -82,8 +82,9 @@ test('worker readings stay independent and match their current source values whe
 test('CPU capacity controls processing visuals without changing Live Mining Center readings',()=>{
  shares.set('worker-a',5)
  const store=createStore(liveStats)
- const first=store.sample(makeBot('worker-a'),0,100,60,50,50,now)
+ const first=store.sample(makeBot('worker-a'),0,100,60,100,50,now)
  assert.equal(first.utilization,50)
+ assert.equal(first.selectedCapacity,50)
  assert.equal(first.hashrate,100)
  assert.equal(first.acceptedShares,5)
 
@@ -91,16 +92,35 @@ test('CPU capacity controls processing visuals without changing Live Mining Cent
  const idle=store.sample(makeBot('worker-a'),0,100,60,0,50,now+1000)
  assert.equal(idle.status,'active')
  assert.equal(idle.processing,false)
+ assert.equal(idle.utilization,0)
+ assert.equal(idle.selectedCapacity,0)
  assert.equal(idle.hashrate,100)
  assert.equal(idle.activeStreams,0)
  assert.equal(idle.acceptedShares,20)
 
  const premium=store.sample(makeBot('worker-a'),0,100,60,100,100,now+2000)
  assert.equal(premium.utilization,100)
+ assert.equal(premium.selectedCapacity,100)
  assert.equal(premium.activeStreams,8)
  assert.equal(premium.unlockedStreams,8)
  assert.equal(premium.hashrate,100)
  assert.equal(premium.acceptedShares,20)
+})
+
+test('workload responds to current hashrate while selected capacity remains separate',()=>{
+ const store=createStore({
+  baselineHashrate:()=>100,
+  forWorker:()=>({hashrate:50,acceptedShares:3})
+ })
+ const fullCapacity=store.sample(makeBot('worker-a'),0,100,60,100,100,now)
+ assert.equal(fullCapacity.selectedCapacity,100)
+ assert.equal(fullCapacity.utilization,50)
+ assert.equal(fullCapacity.activeStreams,4)
+
+ const halfCapacity=store.sample(makeBot('worker-a'),0,100,60,50,100,now+1000)
+ assert.equal(halfCapacity.selectedCapacity,50)
+ assert.equal(halfCapacity.utilization,25)
+ assert.equal(halfCapacity.activeStreams,2)
 })
 
 test('expired workers show the same unavailable readings as the Live Mining Center',()=>{

@@ -34,7 +34,8 @@
     Number.isInteger(bot.last)&&Number.isInteger(bot.start)?Math.max(0,bot.last-bot.start):0
    const paid=Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)
    const offline=centerOffline||paid>=term
-   const processing=!offline&&cpuCapacity>0
+   const load=offline||stats.hashrate<=0?0:Math.min(1,rawAt(bot,slot,price,term,cpuCapacity,now))
+   const processing=!offline&&load>0
 
    const firstSample=now-WINDOW_MS+SAMPLE_MS
    let sampleAt=state.lastSampleAt?state.lastSampleAt+SAMPLE_MS:firstSample
@@ -46,18 +47,19 @@
    while(state.samples.length&&state.samples[0].at<now-WINDOW_MS)state.samples.shift()
 
    const unlockedStreams=Math.min(MAX_STREAMS,Math.ceil(MAX_STREAMS*maximum/100))
-   const activeStreams=processing?Math.min(unlockedStreams,Math.ceil(MAX_STREAMS*cpuCapacity/100)):0
+   const activeStreams=processing?Math.min(unlockedStreams,Math.ceil(MAX_STREAMS*load)):0
    return{
     id,
     status:offline?'offline':'active',
     processing,
     hashrate:centerOffline?null:stats.hashrate,
     acceptedShares:centerOffline?null:stats.acceptedShares,
-    utilization:processing?cpuCapacity:0,
+    utilization:Math.round(load*100),
+    selectedCapacity:cpuCapacity,
     activeStreams,
     unlockedStreams,
     maxStreams:unlockedStreams,
-    load:processing?Math.min(1,rawAt(bot,slot,price,term,cpuCapacity,now)):0,
+    load,
     samples:state.samples,
    }
   }

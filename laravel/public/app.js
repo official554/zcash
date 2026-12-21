@@ -281,6 +281,7 @@ function livePreviewHashrate(bot,slot,now=Date.now()){
  return window.fleetLiveStats.forWorker(bot,slot,cost[bot.i],simulator.term,now).hashrate
 }
 const workerPerformanceStore=window.fleetWorkerPerformance.createStore(window.fleetLiveStats)
+const workerLoadAnimations=new WeakMap()
 let workerCapacityPreview=null,workerCarouselTimer=0,workerCarouselCleanup=null,workerCarouselScrollTimer=0,workerCarouselFrame=0
 function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity){
  const slides=ownedBots.map(bot=>{
@@ -299,13 +300,20 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
      <span class="worker-status is-${status}" data-worker-status>${status.toUpperCase()}</span>
     </div>
     <div class="worker-processing-grid">
-     <div class="worker-processor" role="img" aria-label="CPU processing visualization">
+     <div class="worker-processor" role="img" aria-label="Simulated CPU activity visualization">
       <svg class="worker-circuit" viewBox="0 0 320 150" preserveAspectRatio="none" aria-hidden="true">
        <path class="worker-circuit-base" d="M0 22H94L119 48H145M320 22H226L201 48H175M0 128H94L119 102H145M320 128H226L201 102H175M35 0V22M285 0V22M35 150V128M285 150V128"/>
-       <path class="worker-circuit-energy" d="M0 22H94L119 48H145M320 22H226L201 48H175"/>
-       <path class="worker-circuit-energy reverse" d="M0 128H94L119 102H145M320 128H226L201 102H175"/>
+       <path class="worker-circuit-energy incoming" d="M0 22H94L119 48H145M0 128H94L119 102H145"/>
+       <path class="worker-circuit-energy outgoing" d="M175 48L201 22H226L320 22M175 102L201 128H226L320 128"/>
+       <path class="worker-network-pulse" d="M0 22H94L119 48H145M175 48L201 22H226L320 22M0 128H94L119 102H145M175 102L201 128H226L320 128"/>
+       <g class="worker-particles" aria-hidden="true">
+        <circle r="2.1"><animateMotion path="M0 22H94L119 48H145" dur="1.8s" begin="0s" repeatCount="indefinite"/></circle>
+        <circle r="1.7"><animateMotion path="M0 128H94L119 102H145" dur="1.8s" begin="-0.9s" repeatCount="indefinite"/></circle>
+        <circle r="2.1"><animateMotion path="M175 48L201 22H226L320 22" dur="1.8s" begin="0s" repeatCount="indefinite"/></circle>
+        <circle r="1.7"><animateMotion path="M175 102L201 128H226L320 128" dur="1.8s" begin="-0.9s" repeatCount="indefinite"/></circle>
+       </g>
       </svg>
-      <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>ESTIMATE</small></div>
+      <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>SIMULATED LOAD</small><span data-worker-chip-load>0%</span></div>
       <span class="worker-processor-label">PROCESSING CORE</span>
      </div>
      <div class="worker-stat-stack">
@@ -321,7 +329,8 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
      <div class="worker-stream-legend" aria-hidden="true">
       <span><i class="is-active"></i>Active</span><span><i class="is-idle"></i>Idle</span><span><i class="is-locked"></i>Locked</span>
      </div>
-     <div class="worker-utilization"><span>Estimated CPU load</span><strong data-worker-cpu>0%</strong></div>
+     <div class="worker-utilization"><span>Simulated CPU load</span><strong data-worker-cpu>0%</strong></div>
+     <div class="worker-utilization"><span>Selected CPU capacity</span><strong data-worker-capacity>0%</strong></div>
     </div>
     <div class="worker-wave-panel">
      <div class="worker-wave-heading"><span>CPU activity estimate · last 60 seconds</span><strong>ESTIMATE</strong></div>
@@ -456,9 +465,48 @@ function drawWorkerWave(canvas,samples,color){
  context.lineWidth=1.8
  context.stroke()
 }
+function animateWorkerLoad(element,target){
+ if(!element)return
+ const previous=workerLoadAnimations.get(element)
+ if(previous)cancelAnimationFrame(previous)
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+  element.dataset.loadValue=String(target)
+  element.textContent=target+'%'
+  workerLoadAnimations.delete(element)
+  return
+ }
+ const from=Number(element.dataset.loadValue)
+ if(!Number.isFinite(from)){
+  element.dataset.loadValue=String(target)
+  element.textContent=target+'%'
+  return
+ }
+ if(from===target)return
+ const started=performance.now()
+ const animate=now=>{
+  const progress=Math.min(1,(now-started)/350)
+  const value=from+(target-from)*(1-Math.pow(1-progress,3))
+  const rounded=Math.round(value)
+  element.dataset.loadValue=String(value)
+  if(element.textContent!==rounded+'%')element.textContent=rounded+'%'
+  if(progress<1){
+   workerLoadAnimations.set(element,requestAnimationFrame(animate))
+  }else{
+   element.dataset.loadValue=String(target)
+   workerLoadAnimations.delete(element)
+  }
+ }
+ workerLoadAnimations.set(element,requestAnimationFrame(animate))
+}
 function updateWorkerCarousel(now=Date.now()){
- if(document.hidden||modal.open)return
  const{slides,index}=updateWorkerPagination()
+ for(const [slideIndex,item] of slides.entries()){
+  const svg=item.querySelector('.worker-circuit')
+  if(!svg)continue
+  if(document.hidden||modal.open||slideIndex!==index||matchMedia('(prefers-reduced-motion: reduce)').matches)svg.pauseAnimations()
+  else svg.unpauseAnimations()
+ }
+ if(document.hidden||modal.open)return
  const slide=slides[index]
  const card=slide?.querySelector('.worker-dashboard-card')
  if(!card)return
@@ -471,12 +519,19 @@ function updateWorkerCarousel(now=Date.now()){
  const selectedCapacity=workerCapacityPreview===null?storedCapacity:workerCapacityPreview
  const capacity=Math.max(0,Math.min(maximum,selectedCapacity))
  const stats=workerPerformanceStore.sample(bot,slot,cost[bot.i],simulator.term,capacity,maximum,now)
+ const circuit=card.querySelector('.worker-circuit')
+ if(circuit){
+  if(stats.processing)circuit.unpauseAnimations()
+  else circuit.pauseAnimations()
+ }
  const status=card.querySelector('[data-worker-status]')
  const hashrate=card.querySelector('[data-worker-hashrate]')
  const shares=card.querySelector('[data-worker-shares]')
  const streamCount=card.querySelector('[data-worker-stream-count]')
  const streamMax=card.querySelector('[data-worker-stream-max]')
  const utilization=card.querySelector('[data-worker-cpu]')
+ const chipLoad=card.querySelector('[data-worker-chip-load]')
+ const selectedCapacityLabel=card.querySelector('[data-worker-capacity]')
  const setText=(element,value)=>{if(element&&element.textContent!==value)element.textContent=value}
  setText(status,stats.status.toUpperCase())
  if(status)status.className='worker-status is-'+stats.status
@@ -484,12 +539,17 @@ function updateWorkerCarousel(now=Date.now()){
  setText(shares,stats.acceptedShares===null?'—':stats.acceptedShares.toLocaleString('en-US'))
  setText(streamCount,String(stats.activeStreams))
  setText(streamMax,String(stats.maxStreams))
- setText(utilization,stats.utilization+'%')
+ animateWorkerLoad(utilization,stats.utilization)
+ animateWorkerLoad(chipLoad,stats.utilization)
+ setText(selectedCapacityLabel,stats.selectedCapacity+'%')
  card.classList.toggle('is-processing',stats.processing)
- card.style.setProperty('--worker-flow-duration',(2.6-stats.load*1.7).toFixed(2)+'s')
+ card.style.setProperty('--worker-flow-duration',(2.4-stats.load*1.7).toFixed(2)+'s')
  card.style.setProperty('--worker-load',String(stats.load))
- card.style.setProperty('--worker-glow',(1+stats.load*5).toFixed(1)+'px')
- card.style.setProperty('--worker-energy-opacity',(0.25+stats.load*0.75).toFixed(2))
+ card.style.setProperty('--worker-glow',(stats.load*7).toFixed(1)+'px')
+ card.style.setProperty('--worker-energy-opacity',(stats.load*0.9).toFixed(2))
+ card.querySelectorAll('.worker-particles animateMotion').forEach(motion=>{
+  motion.setAttribute('dur',(2.4-stats.load*1.7).toFixed(2)+'s')
+ })
  const streams=card.querySelectorAll('.worker-stream')
  streams.forEach((stream,index)=>{
  stream.className='worker-stream '+(index<stats.activeStreams?'is-active':index<stats.unlockedStreams?'is-idle':'is-locked')
