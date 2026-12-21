@@ -682,7 +682,7 @@ body:not(.account-page).home-dashboard .home-performance-console{
 .worker-processor-label{position:absolute;right:9px;bottom:8px;color:#92939a;font-size:8px;font-weight:700;letter-spacing:.1em}
 .worker-dashboard-card.is-processing .worker-processor-core i{background:var(--worker-accent);box-shadow:0 0 var(--worker-glow,2px) var(--worker-accent)}
 .worker-dashboard-card.is-processing .worker-processor-core{border-color:var(--worker-accent)}
-.worker-slide.is-visible .worker-dashboard-card.is-processing .worker-processor-core{animation:worker-border-pulse 2.2s ease-in-out infinite}
+.worker-slide.is-visible .worker-dashboard-card.is-processing .worker-processor-core{animation:worker-border-pulse 2.2s ease-in-out infinite,worker-core-activity 1.6s ease-in-out infinite}
 .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-processor-core>span{opacity:1;text-shadow:0 0 var(--worker-glow,2px) var(--worker-accent)}
 .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-circuit-energy{opacity:var(--worker-energy-opacity,0);animation:worker-circuit-flow var(--worker-flow-duration,2.4s) linear infinite;filter:drop-shadow(0 0 var(--worker-glow,0px) var(--worker-accent))}
 .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-circuit-energy.outgoing{animation-delay:-.6s}
@@ -728,6 +728,7 @@ body:not(.account-page).home-dashboard .home-performance-console{
 @keyframes worker-network-pulse{to{stroke-dashoffset:-156}}
 @keyframes worker-core-pulse{0%,100%{opacity:.55;transform:scale(.86)}50%{opacity:1;transform:scale(1.12)}}
 @keyframes worker-border-pulse{0%,100%{box-shadow:0 0 var(--worker-glow,0px) var(--worker-accent),inset 0 0 15px #f4c45c0b}50%{box-shadow:0 0 calc(var(--worker-glow,0px) + 3px) var(--worker-accent),inset 0 0 20px #f4c45c20}}
+@keyframes worker-core-activity{0%,100%{transform:translateY(0) scale(1);filter:brightness(.96)}50%{transform:translateY(-1px) scale(var(--worker-core-scale,1.025));filter:brightness(var(--worker-core-brightness,1.08))}}
 .home-performance-footer{display:flex;align-items:center;gap:12px;padding:13px 20px;border-top:1px solid var(--edge)}
 .home-performance-footer>svg{flex:none;width:32px;height:32px;fill:none;stroke:var(--blue);stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
 .home-performance-footer>div{display:grid;gap:2px;min-width:0}

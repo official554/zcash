@@ -609,6 +609,8 @@ function updateWorkerCarousel(now=Date.now()){
  card.style.setProperty('--worker-flow-duration',(2.4-stats.load*1.7).toFixed(2)+'s')
  card.style.setProperty('--worker-load',String(stats.load))
  card.style.setProperty('--worker-glow',(stats.load*7).toFixed(1)+'px')
+ card.style.setProperty('--worker-core-scale',(1+stats.load*.045).toFixed(3))
+ card.style.setProperty('--worker-core-brightness',(1+stats.load*.16).toFixed(3))
  card.style.setProperty('--worker-energy-opacity',(stats.load*0.9).toFixed(2))
  card.style.setProperty('--worker-particle-opacity',String(stats.processing?Math.max(.35,stats.load):0))
  const streams=card.querySelectorAll('.worker-stream')
