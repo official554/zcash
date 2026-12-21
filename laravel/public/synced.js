@@ -454,8 +454,9 @@ const synced=(()=>{
  function cpuClick(event){
   const input=event.currentTarget
   if(s?.premiumActive||!input)return
-  const bounds=input.getBoundingClientRect()
-  if(!bounds.width||event.clientX<bounds.left+bounds.width*.5)return
+  const maximum=50
+  const capacity=Math.max(0,Math.min(100,Math.round(Number(input.value)||0)))
+  if(capacity<=maximum)return
   pulseCapacityLock(input.closest('.home-capacity'))
   openPremium()
  }

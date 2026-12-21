@@ -22,7 +22,7 @@
    const id=key(bot,slot)
    let state=states.get(id)
    if(!state){
-    state={samples:[],lastSampleAt:0}
+    state={samples:[],lastSampleAt:0,lastRawShares:null,acceptedShares:0,shareRemainder:0}
     states.set(id,state)
    }
    const cycleStart=bot.activated??bot.start*DAY_MS-288e5
@@ -36,6 +36,19 @@
    const offline=centerOffline||paid>=term
    const load=offline||stats.hashrate<=0?0:Math.min(1,rawAt(bot,slot,price,term,cpuCapacity,now))
    const processing=!offline&&load>0
+   if(stats.acceptedShares!==null){
+    if(state.lastRawShares===null||stats.acceptedShares<state.lastRawShares){
+     const weightedShares=stats.acceptedShares*cpuCapacity/100
+     state.acceptedShares=Math.floor(weightedShares)
+     state.shareRemainder=weightedShares-state.acceptedShares
+    }else{
+     state.shareRemainder+=(stats.acceptedShares-state.lastRawShares)*cpuCapacity/100
+     const newShares=Math.floor(state.shareRemainder)
+     state.acceptedShares+=newShares
+     state.shareRemainder-=newShares
+    }
+    state.lastRawShares=stats.acceptedShares
+   }
 
    const firstSample=now-WINDOW_MS+SAMPLE_MS
    let sampleAt=state.lastSampleAt?state.lastSampleAt+SAMPLE_MS:firstSample
@@ -53,7 +66,7 @@
     status:offline?'offline':'active',
     processing,
     hashrate:centerOffline?null:Math.round(stats.hashrate*cpuCapacity/100),
-    acceptedShares:centerOffline?null:stats.acceptedShares,
+    acceptedShares:centerOffline?null:state.acceptedShares,
     utilization:Math.round(load*100),
     selectedCapacity:cpuCapacity,
     activeStreams,
