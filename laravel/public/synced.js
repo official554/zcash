@@ -4,7 +4,7 @@ const synced=(()=>{
  const flag='fleet.synced', signin='/sync'
  const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
  const date=n=>new Date(n).toLocaleString('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'})
- let data=null,busy=false,reading=false,counter=0,refreshTimer=0,refreshStarted=false,topupAmount='300',pendingTopup=null
+ let data=null,busy=false,reading=false,counter=0,refreshTimer=0,refreshStarted=false,topupAmount='300',pendingTopup=null,cpuPulseTimer=0
  let withdrawalSheetState=null,topupSheetState=null
  function cleanupSheetState(){
   const state=withdrawalSheetState||topupSheetState
@@ -346,6 +346,22 @@ const synced=(()=>{
   if(!id||busy||!confirm('Cancel this pending request so you can edit the amount?'))return
   await act('cancel_topup',{request:id})
  }
+ function pulseCapacityLock(section){
+  if(!section)return
+  clearTimeout(cpuPulseTimer)
+  section.classList.remove('is-locked')
+  void section.offsetWidth
+  section.classList.add('is-locked')
+  cpuPulseTimer=setTimeout(()=>section.classList.remove('is-locked'),1500)
+ }
+ function cpuClick(event){
+  const input=event.currentTarget
+  if(s?.premiumActive||!input)return
+  const bounds=input.getBoundingClientRect()
+  if(!bounds.width||event.clientX<bounds.left+bounds.width*.5)return
+  pulseCapacityLock(input.closest('.home-capacity'))
+  openPremium()
+ }
  function cpuPreview(value){
   const input=document.getElementById('cpu-capacity')
   const output=document.getElementById('cpu-capacity-value')
@@ -356,8 +372,7 @@ const synced=(()=>{
    const current=Number.isInteger(s.cpuCapacity)?s.cpuCapacity:50
    input.value=String(Math.min(current,maximum))
    const section=input.closest('.home-capacity')
-   section?.classList.add('is-locked')
-   setTimeout(()=>section?.classList.remove('is-locked'),1500)
+   pulseCapacityLock(section)
    output.value=input.value+'%'
    section?.querySelector('.home-capacity-fill')?.style.setProperty('width',input.value+'%')
    input.setAttribute('aria-valuetext',input.value+'% of '+maximum+'% available')
@@ -907,5 +922,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,setCapacity,openPremium,requestPremium,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,requestPremium,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()
