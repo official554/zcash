@@ -106,6 +106,7 @@ const synced=(()=>{
     render()
     if(modal.open){
      if(modal.classList.contains('topup-wait'))topupWaiting(modal.dataset.request)
+     else if(modal.classList.contains('premium-wait'))premiumWaiting(modal.dataset.request)
      else {
       const balance=modal.querySelector('[data-balance]')
       if(balance)balance.textContent=money(s.balance)
@@ -117,7 +118,7 @@ const synced=(()=>{
  }
  function scheduleRefresh(){
   clearTimeout(refreshTimer)
-  const delay=!document.hidden&&modal.open&&modal.classList.contains('topup-wait')?3000:20000
+  const delay=!document.hidden&&modal.open&&(modal.classList.contains('topup-wait')||modal.classList.contains('premium-wait'))?3000:20000
   refreshTimer=setTimeout(async()=>{await refresh();scheduleRefresh()},delay)
  }
  function startRefresh(){
@@ -143,6 +144,10 @@ const synced=(()=>{
    if(action==='claim')return checkin()
    if(action==='activate')return fleet()
    if(action==='request')return afterRequest?afterRequest(result.ref):args.kind==='deposit'?topupHistory():requests()
+   if(action==='request_premium')return premiumWaiting(result.ref)
+   if(action==='confirm_premium')return premiumWaiting(args.request)
+   if(action==='cancel_premium')return openPremium()
+   if(action==='set_cpu_capacity')return
    if(action==='cancel_topup')return topupForm(true)
    if(action==='apply')return pop('Application submitted','<p>Your proposal was submitted for admin review.</p>')
    if(action==='rename'||action==='payout')return modal.close()
@@ -340,6 +345,116 @@ const synced=(()=>{
  async function cancelTopup(id){
   if(!id||busy||!confirm('Cancel this pending request so you can edit the amount?'))return
   await act('cancel_topup',{request:id})
+ }
+ function cpuPreview(value){
+  const input=document.getElementById('cpu-capacity')
+  const output=document.getElementById('cpu-capacity-value')
+  if(!input||!output)return
+  const capacity=Math.max(0,Math.min(100,Math.round(Number(value)||0)))
+  const maximum=s.premiumActive?Math.min(100,Number(s.premiumCapacity)||100):50
+  if(capacity>maximum){
+   const current=Number.isInteger(s.cpuCapacity)?s.cpuCapacity:50
+   input.value=String(Math.min(current,maximum))
+   const section=input.closest('.home-capacity')
+   section?.classList.add('is-locked')
+   setTimeout(()=>section?.classList.remove('is-locked'),1500)
+   output.value=input.value+'%'
+   section?.querySelector('.home-capacity-fill')?.style.setProperty('width',input.value+'%')
+   input.setAttribute('aria-valuetext',input.value+'% of '+maximum+'% available')
+   if(!s.premiumActive)openPremium()
+   return
+  }
+  output.value=capacity+'%'
+  input.closest('.home-capacity')?.querySelector('.home-capacity-fill')?.style.setProperty('width',capacity+'%')
+  input.setAttribute('aria-valuetext',capacity+'% of '+maximum+'% available')
+ }
+ async function setCapacity(value){
+  const capacity=Math.max(0,Math.min(100,Math.round(Number(value)||0)))
+  const maximum=s.premiumActive?Math.min(100,Number(s.premiumCapacity)||100):50
+  if(capacity>maximum){cpuPreview(capacity);return}
+  await act('set_cpu_capacity',{capacity})
+ }
+ function openPremium(){
+  if(!data){
+   pop('Sign in to manage Premium','<p>Sign in to your synced Zcash dashboard to request a Premium capacity upgrade.</p>')
+   return
+  }
+  const pending=data?.requests?.find(request=>request.kind==='subscription'&&request.status==='pending')
+  if(pending)return premiumWaiting(pending.id)
+  if(modal.open&&modal.classList.contains('premium-upgrade'))return
+  const active=!!s.premiumActive
+  const price=Number(s.premiumPrice)||0
+  const days=Number(s.premiumDurationDays)||0
+  const max=active?(Number(s.premiumCapacity)||50):100
+  const action=active
+   ?'<span class="premium-active">PREMIUM ACTIVE</span><p>Your subscription is active'+(s.premiumUntil?' until '+escape(date(s.premiumUntil)):'')+'. Your maximum is '+max+'% simulated CPU capacity.</p>'
+   :'<button type="button" class="primary" '+(price>0?'':'disabled')+' onclick="synced.requestPremium()">'+(price>0?'Request Premium with QR':'Premium plan not configured')+'</button>'
+  panel('premium-upgrade','<div class="premium-content">'+
+   '<button type="button" class="link" aria-label="Close" onclick="modal.close()">Close</button>'+
+   '<h2>'+(active?'Premium subscription':'Unlock Premium capacity')+'</h2>'+
+   '<p>Premium raises your selectable simulated CPU capacity above the standard 50% limit. Access activates only after an administrator verifies the payment proof.</p>'+
+   '<div class="premium-plan"><strong>'+money(price/100)+'</strong><span>'+days+' days · up to '+max+'% capacity</span></div>'+
+   action+
+   '<small>Payment instructions and QR are provided by the administrator. Payment is handled outside this app; this request does not process or automatically verify a payment. Hash rate and credits are simulations. No mining income is promised or guaranteed.</small>'+
+   '</div>')
+ }
+ async function requestPremium(){
+  if(!s||busy||Number(s.premiumPrice)<=0)return
+  if(!confirm('Create a Premium payment request for '+money(Number(s.premiumPrice)/100)+'? Payment is handled separately and requires admin review.'))return
+  await act('request_premium')
+ }
+ function premiumWaiting(id){
+  const request=data?.requests?.find(item=>item.id===id&&item.kind==='subscription')
+  if(!request)return pop('Premium request unavailable','<p>Refresh your requests and try again.</p>')
+  if(modal.open&&modal.classList.contains('premium-wait')&&modal.dataset.request===id&&busy)return
+  const active=!!s.premiumActive
+  const qr=request.qr_uploaded
+   ?'<img class="premium-qr" src="/api/fleet?view=qr&id='+encodeURIComponent(id)+'" alt="Payment QR provided by the administrator">'
+   :'<p role="status">Waiting for the administrator to provide payment instructions.</p>'
+  let action=''
+  if(active||request.status==='approved'){
+   action='<span class="premium-active">PREMIUM ACTIVE</span><p>Premium was approved. Capacity up to '+(Number(s.premiumCapacity)||request.subscription_capacity)+'% is unlocked until '+(s.premiumUntil?escape(date(s.premiumUntil)):'your plan expires')+'.</p>'
+  }else if(request.status==='pending'&&request.confirmed){
+   action='<p role="status">Payment proof submitted. The administrator will review it before Premium is activated.</p>'
+  }else if(request.status==='pending'&&request.qr_uploaded){
+   action='<label data-request="'+escape(id)+'">Upload payment proof<input type="file" accept="image/png,image/jpeg,image/webp" onchange="synced.submitPremiumProof(this.parentNode.dataset.request,this)"></label>'+
+    '<small>PNG, JPG or WebP up to 2 MB. Submit proof only after paying using the administrator’s QR.</small>'+
+    '<button type="button" class="primary" data-request="'+escape(id)+'" onclick="synced.cancelPremium(this.dataset.request)">Cancel request</button>'
+  }else if(request.status==='pending'){
+   action='<button type="button" class="primary" data-request="'+escape(id)+'" onclick="synced.cancelPremium(this.dataset.request)">Cancel request</button>'
+  }else{
+   action='<p role="status">Request '+escape(request.status)+(request.reason?': '+escape(request.reason):'')+'.</p>'
+  }
+  panel('premium-upgrade premium-wait','<div class="premium-content">'+
+   '<button type="button" class="link" aria-label="Close" onclick="modal.close()">Close</button>'+
+   '<h2>Premium payment review</h2>'+
+   '<div class="premium-plan"><strong>'+money(request.amount/100)+'</strong><span>'+request.subscription_days+' days · up to '+request.subscription_capacity+'% simulated CPU capacity</span></div>'+
+   qr+action+
+   '<small>Payment is handled outside this app and reviewed manually by an administrator. This app does not process payments. Performance and credits are simulations, not guaranteed mining income.</small>'+
+   '</div>')
+  modal.dataset.request=id
+ }
+ async function submitPremiumProof(id,input){
+  const file=input?.files?.[0]
+  if(!file||busy)return
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){
+   pop('Invalid payment proof','<p>Choose a PNG, JPG or WebP image up to 2 MB.</p>')
+   return
+  }
+  if(!confirm('Submit this image as payment proof for administrator review?'))return
+  try{
+   const image=await new Promise((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(Error('Could not read the payment proof.'))
+    reader.onerror=()=>reject(Error('Could not read the payment proof.'))
+    reader.readAsDataURL(file)
+   })
+   await act('confirm_premium',{request:id,image})
+  }catch(e){pop('Could not submit proof','<p>'+escape(e.message||'Try again after checking your connection.')+'</p>')}
+ }
+ async function cancelPremium(id){
+  if(!id||busy||!confirm('Cancel this pending Premium request?'))return
+  await act('cancel_premium',{request:id})
  }
  async function savePushSubscription(action,subscription){
   if(!data)throw Error('Sign in to manage browser notifications.')
@@ -792,5 +907,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,setCapacity,openPremium,requestPremium,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

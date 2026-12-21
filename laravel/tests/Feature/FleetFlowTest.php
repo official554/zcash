@@ -161,6 +161,7 @@ final class FleetFlowTest extends TestCase
         $member = DB::table('members')->where('user_id', $user->id)->first();
         User::factory()->create(['is_admin' => true]);
         $push = \Mockery::mock(FleetPushNotifier::class);
+        $push->shouldReceive('publicKey')->byDefault()->andReturn(null);
         $push->shouldReceive('sendToAdmins')
             ->once()
             ->withArgs(fn ($title, $body, $url, $tag) => $title === 'New deposit request'
@@ -180,6 +181,125 @@ final class FleetFlowTest extends TestCase
             'account' => $member->id,
             'version' => $member->version,
         ])->assertOk()->assertJsonPath('action', 'Deposit requested');
+    }
+
+    public function test_premium_capacity_requires_admin_configuration_payment_review_and_expires_back_to_standard(): void
+    {
+        Storage::fake('local');
+        $pilot = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+        $this->postFleet([
+            'action' => 'configure_premium',
+            'price' => '15.99',
+            'duration_days' => '14',
+            'capacity_limit' => '90',
+        ])->assertOk();
+
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertSame(50, $member['pilot']['cpuCapacity']);
+        $this->assertFalse($member['pilot']['premiumActive']);
+        $this->postFleet([
+            'action' => 'set_cpu_capacity',
+            'capacity' => 51,
+            'account' => $member['id'],
+            'version' => $member['version'],
+        ])->assertForbidden();
+
+        $push = \Mockery::mock(FleetPushNotifier::class);
+        $push->shouldReceive('publicKey')->byDefault()->andReturn(null);
+        $push->shouldReceive('sendToAdmins')
+            ->once()
+            ->withArgs(fn ($title, $body, $url, $tag) => $title === 'New Premium subscription request'
+                && str_contains($body, '15.99')
+                && $url === '/admin#wallet'
+                && str_starts_with($tag, 'premium-'))
+            ->andReturn(true);
+        $this->app->instance(FleetPushNotifier::class, $push);
+
+        $this->postFleet([
+            'action' => 'request_premium',
+            'amount' => '1',
+            'subscription_capacity' => 100,
+            'account' => $member['id'],
+            'version' => $member['version'],
+        ])->assertOk();
+        $pending = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $subscription = $pending['requests'][0];
+        $this->assertSame('subscription', $subscription['kind']);
+        $this->assertSame(1599, $subscription['amount']);
+        $this->assertSame(14, $subscription['subscription_days']);
+        $this->assertSame(90, $subscription['subscription_capacity']);
+        $this->assertFalse($pending['pilot']['premiumActive']);
+
+        $image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+Xyhk/wAAAABJRU5ErkJggg==';
+        $this->actingAs($admin);
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $this->postFleet([
+            'action' => 'upload_qr',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $subscription['id'],
+            'image' => $image,
+        ])->assertOk();
+
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $this->postFleet([
+            'action' => 'review',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $subscription['id'],
+            'decision' => 'approved',
+            'reason' => '',
+        ])->assertStatus(409)->assertJsonPath('error', 'Payment proof must be submitted before approval.');
+
+        $this->actingAs($pilot);
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'confirm_premium',
+            'request' => $subscription['id'],
+            'image' => $image,
+            'account' => $member['id'],
+            'version' => $member['version'],
+        ])->assertOk()->assertJsonPath('action', 'Premium payment proof submitted');
+        $this->assertFalse($this->getJson('/api/fleet?view=mine')->assertOk()->json()['pilot']['premiumActive']);
+
+        $this->actingAs($admin);
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $this->postFleet([
+            'action' => 'review',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $subscription['id'],
+            'decision' => 'approved',
+            'reason' => '',
+        ])->assertOk()->assertJsonPath('action', 'Subscription approved');
+        Storage::disk('local')->assertExists('premium-qr/'.$subscription['id'].'.png');
+        Storage::disk('local')->assertExists('receipts/'.$subscription['id']);
+
+        $this->actingAs($pilot);
+        $active = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertTrue($active['pilot']['premiumActive']);
+        $this->assertSame(90, $active['pilot']['premiumCapacity']);
+        $this->postFleet([
+            'action' => 'set_cpu_capacity',
+            'capacity' => 75,
+            'account' => $active['id'],
+            'version' => $active['version'],
+        ])->assertOk();
+        $this->assertSame(75, $this->getJson('/api/fleet?view=mine')->assertOk()->json()['pilot']['cpuCapacity']);
+
+        DB::table('members')->where('id', $active['id'])->update([
+            'premium_until' => 1,
+            'cpu_capacity' => 75,
+            'premium_capacity' => 90,
+        ]);
+        $expired = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertFalse($expired['pilot']['premiumActive']);
+        $this->assertSame(50, $expired['pilot']['cpuCapacity']);
+        $this->assertSame(50, $expired['pilot']['premiumCapacity']);
     }
 
     public function test_recent_interest_credit_is_pushed_once_to_subscribed_member(): void

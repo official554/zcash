@@ -83,6 +83,8 @@ final class FleetController
             if (! $member) {
                 return response()->json(['error' => 'Sign in as a synced member first.'], 404);
             }
+            $member = $this->normalizeExpiredPremium($member, $now);
+            $premiumSettings = $this->premiumSettings();
 
             $referralCount = DB::table('users')->where('referred_by_id', $user->id)->count();
             $requestRevision = DB::table('requests')->where('member', $member->id)
@@ -100,6 +102,7 @@ final class FleetController
             $revision = implode('-', [
                 $member->id,
                 $member->version,
+                $premiumSettings->updated_at,
                 FleetLedger::day($now),
                 $referralCount,
                 $requestRevision->total.'-'.$requestRevision->created.'-'.$requestRevision->reviewed.'-'.$requestRevision->confirmed,
@@ -212,13 +215,22 @@ final class FleetController
 
         $user = $request->user();
         $adminActions = ['adjust', 'grant', 'review', 'upload_qr', 'upload_default_qr'];
-        $userActions = ['signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'transfer', 'confirm_topup', 'cancel_topup', 'apply'];
+        $adminActions[] = 'configure_premium';
+        $userActions = [
+            'signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'transfer',
+            'confirm_topup', 'cancel_topup', 'request_premium', 'confirm_premium', 'cancel_premium',
+            'set_cpu_capacity', 'apply',
+        ];
         $settingActions = ['seen', 'subscribe', 'unsubscribe'];
         $admin = in_array($body['action'], $adminActions, true);
         $setting = in_array($body['action'], $settingActions, true);
         FleetLedger::check($admin || $setting || in_array($body['action'], $userActions, true), 'Unknown operation.');
         FleetLedger::check(! (bool) $user->is_admin || $admin || $setting, 'Member account access required.', 403);
         FleetLedger::check(! ($admin || $body['action'] === 'seen') || (bool) $user->is_admin, 'Admin access required.', 403);
+
+        if ($body['action'] === 'configure_premium') {
+            return $this->configurePremium($user->id, $body);
+        }
 
         if ($setting) {
             return $this->notificationSetting($user->id, $body);
@@ -232,10 +244,10 @@ final class FleetController
 
         $receiptPath = null;
         $qrPath = null;
-        $notifyAdminsOfDeposit = false;
+        $notifyAdminsOfPayment = false;
         try {
             try {
-                $result = DB::transaction(function () use ($body, $user, $admin, $operation, &$receiptPath, &$qrPath, &$notifyAdminsOfDeposit): array {
+                $result = DB::transaction(function () use ($body, $user, $admin, $operation, &$receiptPath, &$qrPath, &$notifyAdminsOfPayment): array {
                     $now = (int) floor(microtime(true) * 1000);
                     $memberQuery = DB::table('members')->where('user_id', $user->id);
                     if ($admin) {
@@ -288,8 +300,8 @@ final class FleetController
                     }
 
                     $reviewRequest = null;
-                    if (in_array($body['action'], ['review', 'confirm_topup', 'cancel_topup'], true)) {
-                        FleetLedger::check(is_string($body['request'] ?? null) && Str::isUuid($body['request']), 'Choose a wallet request.');
+                    if (in_array($body['action'], ['review', 'confirm_topup', 'cancel_topup', 'confirm_premium', 'cancel_premium'], true)) {
+                        FleetLedger::check(is_string($body['request'] ?? null) && Str::isUuid($body['request']), 'Choose a payment request.');
                         $reviewRequest = DB::table('requests')->where('id', $body['request'])->where('member', $member->id)->lockForUpdate()->first();
                     }
 
@@ -309,6 +321,13 @@ final class FleetController
                         $pending = DB::table('requests')->where('member', $member->id)->where('status', 'pending')->count();
                         FleetLedger::check($pending < 20, 'Wait for pending requests to be reviewed.', 409);
                     }
+                    if ($body['action'] === 'request_premium') {
+                        $pending = DB::table('requests')->where('member', $member->id)->where('status', 'pending')->count();
+                        FleetLedger::check($pending < 20, 'Wait for pending requests to be reviewed.', 409);
+                        FleetLedger::check(! DB::table('requests')->where('member', $member->id)
+                            ->where('kind', 'subscription')->where('status', 'pending')->exists(),
+                            'You already have a pending Premium request.', 409);
+                    }
                     if ($body['action'] === 'apply') {
                         $last = DB::table('applications')->where('member', $member->id)->orderByDesc('created')->value('created');
                         FleetLedger::check(! $last || FleetLedger::day((int) $last) < FleetLedger::day($now), 'You already applied today.', 409);
@@ -316,7 +335,22 @@ final class FleetController
 
                     $state = FleetLedger::decodeState($member->portfolio);
                     $name = $member->name;
-                    $outcome = FleetLedger::apply($state, $body, $now, $reviewRequest, $member->id, $name);
+                    $premiumSettings = (array) $this->premiumSettings();
+                    $premiumActive = (int) ($member->premium_until ?? 0) > $now;
+                    $premiumCapacity = $premiumActive
+                        ? min((int) $member->premium_capacity, (int) $premiumSettings['capacity_limit'])
+                        : 50;
+                    $outcome = FleetLedger::apply(
+                        $state,
+                        $body,
+                        $now,
+                        $reviewRequest,
+                        $member->id,
+                        $name,
+                        $premiumSettings,
+                        $premiumActive,
+                        $premiumCapacity,
+                    );
                     $version = (int) $member->version + 1;
                     $stateJson = json_encode($state, JSON_THROW_ON_ERROR);
 
@@ -333,13 +367,27 @@ final class FleetController
                         'at' => $now,
                         'notify' => $outcome['notify'],
                     ]);
-                    DB::table('members')->where('id', $member->id)->where('version', $member->version)->update([
+                    $memberUpdate = [
                         'portfolio' => $stateJson,
                         'name' => $name,
                         'email' => $user->email,
                         'login' => $body['action'] === 'signin' ? $now : $member->login,
                         'version' => $version,
-                    ]);
+                    ];
+                    if ($outcome['cpuCapacity'] !== null) {
+                        $memberUpdate['cpu_capacity'] = $outcome['cpuCapacity'];
+                    } elseif (! $premiumActive && (int) $member->cpu_capacity > 50) {
+                        $memberUpdate['cpu_capacity'] = 50;
+                    }
+                    if ($outcome['premiumApproval'] !== null) {
+                        $memberUpdate['premium_until'] = max((int) ($member->premium_until ?? 0), $now)
+                            + $outcome['premiumApproval']['days'] * 86_400_000;
+                        $memberUpdate['premium_capacity'] = min(
+                            $outcome['premiumApproval']['capacity'],
+                            (int) $premiumSettings['capacity_limit'],
+                        );
+                    }
+                    DB::table('members')->where('id', $member->id)->where('version', $member->version)->update($memberUpdate);
 
                     if ($body['action'] === 'transfer') {
                         $recipientId = (string) $body['recipient'];
@@ -401,12 +449,20 @@ final class FleetController
                         ]);
                     }
                     if ($outcome['confirmation']) {
+                        $confirmationUpdate = ['confirmed' => true, 'confirmed_at' => $now];
+                        if ($body['action'] === 'confirm_premium') {
+                            [$bytes] = $this->decodeImage($body['image'] ?? null);
+                            $receiptPath = 'receipts/'.$outcome['ref'];
+                            $stored = Storage::disk(config('fleet.receipts_disk'))->put($receiptPath, $bytes, ['visibility' => 'private']);
+                            FleetLedger::check($stored, 'Could not store the payment proof.', 503);
+                            $confirmationUpdate['receipt'] = $receiptPath;
+                        }
                         $updatedRequest = DB::table('requests')
                             ->where('id', $outcome['ref'])
                             ->where('member', $member->id)
                             ->where('status', 'pending')
                             ->where('confirmed', false)
-                            ->update(['confirmed' => true, 'confirmed_at' => $now]);
+                            ->update($confirmationUpdate);
                         FleetLedger::check($updatedRequest === 1, 'Top-up request changed. Refresh and try again.', 409);
                     }
                     if ($outcome['cancellation']) {
@@ -420,11 +476,14 @@ final class FleetController
                                 'reviewed' => $now,
                                 'reason' => 'Cancelled by member',
                             ]);
-                        FleetLedger::check($updatedRequest === 1, 'Top-up request changed. Refresh and try again.', 409);
+                        FleetLedger::check($updatedRequest === 1, 'Payment request changed. Refresh and try again.', 409);
                     }
                     if ($outcome['newRequest']) {
-                        $notifyAdminsOfDeposit = $outcome['newRequest']['kind'] === 'deposit';
-                        if ($requestImage = $body['image'] ?? null) {
+                        $notifyAdminsOfPayment = in_array($outcome['newRequest']['kind'], ['deposit', 'subscription'], true);
+                        $requestImage = $body['image'] ?? null;
+                        FleetLedger::check(! $requestImage || $outcome['newRequest']['kind'] === 'deposit',
+                            'Payment proof can only be submitted after the admin provides a QR code.');
+                        if ($requestImage) {
                             [$bytes] = $this->decodeImage($requestImage);
                             $receiptPath = 'receipts/'.$outcome['ref'];
                             $stored = Storage::disk(config('fleet.receipts_disk'))->put($receiptPath, $bytes, ['visibility' => 'private']);
@@ -440,11 +499,13 @@ final class FleetController
                             'note' => $outcome['newRequest']['note'],
                             'receipt' => $receiptPath,
                             'qr_image' => null,
-                            'qr_required' => $outcome['newRequest']['kind'] === 'deposit',
+                            'qr_required' => in_array($outcome['newRequest']['kind'], ['deposit', 'subscription'], true),
                             'confirmed' => false,
                             'confirmed_at' => null,
                             'status' => 'pending',
                             'created' => $now,
+                            'subscription_days' => $outcome['newRequest']['subscription_days'] ?? null,
+                            'subscription_capacity' => $outcome['newRequest']['subscription_capacity'] ?? null,
                         ]);
                     }
 
@@ -481,12 +542,14 @@ final class FleetController
             throw $error;
         }
 
-        if ($notifyAdminsOfDeposit) {
+        if ($notifyAdminsOfPayment) {
+            $subscriptionRequest = ($body['action'] ?? '') === 'request_premium';
             app(FleetPushNotifier::class)->sendToAdmins(
-                'New deposit request',
-                'A member submitted a deposit request for '.number_format($result['value'] / 100, 2).'.',
+                $subscriptionRequest ? 'New Premium subscription request' : 'New deposit request',
+                'A member submitted a '.($subscriptionRequest ? 'Premium subscription' : 'deposit')
+                    .' request for PHP '.number_format($result['value'] / 100, 2).'.',
                 '/admin#wallet',
-                'deposit-'.$result['ref'],
+                ($subscriptionRequest ? 'premium-' : 'deposit-').$result['ref'],
             );
         }
 
@@ -554,6 +617,66 @@ final class FleetController
         return response()->json(['ok' => true]);
     }
 
+    private function configurePremium(int $adminId, array $body): JsonResponse
+    {
+        $price = $body['price'] ?? null;
+        FleetLedger::check(is_string($price) && preg_match('/^\d{1,7}(?:\.\d{1,2})?$/', $price),
+            'Enter a Premium price in PHP with up to two decimals.');
+        [$units, $decimal] = array_pad(explode('.', $price, 2), 2, '');
+        $priceCents = ((int) $units * 100) + (int) str_pad($decimal, 2, '0');
+        FleetLedger::check($priceCents <= 100_000_000, 'Premium price cannot exceed PHP 1,000,000.');
+
+        $durationDays = filter_var($body['duration_days'] ?? null, FILTER_VALIDATE_INT);
+        FleetLedger::check($durationDays !== false && $durationDays >= 1 && $durationDays <= 3650,
+            'Premium duration must be from 1 to 3,650 days.');
+
+        $capacityLimit = filter_var($body['capacity_limit'] ?? null, FILTER_VALIDATE_INT);
+        FleetLedger::check($capacityLimit !== false && $capacityLimit >= 51 && $capacityLimit <= 100,
+            'Premium CPU capacity must be from 51% to 100%.');
+
+        $this->premiumSettings();
+        DB::table('premium_settings')->where('id', 1)->update([
+            'price' => $priceCents,
+            'duration_days' => $durationDays,
+            'capacity_limit' => $capacityLimit,
+            'updated_by' => $adminId,
+            'updated_at' => (int) floor(microtime(true) * 1000),
+        ]);
+
+        return response()->json(['action' => 'Premium settings saved']);
+    }
+
+    private function premiumSettings(): object
+    {
+        $settings = DB::table('premium_settings')->where('id', 1)->first();
+        if (! $settings) {
+            throw new \RuntimeException('Premium settings are unavailable.');
+        }
+
+        return $settings;
+    }
+
+    private function normalizeExpiredPremium(object $member, int $now): object
+    {
+        if ((int) ($member->premium_until ?? 0) <= 0
+            || (int) $member->premium_until > $now
+            || ((int) $member->cpu_capacity <= 50 && (int) $member->premium_capacity <= 50)) {
+            return $member;
+        }
+
+        DB::table('members')
+            ->where('id', $member->id)
+            ->where('version', $member->version)
+            ->where('premium_until', '<=', $now)
+            ->update([
+                'cpu_capacity' => min(50, (int) $member->cpu_capacity),
+                'premium_capacity' => 50,
+                'version' => DB::raw('version + 1'),
+            ]);
+
+        return DB::table('members')->where('id', $member->id)->first() ?? $member;
+    }
+
     private function overview(int $adminId, int $now): array
     {
         $members = DB::table('members')->orderByDesc('created')->get();
@@ -584,6 +707,7 @@ final class FleetController
             'unread' => DB::table('audit')->where('notify', true)->where('seq', '>', $seen)->count(),
             'names' => FleetLedger::NAMES,
             'costs' => FleetLedger::COSTS,
+            'premiumSettings' => $this->premiumSettings(),
             'day' => FleetLedger::day($now),
             'key' => app(FleetPushNotifier::class)->publicKey(),
         ];
@@ -591,8 +715,12 @@ final class FleetController
 
     private function memberDetail(object $member, int $now, object $user, int $referralCount): array
     {
+        $member = $this->normalizeExpiredPremium($member, $now);
         $moves = DB::table('movements')->where('member', $member->id)->orderByDesc('id')->get()->all();
         $requests = $this->requestRows($member->id);
+        $premiumSettings = $this->premiumSettings();
+        $premiumActive = (int) ($member->premium_until ?? 0) > $now;
+        $premiumRequest = $requests->first(fn ($request) => $request->kind === 'subscription');
         $applications = DB::table('applications')->where('member', $member->id)->orderByDesc('created')->get();
         $state = FleetLedger::decodeState($member->portfolio);
         $referredUserIds = DB::table('users')->where('referred_by_id', $user->id)->pluck('id');
@@ -609,6 +737,18 @@ final class FleetController
         $pilot['referralCount'] = $referralCount;
         $pilot['referralActivations'] = $referralActivations;
         $pilot['referralCommission'] = (int) $referralCommission / 100;
+        $pilot['cpuCapacity'] = min(
+            (int) $member->cpu_capacity,
+            $premiumActive ? min((int) $member->premium_capacity, (int) $premiumSettings->capacity_limit) : 50,
+        );
+        $pilot['premiumActive'] = $premiumActive;
+        $pilot['premiumUntil'] = $member->premium_until ? (int) $member->premium_until : null;
+        $pilot['premiumCapacity'] = $premiumActive
+            ? min((int) $member->premium_capacity, (int) $premiumSettings->capacity_limit)
+            : 50;
+        $pilot['premiumPrice'] = (int) $premiumSettings->price;
+        $pilot['premiumDurationDays'] = (int) $premiumSettings->duration_days;
+        $pilot['premiumRequest'] = $premiumRequest;
 
         return [
             'pilot' => $pilot,
@@ -685,13 +825,16 @@ final class FleetController
         bool $useSavedQr = false,
     ): array
     {
-        FleetLedger::check(is_string($body['request'] ?? null) && Str::isUuid($body['request']), 'Choose a top-up request.');
+        FleetLedger::check(is_string($body['request'] ?? null) && Str::isUuid($body['request']), 'Choose a payment request.');
         $request = DB::table('requests')
             ->where('id', $body['request'])
             ->where('member', $member->id)
             ->lockForUpdate()
             ->first();
-        FleetLedger::check((bool) ($request && $request->kind === 'deposit' && $request->status === 'pending' && $request->qr_required), 'Top-up request is unavailable.', 409);
+        FleetLedger::check((bool) ($request
+            && in_array($request->kind, ['deposit', 'subscription'], true)
+            && $request->status === 'pending'
+            && $request->qr_required), 'Payment request is unavailable.', 409);
         FleetLedger::check(! $request->qr_image, 'A QR code is already attached to this request.', 409);
 
         $image = $body['image'] ?? null;
@@ -713,7 +856,7 @@ final class FleetController
         };
         FleetLedger::check($extension !== '', 'Use a PNG, JPG or WebP QR image.');
 
-        $qrPath = 'topup-qr/'.$request->id.'.'.$extension;
+        $qrPath = ($request->kind === 'subscription' ? 'premium-qr/' : 'topup-qr/').$request->id.'.'.$extension;
         $disk = Storage::disk(config('fleet.receipts_disk'));
         FleetLedger::check($disk->put($qrPath, $bytes, ['visibility' => 'private']), 'Could not store the QR image.', 503);
 
@@ -731,8 +874,8 @@ final class FleetController
             'role' => 'Admin',
             'member' => $member->id,
             'version' => $version,
-            'action' => 'Top-up QR uploaded',
-            'description' => 'Admin uploaded a QR image for the pending top-up',
+            'action' => $request->kind === 'subscription' ? 'Premium payment QR uploaded' : 'Top-up QR uploaded',
+            'description' => 'Admin uploaded a QR image for the pending payment request',
             'amount' => 0,
             'ref' => $request->id,
             'at' => $now,
@@ -744,7 +887,11 @@ final class FleetController
             ->update(['version' => $version]);
         FleetLedger::check($updatedMember === 1, 'Member record changed. Refresh and try again.', 409);
 
-        return ['action' => 'QR uploaded', 'value' => 0, 'ref' => $request->id];
+        return [
+            'action' => $request->kind === 'subscription' ? 'Payment QR uploaded' : 'QR uploaded',
+            'value' => 0,
+            'ref' => $request->id,
+        ];
     }
 
     private function adminMemberDetail(object $member, int $now): array
@@ -774,7 +921,7 @@ final class FleetController
     private function requestRows(?string $memberId = null): Collection
     {
         return DB::table('requests')
-            ->selectRaw('id,member,kind,amount,channel,account_number,note,receipt IS NOT NULL AS attached,qr_image IS NOT NULL AS qr_uploaded,qr_required,confirmed,status,created,reviewed,reason')
+            ->selectRaw('id,member,kind,amount,channel,account_number,note,subscription_days,subscription_capacity,receipt IS NOT NULL AS attached,qr_image IS NOT NULL AS qr_uploaded,qr_required,confirmed,status,created,reviewed,reason')
             ->when($memberId, fn ($query) => $query->where('member', $memberId))
             ->orderByDesc('created')
             ->get();

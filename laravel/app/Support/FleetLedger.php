@@ -220,7 +220,17 @@ final class FleetLedger
         return $due;
     }
 
-    public static function apply(array &$state, array $body, int $now, ?object $request = null, ?string $memberId = null, ?string &$memberName = null): array
+    public static function apply(
+        array &$state,
+        array $body,
+        int $now,
+        ?object $request = null,
+        ?string $memberId = null,
+        ?string &$memberName = null,
+        array $premiumSettings = [],
+        bool $premiumActive = false,
+        int $premiumCapacity = 50,
+    ): array
     {
         $today = self::day($now);
         $initial = self::figures($state, $now);
@@ -234,6 +244,8 @@ final class FleetLedger
         $confirmation = false;
         $cancellation = false;
         $application = null;
+        $cpuCapacity = null;
+        $premiumApproval = null;
 
         $add = static function (string $label, int $amount) use (&$state, &$movement, $now): void {
             self::check(self::figures($state, $now)['available'] + $amount >= 0, 'Insufficient available credits.', 409);
@@ -343,15 +355,45 @@ final class FleetLedger
                     'note' => self::field($body['note'] ?? '', 0, 180, 'Note'),
                 ];
                 break;
+            case 'request_premium':
+                self::check(! $premiumActive, 'Your Premium subscription is already active.', 409);
+                $price = (int) ($premiumSettings['price'] ?? 0);
+                $duration = (int) ($premiumSettings['duration_days'] ?? 0);
+                $capacity = (int) ($premiumSettings['capacity_limit'] ?? 0);
+                self::check($price > 0, 'Premium pricing is not configured yet.', 409);
+                self::check($duration >= 1 && $duration <= 3650, 'Premium duration is unavailable.', 409);
+                self::check($capacity >= 51 && $capacity <= 100, 'Premium capacity is unavailable.', 409);
+                $value = $price;
+                $ref = (string) Str::uuid();
+                $action = 'Premium subscription requested';
+                $description = 'InstaPay · PHP';
+                $newRequest = [
+                    'id' => $ref,
+                    'kind' => 'subscription',
+                    'amount' => $price,
+                    'channel' => 'InstaPay',
+                    'account_number' => null,
+                    'note' => 'Premium · '.$duration.' days · up to '.$capacity.'% simulated CPU capacity',
+                    'subscription_days' => $duration,
+                    'subscription_capacity' => $capacity,
+                ];
+                break;
+            case 'set_cpu_capacity':
+                $capacity = $body['capacity'] ?? null;
+                $maximum = $premiumActive ? $premiumCapacity : 50;
+                self::check(is_int($capacity) && $capacity >= 0 && $capacity <= $maximum,
+                    'CPU capacity is above your current plan limit.', 403);
+                $cpuCapacity = $capacity;
+                $action = 'CPU capacity updated';
+                $description = 'Simulated CPU capacity set to '.$capacity.'%';
+                break;
             case 'review':
                 self::check($request && $request->member === $memberId && $request->status === 'pending', 'Request has already been reviewed or is unavailable.', 409);
                 self::check(in_array($body['decision'] ?? null, ['approved', 'rejected', 'cancelled'], true));
                 $decision = $body['decision'];
                 $approve = $decision === 'approved';
                 $cancel = $decision === 'cancelled';
-                if ($request->kind === 'deposit' && $approve && $request->qr_required) {
-                    self::check((bool) $request->qr_image, 'The admin QR code has not been uploaded yet.', 409);
-                }
+                self::check(in_array($request->kind, ['deposit', 'withdrawal', 'subscription'], true), 'Request type is invalid.', 409);
                 $ref = $request->id;
                 $value = (int) $request->amount;
                 $action = ucfirst($request->kind).' '.$decision;
@@ -359,7 +401,24 @@ final class FleetLedger
                 if ($cancel && $description === '') {
                     $description = 'Cancelled by admin';
                 }
-                if ($request->kind === 'deposit') {
+                if ($request->kind === 'subscription') {
+                    if ($approve) {
+                        self::check((bool) $request->qr_image, 'The payment QR code has not been uploaded yet.', 409);
+                        self::check((bool) $request->confirmed && (bool) $request->receipt,
+                            'Payment proof must be submitted before approval.', 409);
+                        $days = (int) ($request->subscription_days ?? 0);
+                        $capacity = (int) ($request->subscription_capacity ?? 0);
+                        self::check($days >= 1 && $days <= 3650 && $capacity >= 51 && $capacity <= 100,
+                            'Subscription terms are invalid.', 409);
+                        $premiumApproval = [
+                            'days' => $days,
+                            'capacity' => $capacity,
+                        ];
+                    }
+                } elseif ($request->kind === 'deposit') {
+                    if ($approve && $request->qr_required) {
+                        self::check((bool) $request->qr_image, 'The admin QR code has not been uploaded yet.', 409);
+                    }
                     if ($approve) {
                         $add('Top-up · '.$request->channel, $value);
                     }
@@ -392,6 +451,26 @@ final class FleetLedger
                 $action = 'Top-up request cancelled';
                 $description = 'Member cancelled the pending virtual top-up';
                 break;
+            case 'confirm_premium':
+                self::check($request && $request->member === $memberId && $request->kind === 'subscription'
+                    && $request->status === 'pending' && $request->qr_required, 'Premium request is unavailable.', 409);
+                self::check((bool) $request->qr_image, 'The payment QR code is still loading.', 409);
+                self::check(! (bool) $request->confirmed && ! (bool) $request->receipt,
+                    'Payment proof was already submitted.', 409);
+                $confirmation = true;
+                $ref = $request->id;
+                $action = 'Premium payment proof submitted';
+                $description = 'Member submitted payment proof for review';
+                break;
+            case 'cancel_premium':
+                self::check($request && $request->member === $memberId && $request->kind === 'subscription'
+                    && $request->status === 'pending' && $request->qr_required, 'Premium request is unavailable.', 409);
+                self::check(! (bool) $request->confirmed, 'A request with submitted payment proof cannot be cancelled.', 409);
+                $cancellation = true;
+                $ref = $request->id;
+                $action = 'Premium request cancelled';
+                $description = 'Member cancelled the pending premium request';
+                break;
             case 'apply':
                 $application = [
                     'id' => (string) Str::uuid(),
@@ -409,7 +488,7 @@ final class FleetLedger
         $balances = self::figures($state, $now);
         self::check($balances['available'] >= 0 && $balances['held'] >= 0, 'Balance out of range.', 409);
 
-        return compact('action', 'description', 'value', 'ref', 'newRequest', 'decision', 'confirmation', 'cancellation', 'application', 'movement')
+        return compact('action', 'description', 'value', 'ref', 'newRequest', 'decision', 'confirmation', 'cancellation', 'application', 'movement', 'cpuCapacity', 'premiumApproval')
             + ['notify' => in_array($action, ['Daily check-in', 'Capsule claim', 'Gift claim'], true)
                 || $newRequest !== null
                 || $confirmation

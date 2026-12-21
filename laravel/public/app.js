@@ -287,8 +287,7 @@ function livePreviewHashrate(bot,slot,now=Date.now()){
  return Math.round([48,110,255,490,860,1400,2300,4150][bot.i]*
   (.85+.1*Math.sin(second*.62)+.18*(noise>>>0)/4294967296))
 }
-function homePerformance(activeBots,ownedBots,today,dailyOutput,hashrate){
- const capacity=ownedBots.length?Math.round(activeBots.length/ownedBots.length*100):0
+function homePerformance(activeBots,today,dailyOutput,hashrate,cpuCapacity,premiumActive,premiumCapacity){
  const workers=activeBots.slice(0,4).map((bot,index)=>`
   <div class="home-core">
    <span class="home-core-label">WORKER ${index+1}</span>
@@ -306,28 +305,33 @@ function homePerformance(activeBots,ownedBots,today,dailyOutput,hashrate){
   <div class="home-performance-stats">
    <div class="home-performance-stat">
     <svg class="home-performance-gauge" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 32a18 18 0 1 1 34 0M24 25l11-10M11 33h26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="25" r="3" fill="currentColor"/></svg>
-     <div><small>Hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')}</strong><span>Sol/s · live preview</span></div>
+     <div><small>Simulated hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')}</strong><span>Sol/s · simulated</span></div>
    </div>
    <div class="home-performance-stat">
     <img class="home-performance-coin" src="icon.png?v=coin-1" alt="" aria-hidden="true">
-    <div><small>Today's income</small><strong>${money(today)}</strong><span>credits</span></div>
+    <div><small>Today's simulated credits</small><strong>${money(today)}</strong><span>simulation only</span></div>
    </div>
   </div>
   <div class="home-capacity">
-   <div class="home-capacity-head"><span>CPU streams used</span><strong>+ Huge Page</strong></div>
-   <div class="home-capacity-track" role="progressbar" aria-label="Fleet utilization" aria-valuemin="0" aria-valuemax="${Math.max(ownedBots.length,1)}" aria-valuenow="${activeBots.length}" aria-valuetext="${activeBots.length} of ${ownedBots.length} workers active">
-    <span class="home-capacity-fill" style="width:${capacity}%"></span><i class="home-capacity-knob" style="left:${capacity}%"></i>
+   <div class="home-capacity-head"><span>CPU streams used</span><strong class="${premiumActive?'is-premium':''}">${premiumActive?'PREMIUM ACTIVE · UP TO '+premiumCapacity+'%':'STANDARD · 50% MAX'}</strong></div>
+   <div class="home-capacity-value"><span>Selected CPU capacity</span><output id="cpu-capacity-value" for="cpu-capacity">${cpuCapacity}%</output></div>
+   <div class="home-capacity-track${premiumActive?' is-premium':''}" style="--cpu-premium-limit:${premiumCapacity}%">
+    <span class="home-capacity-fill" style="width:${cpuCapacity}%"></span>
+    ${!premiumActive?'<span class="home-capacity-locked" aria-hidden="true"></span>':''}
+    ${!premiumActive?'<span class="home-capacity-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>':''}
+    <input id="cpu-capacity" type="range" min="0" max="100" step="1" value="${cpuCapacity}" aria-label="CPU capacity" aria-valuemin="0" aria-valuemax="${premiumActive?premiumCapacity:50}" aria-valuetext="${cpuCapacity}% of ${premiumActive?premiumCapacity:50}% available" oninput="synced.cpuPreview(this.value)" onchange="synced.setCapacity(this.value)">
    </div>
-   <div class="home-capacity-labels"><span>OFF</span><span>MAX</span></div>
+   <div class="home-capacity-labels"><span>OFF</span><span>50% STANDARD</span><span>100% MAX</span></div>
+   <button type="button" class="home-premium-cta" onclick="synced.openPremium()">${premiumActive?'Manage Premium subscription':'Unlock up to 100% CPU capacity'}</button>
   </div>
   <div class="home-core-section">
-   <div class="home-core-heading"><h3>Active workers</h3><span>${money(dailyOutput)} / day total</span></div>
+   <div class="home-core-heading"><h3>Active workers</h3><span>${money(dailyOutput)} simulated credits / day</span></div>
    <div class="home-core-grid">${workerList}</div>${moreWorkers}
   </div>
   <div class="home-performance-footer">
    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
-   <div><strong>Mining data</strong><small>Intel(R) Xeon(R) Platinum 8272CL CPU @ 2.60GHz x86_64, aes supported, asm: none, cores: 8, l2: 1048757</small></div>
-   <span class="home-performance-mark">ZEC</span>
+   <div><strong>Simulation details</strong><small>Hash rate and credits are simulated estimates, not actual ZEC mining or guaranteed income. A subscription only unlocks the selected capacity control.</small></div>
+   <span class="home-performance-mark">DEMO</span>
   </div>
  </section>`
 }
@@ -339,7 +343,10 @@ function home(){
    Number.isInteger(bot.last)&&Number.isInteger(bot.start)?bot.last-bot.start:0
   return Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)<simulator.term
  })
- const hashrate=activeBots.length?activeBots.reduce((total,bot)=>total+livePreviewHashrate(bot,s.fleet.indexOf(bot)),0):null
+ const cpuCapacity=Number.isInteger(s.cpuCapacity)?Math.min(100,Math.max(0,s.cpuCapacity)):50
+ const premiumActive=!!s.premiumActive
+ const premiumCapacity=premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
+ const hashrate=activeBots.length?Math.round(activeBots.reduce((total,bot)=>total+livePreviewHashrate(bot,s.fleet.indexOf(bot)),0)*cpuCapacity/100):null
  const featured=activeBots[0]?.i??ownedBots[0]?.i??0
  const dailyOutput=activeBots.reduce((amount,bot)=>amount+rate[bot.i],0)
  const miningTotal=s.log.reduce((amount,[label,value])=>
@@ -365,12 +372,12 @@ function home(){
   ${btn(mining.active?'View my crew':'Browse bots',mining.active?'fleet()':'go(1)','home-fleet-link')}
  </section>
  <section class="home-metrics" aria-label="Mining summary">
-  <div class="home-metric"><small>Today’s earnings</small><strong>${money(total)}</strong></div>
-  <div class="home-metric"><small>Total mining earnings</small><strong>${money(miningTotal)}</strong></div>
-  <div class="home-metric"><small>Hash rate · preview</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
-  <div class="home-metric"><small>Bot output per day</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
+  <div class="home-metric"><small>Today’s simulated credits</small><strong>${money(total)}</strong></div>
+  <div class="home-metric"><small>Total simulated credits</small><strong>${money(miningTotal)}</strong></div>
+  <div class="home-metric"><small>Simulated hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
+  <div class="home-metric"><small>Simulated output per day</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
  </section>
-  ${homePerformance(activeBots,ownedBots,total,dailyOutput,hashrate)}
+  ${homePerformance(activeBots,total,dailyOutput,hashrate,cpuCapacity,premiumActive,premiumCapacity)}
  ${weekPanel()}
 `
 }

@@ -105,7 +105,7 @@ export default function Dashboard(){
   if(!data)return
   if(!knownRequests.current){
    knownRequests.current=new Set(data.requests.map((request:Row)=>request.id))
-   const waiting=data.requests.find((request:Row)=>request.kind==='deposit'&&request.status==='pending'
+   const waiting=data.requests.find((request:Row)=>['deposit','subscription'].includes(request.kind)&&request.status==='pending'
     &&request.qr_required&&!request.qr_uploaded)
    if(waiting){
     setSelected(waiting.member);setDirection('credit');setChoice(0);setFunding('free')
@@ -114,7 +114,7 @@ export default function Dashboard(){
    return
   }
   const seen=knownRequests.current
-  const fresh=data.requests.find((request:Row)=>request.kind==='deposit'&&request.status==='pending'
+  const fresh=data.requests.find((request:Row)=>['deposit','subscription'].includes(request.kind)&&request.status==='pending'
    &&request.qr_required&&!request.qr_uploaded&&!seen.has(request.id))
   data.requests.forEach((request:Row)=>seen.add(request.id))
   if(fresh&&!open){
@@ -138,7 +138,8 @@ export default function Dashboard(){
  const sorted=(rows:Row[])=>[...rows].sort((a,b)=>a.created-b.created)
  const title=pages.find(p=>p[0]===view)?.[1]
  const account=open?.accounts?.find((m:Row)=>m.id===selected),sheet=open?.type
- const qrTopup=sheet==='receipt'&&Boolean(open?.request?.qr_required)&&open?.request?.kind==='deposit'
+ const qrPayment=sheet==='receipt'&&Boolean(open?.request?.qr_required)&&['deposit','subscription'].includes(open?.request?.kind)
+ const subscriptionProofReady=open?.request?.kind!=='subscription'||(open?.request?.confirmed&&open?.request?.attached)
  function go(key:string,k='all',filter='pending'){
   if(key==='wallet'){setKind(k);setStatus(filter)}
   setSearch('');setMenu(false);location.hash=key
@@ -177,6 +178,23 @@ export default function Dashboard(){
   }catch(e){setFormError(problem(e));await reload()}
   finally{setBusy(false)}
  }
+ async function savePremiumSettings(e:FormEvent<HTMLFormElement>){
+  e.preventDefault()
+  if(busy)return
+  const fields=new FormData(e.currentTarget)
+  setFormError('');setBusy(true)
+  try{
+   const response=await api('',{
+    action:'configure_premium',
+    price:fields.get('price'),
+    duration_days:fields.get('duration_days'),
+    capacity_limit:fields.get('capacity_limit'),
+   })
+   setNotice(response.action)
+   await reload()
+  }catch(e){setFormError(problem(e))}
+  finally{setBusy(false)}
+ }
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault()
   if(!account||busy||!open)return
@@ -196,8 +214,8 @@ export default function Dashboard(){
    const verb=decision==='approved'?'Approve':decision==='cancelled'?'Cancel':'Reject'
    question=verb+' this '+money(open.request.amount)+' '+open.request.kind+' for'
   }
-  if(!(qrTopup&&body.action==='review'&&body.decision==='approved')
-   &&!window.confirm(question+' '+account.email+'? Credits only.'))return
+  if(!(qrPayment&&body.action==='review'&&body.decision==='approved')
+   &&!window.confirm(question+' '+account.email+(open.request?.kind==='subscription'?'? This records manual payment review; it does not process a payment.':'? Credits only.')))return
   setFormError('');setBusy(true)
   try{
    const response=await api('',body)
@@ -285,7 +303,7 @@ export default function Dashboard(){
   {view==='wallet'&&<section className="box">
    <div className="heading between"><h2>Wallet requests</h2>{newAdjustment}</div>
    <div className="filters">{filterBar}
-    <select aria-label="Request type" value={kind} onChange={e=>setKind(e.target.value)}><option value="all">All requests</option><option value="deposit">Deposits</option><option value="withdrawal">Withdrawals</option></select>
+    <select aria-label="Request type" value={kind} onChange={e=>setKind(e.target.value)}><option value="all">All requests</option><option value="deposit">Deposits</option><option value="withdrawal">Withdrawals</option><option value="subscription">Premium subscriptions</option></select>
     <select aria-label="Request status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select>
    </div>{queue(status==='pending'?sorted(walletRows):walletRows,'No matching wallet requests.')}</section>}
   {view==='members'&&<section className="box">
@@ -295,6 +313,18 @@ export default function Dashboard(){
     <span className="right"><b>{money(m.available)}</b><small>Available</small></span><ChevronRight/></button>)}
     {!filteredMembers.length&&<Empty>{search?'No matching members.':'Members appear here when they sign in with ChatGPT from the simulator.'}</Empty>}</div></section>}
   {view==='bots'&&<>
+   <section className="box bot-info">
+    <h2>Premium CPU subscription</h2>
+    <small>Configure PHP pricing, duration, and the maximum simulated CPU capacity. Subscription access begins only after an administrator reviews the member’s QR payment proof.</small>
+    <form className="premium-settings" onSubmit={savePremiumSettings}>
+     <label>Price (PHP)<input required name="price" type="number" min="0" max="1000000" step="0.01" defaultValue={(d.premiumSettings.price/100).toFixed(2)} key={'price-'+d.premiumSettings.updated_at}/></label>
+     <label>Duration (days)<input required name="duration_days" type="number" min="1" max="3650" step="1" defaultValue={d.premiumSettings.duration_days} key={'duration-'+d.premiumSettings.updated_at}/></label>
+     <label>CPU capacity limit (%)<input required name="capacity_limit" type="number" min="51" max="100" step="1" defaultValue={d.premiumSettings.capacity_limit} key={'capacity-'+d.premiumSettings.updated_at}/></label>
+     <button className="primary" type="submit" disabled={busy}>{busy?'Saving…':'Save Premium plan'}</button>
+    </form>
+    {formError&&<p className="warning" role="alert">{formError}</p>}
+    <small>At PHP 0.00 Premium requests are disabled. Performance and credits shown to members are simulations, not mining income or purchase guarantees.</small>
+   </section>
    <div className="box bot-info"><h2>{sum(members,'active')} active bots</h2><small>Grant a complimentary bot or activate one using the member’s virtual balance. Each activation runs for 60 days.</small>
    {!members.length&&<p>A synced member is required for activation.</p>}</div>
    <div className="catalog">{d.names.map((name:string,i:number)=><article key={name} className="box bot">
@@ -311,7 +341,7 @@ export default function Dashboard(){
     {!end&&history.length>=75&&<div className="filters"><button onClick={fetchOlder} disabled={older}>Load older entries</button></div>}
    </section></>}
   </main>
-  {open&&<Sheet key={sheet+open.key} title={sheet==='receipt'&&open.request?.qr_required?'Top-up QR request':({member:'Member record',adjust:'Adjust balance',grant:'Activate a bot',receipt:'Request receipt'} as Row)[sheet]} close={close}>
+  {open&&<Sheet key={sheet+open.key} title={sheet==='receipt'&&open.request?.qr_required?'Payment QR request':({member:'Member record',adjust:'Adjust balance',grant:'Activate a bot',receipt:'Request receipt'} as Row)[sheet]} close={close}>
    {sheet==='member'&&detail&&<>
     {person(detail.id)}
     <p className="meta">Joined {date(detail.created)}<br/>Last sign-in {date(detail.login)}<br/>Pilot ID {detail.licence}</p>
@@ -333,13 +363,14 @@ export default function Dashboard(){
      <p>Submitted {date(open.request.created)}</p><small>Ref {open.request.id}</small>
      {open.request.note&&<p>{open.request.note}</p>}
      {open.request.reviewed&&<p>Reviewed {date(open.request.reviewed)}<br/>{open.request.reason}</p>}
-     {open.request.attached?<a target="_blank" rel="noreferrer" href={'/api/fleet?view=receipt&id='+open.request.id}><img alt="Open attached receipt" src={'/api/fleet?view=receipt&id='+open.request.id}/>Open full receipt</a>:<small>No attachment</small>}
-     {open.request.qr_required&&open.request.kind==='deposit'&&<div className="qr-admin">
+     {open.request.attached?<a target="_blank" rel="noreferrer" href={'/api/fleet?view=receipt&id='+open.request.id}><img alt={open.request.kind==='subscription'?'Open payment proof':'Open attached receipt'} src={'/api/fleet?view=receipt&id='+open.request.id}/>Open {open.request.kind==='subscription'?'payment proof':'full receipt'}</a>:<small>No attachment</small>}
+     {open.request.kind==='subscription'&&<small>{open.request.confirmed?'Member submitted payment proof.':'Awaiting member payment proof.'} · {open.request.subscription_days} days · {open.request.subscription_capacity}% CPU capacity</small>}
+     {open.request.qr_required&&['deposit','subscription'].includes(open.request.kind)&&<div className="qr-admin">
       {open.request.qr_uploaded
-       ?<><img src={'/api/fleet?view=qr&id='+open.request.id} alt="Uploaded top-up QR preview"/><small>QR uploaded · Ready for admin approval</small></>
+       ?<><img src={'/api/fleet?view=qr&id='+open.request.id} alt="Uploaded payment QR preview"/><small>QR uploaded · {open.request.kind==='subscription'?'Waiting for payment proof':'Ready for admin approval'}</small></>
        :open.request.status==='pending'
         ?<><label>Upload QR preview<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{setQrFile(e.target.files?.[0]||null);setFormError('')}}/></label>
-         <small>PNG, JPG or WebP up to 2 MB. Preview only; no payment is processed.</small>
+         <small>PNG, JPG or WebP up to 2 MB. QR preview only; payment is handled outside this app.</small>
          {qrFile&&<button type="button" className="primary" disabled={busy} onClick={()=>void uploadQr()}>{busy?'Uploading…':'Upload QR to user'}</button>}
          {open.request.channel==='InstaPay'&&<button type="button" className="qr-default" disabled={busy} onClick={()=>void uploadQr(true)}>{busy?'Sending…':'Use my InstaPay QR'}</button>}</>
         :<small>No QR upload is needed for this closed request.</small>}
@@ -351,7 +382,7 @@ export default function Dashboard(){
     <form onSubmit={submit}>
      {sheet!=='receipt'&&<label>Member<select required value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select a member</option>
       {open.accounts.map((m:Row)=><option value={m.id} key={m.id}>{m.name} · {m.email}</option>)}</select></label>}
-     {account&&!qrTopup&&<div className="line between"><span>Available {money(account.available)}</span><span>Held {money(account.held)}</span></div>}
+     {account&&!qrPayment&&<div className="line between"><span>Available {money(account.available)}</span><span>Held {money(account.held)}</span></div>}
      {sheet==='adjust'&&<><label>Operation<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="credit">Credit</option><option value="deduct">Deduct</option></select></label>
       <label>Virtual amount<input required type="number" inputMode="decimal" name="amount" placeholder="0.00" min="0.01" max="1000000" step="0.01"/></label></>}
      {sheet==='grant'&&<>
@@ -359,9 +390,9 @@ export default function Dashboard(){
       <label>Activation method<select value={funding} onChange={e=>setFunding(e.target.value)}><option value="free">Complimentary grant</option><option value="wallet">Use member balance · {money(d.costs[choice]*100)}</option></select></label>
       <small>{funding==='free'?'No charge to the member.':money(d.costs[choice]*100)+' will be deducted.'} 60-day activation.</small></>}
      {sheet==='receipt'
-      ?qrTopup
+      ?qrPayment
        ?<div className="cluster">
-        <button type="submit" className="primary" value="approved" disabled={busy||!open.request.qr_uploaded}>{busy?'Approving…':'Approve'}</button>
+        <button type="submit" className="primary" value="approved" disabled={busy||!open.request.qr_uploaded||!subscriptionProofReady}>{busy?'Approving…':'Approve'}</button>
         <button type="submit" className="cancel" value="cancelled" disabled={busy}>{busy?'Cancelling…':'Cancel request'}</button>
        </div>
        :<><label>Review note for member (required to reject)<textarea name="reason" maxLength={240} rows={3}/></label>
