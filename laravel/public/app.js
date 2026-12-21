@@ -185,6 +185,7 @@ function refreshCredits(){
 function clockTick(){
  if(!account.active||document.hidden)return
  const now=Date.now()
+ updateHomePerformanceStats(now)
  if(renderedDay!==day(now)||simulator.due(s,now)){
   if(!synced.active||now-syncedCreditRefresh>=30000){
    syncedCreditRefresh=now
@@ -263,31 +264,38 @@ function weekPanel(){
   <polyline points="${points}"/><g>${dots}</g>
  </svg></div><div class="performance-days">${labels}</div></section>`
 }
-// Keep this generated preview aligned with the Live Mining Center's displayed rate.
-function livePreviewHashrate(bot,slot,now=Date.now()){
- const day=864e5,cycleStart=bot.activated??bot.start*day-288e5
- const start=cycleStart+Math.max(0,Math.floor((now-cycleStart)/day))*day
- const finalEventLimit=start+Math.floor(day*.98)
- const seedText=bot.unit||[bot.i,slot,bot.start].join('-')
- const seed=Array.from(seedText).reduce((value,char)=>Math.imul(value,31)+char.charCodeAt(0),0)
- let state=seed>>>0
- const random=()=>{state=Math.imul(1664525,state)+1013904223>>>0;return state/4294967296}
- let lastEvent=start+Math.min(8500,Math.floor(day*.3))
- while(lastEvent<=finalEventLimit){
-  random()
-  const nextEvent=lastEvent+Math.floor(12000+random()*38000)
-  if(nextEvent>finalEventLimit)break
-  lastEvent=nextEvent
- }
- const sampleTime=Math.floor(now/1000)*1000
- if(sampleTime<start+3800||sampleTime>=lastEvent+1800)return 0
- const second=Math.floor(now/1000)
- let noise=Math.imul(second+seed,73244475)
- noise=Math.imul(noise^(noise>>>16),73244475)
- return Math.round([48,110,255,490,860,1400,2300,4150][bot.i]*
-  (.85+.1*Math.sin(second*.62)+.18*(noise>>>0)/4294967296))
+function activeMiningBots(){
+ return s.fleet.filter(bot=>Number.isInteger(bot.i)&&bot.i>=0&&bot.i<bots.length).filter(bot=>{
+  const legacyPaid=Number.isInteger(bot.legacyPaid)?bot.legacyPaid:
+   Number.isInteger(bot.last)&&Number.isInteger(bot.start)?bot.last-bot.start:0
+  return Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)<simulator.term
+ })
 }
-function homePerformance(activeBots,today,dailyOutput,hashrate,cpuCapacity,premiumActive,premiumCapacity){
+function livePreviewHashrate(bot,slot,now=Date.now()){
+ return window.fleetLiveStats.forWorker(bot,slot,cost[bot.i],simulator.term,now).hashrate
+}
+function liveMiningPerformance(activeBots,now=Date.now()){
+ if(!activeBots.length)return{hashrate:null,acceptedShares:null}
+ let hashrate=0,acceptedShares=0
+ for(const bot of activeBots){
+  const slot=s.fleet.indexOf(bot)
+  const stats=window.fleetLiveStats.forWorker(bot,slot,cost[bot.i],simulator.term,now)
+  hashrate+=stats.hashrate
+  acceptedShares+=stats.acceptedShares??0
+ }
+ return{hashrate,acceptedShares}
+}
+function updateHomePerformanceStats(now=Date.now()){
+ const hashrateDisplay=$('#home-performance-hashrate')
+ const sharesDisplay=$('#home-performance-shares')
+ if(!hashrateDisplay||!sharesDisplay)return
+ const stats=liveMiningPerformance(activeMiningBots(),now)
+ const hashrate=stats.hashrate===null?'—':stats.hashrate.toLocaleString('en-US')
+ const shares=stats.acceptedShares===null?'—':stats.acceptedShares.toLocaleString('en-US')
+ if(hashrateDisplay.textContent!==hashrate)hashrateDisplay.textContent=hashrate
+ if(sharesDisplay.textContent!==shares)sharesDisplay.textContent=shares
+}
+function homePerformance(activeBots,dailyOutput,performanceStats,cpuCapacity,premiumActive,premiumCapacity){
  const workers=activeBots.slice(0,4).map((bot,index)=>`
   <div class="home-core">
    <span class="home-core-label">WORKER ${index+1}</span>
@@ -305,11 +313,11 @@ function homePerformance(activeBots,today,dailyOutput,hashrate,cpuCapacity,premi
   <div class="home-performance-stats">
    <div class="home-performance-stat">
     <svg class="home-performance-gauge" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 32a18 18 0 1 1 34 0M24 25l11-10M11 33h26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="25" r="3" fill="currentColor"/></svg>
-     <div><small>Simulated hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')}</strong><span>Sol/s · simulated</span></div>
+     <div><small>Hashrate</small><strong id="home-performance-hashrate">${performanceStats.hashrate===null?'—':performanceStats.hashrate.toLocaleString('en-US')}</strong><span>Sol/s · simulated</span></div>
    </div>
    <div class="home-performance-stat">
     <img class="home-performance-coin" src="icon.png?v=coin-1" alt="" aria-hidden="true">
-    <div><small>Today's simulated credits</small><strong>${money(today)}</strong><span>simulation only</span></div>
+    <div><small>Accepted Shares</small><strong id="home-performance-shares">${performanceStats.acceptedShares===null?'—':performanceStats.acceptedShares.toLocaleString('en-US')}</strong><span>simulated shares</span></div>
    </div>
   </div>
   <div class="home-capacity">
@@ -330,7 +338,7 @@ function homePerformance(activeBots,today,dailyOutput,hashrate,cpuCapacity,premi
   </div>
   <div class="home-performance-footer">
    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
-   <div><strong>Simulation details</strong><small>Hash rate and credits are simulated estimates, not actual ZEC mining or guaranteed income. A subscription only unlocks the selected capacity control.</small></div>
+   <div><strong>Simulation details</strong><small>Hashrate, accepted shares, and credits are simulated statistics, not actual ZEC mining or guaranteed income. A subscription only unlocks the selected capacity control.</small></div>
    <span class="home-performance-mark">DEMO</span>
   </div>
  </section>`
@@ -338,15 +346,12 @@ function homePerformance(activeBots,today,dailyOutput,hashrate,cpuCapacity,premi
 function home(){
  const {total}=breakdown(day()),mining=simulator.daily(s)
  const ownedBots=s.fleet.filter(bot=>Number.isInteger(bot.i)&&bot.i>=0&&bot.i<bots.length)
- const activeBots=ownedBots.filter(bot=>{
-  const legacyPaid=Number.isInteger(bot.legacyPaid)?bot.legacyPaid:
-   Number.isInteger(bot.last)&&Number.isInteger(bot.start)?bot.last-bot.start:0
-  return Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)<simulator.term
- })
+ const activeBots=activeMiningBots()
  const premiumActive=!!s.premiumActive
  const premiumCapacity=premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
  const cpuCapacity=Number.isInteger(s.cpuCapacity)?Math.min(premiumActive?premiumCapacity:50,Math.max(0,s.cpuCapacity)):50
  const hashrate=activeBots.length?Math.round(activeBots.reduce((total,bot)=>total+livePreviewHashrate(bot,s.fleet.indexOf(bot)),0)*cpuCapacity/100):null
+ const performanceStats=liveMiningPerformance(activeBots)
  const featured=activeBots[0]?.i??ownedBots[0]?.i??0
  const dailyOutput=activeBots.reduce((amount,bot)=>amount+rate[bot.i],0)
  const miningTotal=s.log.reduce((amount,[label,value])=>
@@ -377,7 +382,7 @@ function home(){
   <div class="home-metric"><small>Simulated hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
   <div class="home-metric"><small>Simulated output per day</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
  </section>
-  ${homePerformance(activeBots,total,dailyOutput,hashrate,cpuCapacity,premiumActive,premiumCapacity)}
+  ${homePerformance(activeBots,dailyOutput,performanceStats,cpuCapacity,premiumActive,premiumCapacity)}
  ${weekPanel()}
 `
 }
@@ -892,7 +897,7 @@ async function openCenter(slot){
  modal.innerHTML='<div id="operations">Loading workstation…</div>'
  const host=$('#operations')
  try{
- const module=await import('./ops/center.js?v=fleet-24h-cycle-6')
+ const module=await import('./ops/center.js?v=fleet-24h-cycle-7')
  if(host.isConnected&&modal.open)module.open(host,bot,slot,bots[bot.i],cost[bot.i],simulator,fleet,synced.active?()=>synced.preview(slot):null)
  }catch(e){console.error(e);host.innerHTML='Could not load 3D tools. <button onclick="fleet()">Back to fleet</button>'}
 }
