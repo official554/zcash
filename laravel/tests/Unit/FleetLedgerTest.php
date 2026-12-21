@@ -23,7 +23,7 @@ final class FleetLedgerTest extends TestCase
         ];
 
         self::assertSame(5000, FleetLedger::figures($state, $activated + self::DAY_MS - 1)['available']);
-        self::assertSame(12800, FleetLedger::figures($state, $activated + self::DAY_MS)['available']);
+        self::assertSame(5300, FleetLedger::figures($state, $activated + self::DAY_MS)['available']);
 
         $first = array_values(array_filter(
             FleetLedger::transactions($state, [], $activated + self::DAY_MS),
@@ -33,7 +33,7 @@ final class FleetLedgerTest extends TestCase
         self::assertSame($activated + self::DAY_MS, $first[0]['at']);
 
         $end = FleetLedger::figures($state, $activated + 60 * self::DAY_MS);
-        self::assertSame(473000, $end['available']);
+        self::assertSame(23000, $end['available']);
         self::assertSame(0, $end['active']);
         self::assertCount(60, array_filter(
             FleetLedger::transactions($state, [], $activated + 60 * self::DAY_MS),
@@ -41,11 +41,11 @@ final class FleetLedgerTest extends TestCase
         ));
     }
 
-    public function test_bot_levels_earn_their_increasing_daily_rates(): void
+    public function test_bot_tiers_earn_their_configured_daily_interest_rates(): void
     {
         $activated = (int) (strtotime('2026-12-15T09:00:00+00:00') * 1000);
 
-        foreach ([26, 28, 30, 32, 34, 36, 38, 40] as $index => $percentage) {
+        foreach ([1, 2, 2, 2, 2, 3, 3, 3] as $index => $percentage) {
             $dailyRate = (int) round(FleetLedger::COSTS[$index] * $percentage / 100);
             $state = FleetLedger::newState();
             $state['fleet'][] = [
@@ -80,8 +80,8 @@ final class FleetLedgerTest extends TestCase
             'granted' => false,
         ];
 
-        self::assertSame(20600, FleetLedger::figures($state, $lastLegacyCredit + self::DAY_MS - 1)['available']);
-        self::assertSame(28400, FleetLedger::figures($state, $lastLegacyCredit + self::DAY_MS)['available']);
+        self::assertSame(5600, FleetLedger::figures($state, $lastLegacyCredit + self::DAY_MS - 1)['available']);
+        self::assertSame(5900, FleetLedger::figures($state, $lastLegacyCredit + self::DAY_MS)['available']);
 
         $outputs = array_values(array_filter(
             FleetLedger::transactions($state, [], $lastLegacyCredit + self::DAY_MS),
@@ -105,7 +105,7 @@ final class FleetLedgerTest extends TestCase
         ];
 
         self::assertSame(0, FleetLedger::previewEarnings($bot, 0, $activated));
-        self::assertSame(45_000, FleetLedger::previewEarnings($bot, 0, $activated + self::DAY_MS - 1));
+        self::assertSame(3_000, FleetLedger::previewEarnings($bot, 0, $activated + self::DAY_MS - 1));
         self::assertSame(0, FleetLedger::previewEarnings($bot, 0, $activated + self::DAY_MS));
         self::assertNull(FleetLedger::previewEarnings($bot, 0, $activated + FleetLedger::TERM * self::DAY_MS));
     }

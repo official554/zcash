@@ -220,7 +220,7 @@ final class FleetFlowTest extends TestCase
             ->once()
             ->withArgs(fn ($id, $title, $body, $url, $tag) => $id === $user->id
                 && $title === 'Daily interest credited'
-                && str_contains($body, '₱78.00')
+                && str_contains($body, '₱3.00')
                 && $url === '/?sync=1'
                 && $tag === 'interest-credit')
             ->andReturn(true);
@@ -231,7 +231,7 @@ final class FleetFlowTest extends TestCase
 
         $this->assertDatabaseHas('push_credit_events', [
             'user_id' => $user->id,
-            'amount' => 7800,
+            'amount' => 300,
         ]);
         $this->assertNotNull(DB::table('push_credit_events')->where('user_id', $user->id)->value('sent_at'));
     }

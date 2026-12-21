@@ -18,8 +18,8 @@
   <link rel="preload" href="style.css?v=pick-8" as="style">
   <link rel="preload" href="account.js?v=pick-5" as="script">
   <link rel="preload" href="profile.js?v=dash-3" as="script">
-  <link rel="preload" href="simulator.js?v=dash-2" as="script">
-  <link rel="preload" href="app.js?v=dash-13" as="script">
+  <link rel="preload" href="simulator.js?v=dash-3" as="script">
+  <link rel="preload" href="app.js?v=dash-14" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <script src="vendor/qrcode-2.0.4.js" defer></script>
   <style>
@@ -152,11 +152,11 @@
         profileScript.onerror = assetFailed
         const simulatorScript = document.createElement('script')
         simulatorScript.async = false
-        simulatorScript.src = 'simulator.js?v=dash-2'
+        simulatorScript.src = 'simulator.js?v=dash-3'
         simulatorScript.onerror = assetFailed
         const script = document.createElement('script')
         script.async = false
-        script.src = 'app.js?v=dash-13'
+        script.src = 'app.js?v=dash-14'
         script.onerror = assetFailed
         script.onload = () => {
           if (!document.querySelector('main').firstElementChild) return showError()

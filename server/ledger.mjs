@@ -2,7 +2,8 @@
 // Output is projected by activation ID and Manila day, never posted by a browser.
 export const names=['Pixel','Echo','Spark','Bolt','Nova','Nexus','Titan','Omega']
 export const costs=[300,800,1500,3000,5000,8000,12000,20000]
-export const rates=[75,216,435,930,1650,2800,4400,8000]
+export const tierPercent=[1,2,2,2,2,3,3,3]
+export const rates=costs.map((cost,index)=>Math.round(cost*tierPercent[index]/100))
 export const term=60
 export const day=ms=>Math.floor((ms+28800000)/86400000)
 export const title=k=>k[0].toUpperCase()+k.slice(1)

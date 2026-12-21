@@ -11,7 +11,7 @@ final class FleetLedger
 
     public const COSTS = [300, 800, 1500, 3000, 5000, 8000, 12000, 20000];
 
-    private const TIER_PERCENT = [26, 28, 30, 32, 34, 36, 38, 40];
+    private const TIER_PERCENT = [1, 2, 2, 2, 2, 3, 3, 3];
 
     public const TERM = 60;
 

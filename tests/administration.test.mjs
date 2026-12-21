@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync,readdirSync} from 'node:fs'
 import {fleetAPI} from '../server/fleet.mjs'
-import {apply,figures,newState,transactions,day} from '../server/ledger.mjs'
+import {apply,figures,newState,transactions,day,rates} from '../server/ledger.mjs'
 import {endpoint,signal} from '../server/push.mjs'
 const owner={userId:'owner-id',email:'owner@fleet.example'}
 const pilot={userId:'pilot-1',email:'one@fleet.example'}
@@ -149,6 +149,9 @@ test('Complimentary grants and paid activations are distinct and appear immediat
  assert.equal(d.counts[7],1);assert.equal(d.counts[1],1);assert.equal(d.counts[0],1)
  assert.equal((await mine()).pilot.fleet.length,3)
 })
+test('Interest rates are 1% for starter, 2% for advanced and 3% for premium bots',()=>{
+ assert.deepEqual(rates,[3,16,30,60,100,240,360,600])
+})
 test('Daily outputs stop at the end of the term and never double count',()=>{
  const now=Date.parse('2026-12-15T15:59:59Z')
  const m={portfolio:JSON.stringify({...newState(),base:30000})}
@@ -156,10 +159,10 @@ test('Daily outputs stop at the end of the term and never double count',()=>{
  const s=JSON.parse(m.portfolio)
  assert.equal(day(now+1000),day(now)+1)
  assert.equal(figures(s,now).available,0)
- assert.equal(figures(s,now+1000).available,7500)
- assert.equal(figures(s,now+1000).available,7500)
+ assert.equal(figures(s,now+1000).available,300)
+ assert.equal(figures(s,now+1000).available,300)
  const end=now+90*86400000
- assert.deepEqual(figures(s,end),{active:0,invested:0,available:450000,held:0})
+ assert.deepEqual(figures(s,end),{active:0,invested:0,available:18000,held:0})
  assert.equal(transactions(s,[],end).length,60)
 })
 test('Claim alerts, registration, applications and read markers are persistent',async()=>{

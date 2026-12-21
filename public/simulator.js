@@ -3,10 +3,11 @@ const simulator=(()=>{
  const bots=['Pixel','Echo','Spark','Bolt','Nova','Nexus','Titan','Omega']
  const botModels=['Sprout','Scout','Courier','Builder','Mechanic','Navigator','Guardian','Captain']
  const cost=[300,800,1500,3000,5000,8000,12000,20000]
- const rate=[75,216,435,930,1650,2800,4400,8000]
+ const tierPercent=[1,2,2,2,2,3,3,3]
+ const rate=cost.map((price,i)=>Math.round(price*tierPercent[i]/100))
  const term=60,dayMs=86400000,offset=8*3600000
  const day=(now=Date.now())=>Math.floor((now+offset)/dayMs)
- const percent=i=>Number((100*rate[i]/cost[i]).toFixed(2))+'%'
+ const percent=i=>tierPercent[i]+'%'
  const legacyActivity=new Map(botModels.flatMap((model,i)=>[
   ['Activated '+model,'Activated '+bots[i]],
   [model+' output',bots[i]+' output']

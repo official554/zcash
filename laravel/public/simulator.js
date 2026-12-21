@@ -3,8 +3,9 @@ const simulator=(()=>{
  const bots=['Pixel','Echo','Spark','Bolt','Nova','Nexus','Titan','Omega']
  const botModels=['Sprout','Scout','Courier','Builder','Mechanic','Navigator','Guardian','Captain']
  const cost=[300,800,1500,3000,5000,8000,12000,20000]
- const tierPercent=[26,28,30,32,34,36,38,40]
+ const tierPercent=[1,2,2,2,2,3,3,3]
  const rate=cost.map((price,i)=>Math.round(price*tierPercent[i]/100))
+ const percent=i=>tierPercent[i]+'%'
  const term=60,dayMs=86400000,offset=8*3600000
  const day=(now=Date.now())=>Math.floor((now+offset)/dayMs)
  const legacyActivity=new Map(botModels.flatMap((model,i)=>[
@@ -116,6 +117,6 @@ const simulator=(()=>{
   if(!validAmount(value))throw new RangeError('Invalid virtual credit amount')
   return 'ZCASH\n'+Number(value).toFixed(2)+' ZEC credits'
  }
- return {bots,botModels,cost,rate,term,day,activityName,isOutput,add,activate,settle,daily,due,earnings,breakdown,methods,suggestedTopUp,validAmount,topUp,qrText}
+ return {bots,botModels,cost,rate,term,day,percent,activityName,isOutput,add,activate,settle,daily,due,earnings,breakdown,methods,suggestedTopUp,validAmount,topUp,qrText}
 })()
 if(typeof module!=='undefined')module.exports=simulator
