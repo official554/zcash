@@ -362,8 +362,9 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
    <div class="home-capacity-head"><span>Shared CPU capacity</span><strong class="${premiumActive?'is-premium':''}">${premiumActive?'PREMIUM ACTIVE · UP TO '+premiumCapacity+'%':'STANDARD · 50% MAX'}</strong></div>
    <div class="home-capacity-value"><span>Selected CPU capacity</span><output id="cpu-capacity-value" for="cpu-capacity">${cpuCapacity}%</output></div>
    <div class="home-capacity-track${premiumActive?' is-premium':''}" style="--cpu-premium-limit:${premiumCapacity}%">
+    <span class="home-capacity-energy-range" aria-hidden="true"></span>
     <span class="home-capacity-fill" style="width:${cpuCapacity}%"></span>
-    ${!premiumActive?'<span class="home-capacity-locked" aria-hidden="true"></span>':''}
+    ${premiumActive?'<span class="home-capacity-premium-energy" aria-hidden="true"></span>':'<span class="home-capacity-locked" aria-hidden="true"></span>'}
     <span class="home-capacity-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
      <input id="cpu-capacity" type="range" min="0" max="100" step="1" value="${cpuCapacity}" aria-label="CPU capacity" aria-valuemin="0" aria-valuemax="${premiumActive?premiumCapacity:50}" aria-valuetext="${cpuCapacity}% of ${premiumActive?premiumCapacity:50}% available" oninput="synced.cpuPreview(this.value);updateWorkerCapacityPreview(this.value)" onchange="synced.setCapacity(this.value)" onclick="synced.cpuClick(event)">
    </div>
