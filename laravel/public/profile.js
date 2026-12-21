@@ -99,7 +99,7 @@ const profile=(()=>{
   }
  }
  async function notifications(){
-   if(!synced.active)return pop('Browser notifications','<p>Sign in to your synced account to enable interest notifications.</p>')
+   if(!synced.active)return pop('Browser notifications','<p>Sign in to your account to enable interest notifications.</p>')
    if(!synced.pushKey)return pop('Browser notifications','<p>Push notifications are not configured on this server yet.</p>')
    if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window))
     return pop('Browser notifications','<p>This browser does not support push notifications.</p>')
@@ -164,9 +164,9 @@ const profile=(()=>{
   pop('Support',`<div class="me-help">
    <details open><summary>Where are my bots?</summary><p>Open My fleet to see active bots and their remaining days. Each bot runs for 60 days.</p></details>
    <details><summary>When do credits appear?</summary><p>Each active bot adds an estimated daily interest credit at midnight in Manila for 60 days. If you close Zcash, it adds missed credits when you return. Open My fleet to see the next credit.</p></details>
-   <details><summary>How do top-ups work?</summary><p>Submit a top-up request from your Laravel account. The admin uploads the QR code and reviews the request. Existing browser-local data is not imported.</p></details>
+   <details><summary>How do top-ups work?</summary><p>Submit a top-up request from your account. The admin uploads the QR code and reviews the request. You can optionally review and import one old browser profile; only its reported balance and bot schedules are included, and those values are unverified.</p></details>
    <details><summary>How do withdrawals work?</summary><p>Choose a wallet under Payout wallet, then select Withdraw.</p></details>
-   <details><summary>How do I reset my password?</summary><p>Password recovery is not configured for Laravel accounts yet. Contact the site administrator for help.</p></details>
+   <details><summary>How do I reset my password?</summary><p>Password recovery is not configured yet. Contact the site administrator for help.</p></details>
    </div>`+btn('View my fleet','fleet()','primary'))
  }
  function about(){

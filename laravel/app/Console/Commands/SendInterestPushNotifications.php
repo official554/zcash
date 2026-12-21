@@ -81,7 +81,7 @@ final class SendInterestPushNotifications extends Command
         $credits = (int) $events->sum('count');
         $body = '₱'.number_format($amount / 100, 2).' in interest was credited across '.$credits.' bot '.($credits === 1 ? 'cycle.' : 'cycles.');
 
-        if ($push->sendToUser($userId, 'Daily interest credited', $body, '/?sync=1', 'interest-credit')) {
+        if ($push->sendToUser($userId, 'Daily interest credited', $body, '/', 'interest-credit')) {
             DB::table('push_credit_events')
                 ->whereIn('event_key', $events->pluck('event_key'))
                 ->update(['sent_at' => now()]);

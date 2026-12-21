@@ -1,7 +1,7 @@
 // Hosted profiles use only the authenticated API. The browser stores display
 // preferences, never authority, balances, passwords, or copies of member records.
 const synced=(()=>{
- const flag='fleet.synced', signin='/sync'
+ const flag='fleet.account', signin='/login'
  const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
  const date=n=>new Date(n).toLocaleString('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'})
  let data=null,busy=false,reading=false,counter=0,refreshTimer=0,refreshStarted=false,topupAmount='300',pendingTopup=null,cpuPulseTimer=0
@@ -19,7 +19,6 @@ const synced=(()=>{
  })
  const get=k=>{try{return sessionStorage.getItem(k)}catch{return null}}
  const put=(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}}
- const shouldStart=()=>new URLSearchParams(location.search).get('sync')==='1'||!!get(flag)
  function save(pilot){put('fleet.ui.'+data.id,JSON.stringify({read:!!pilot.read,hideBalance:!!pilot.hideBalance}))}
  async function leave(){
   data=null;put(flag,'')
@@ -39,7 +38,7 @@ const synced=(()=>{
   $('header').innerHTML=$('nav').innerHTML=''
   const action=signInRequired
    ?'<a target="_top" href="'+signin+'">Sign in again</a>'
-   :'<a href="/?sync=1">Try again</a>'
+   :'<a href="/">Try again</a>'
   $('main').innerHTML='<section class="sync-login"><h2>Could not open your fleet</h2><p>'+escape(message)+'</p>'+action+'</section>'
  }
  async function api(suffix='',body){
@@ -58,35 +57,120 @@ const synced=(()=>{
   const stamp=++counter
   const latest=await api('?view=mine'+(!force&&data?'&revision='+encodeURIComponent(data.revision||''):''))
   if(stamp!==counter||latest.unchanged)return false
-  if((data&&latest.id!==data.id)||(!data&&get(flag)&&get(flag)!==latest.id))throw Object.assign(Error('Your signed-in account changed. Sign in again.'),{status:401})
+  if(data&&latest.id!==data.id)throw Object.assign(Error('Your signed-in account changed. Sign in again.'),{status:401})
   data=latest
   put(flag,data.id)
   s=data.pilot
   try{const prefs=JSON.parse(get('fleet.ui.'+data.id));s.read=!!prefs?.read;s.hideBalance=!!prefs?.hideBalance}catch{}
   return true
  }
+ function localProfiles(){
+  const profiles=[]
+  try{
+   for(const key of Object.keys(localStorage)){
+    if(!key.startsWith('gridbot.pilot.'))continue
+    const raw=localStorage.getItem(key)
+    if(!raw)continue
+    try{
+     const profile=JSON.parse(raw)
+     if(!profile||typeof profile!=='object'||!Array.isArray(profile.fleet)||profile.fleet.length>500||!Number.isFinite(Number(profile.balance))||Number(profile.balance)<0)continue
+     profiles.push({key,raw,profile})
+    }catch(error){console.error('Could not read a saved browser profile.',error)}
+   }
+  }catch(error){
+   console.error('Could not inspect saved browser profiles.',error)
+   return null
+  }
+  return profiles
+ }
+ let legacyImportCandidates=[]
+ function showLegacyImportChoices(){
+  if(!legacyImportCandidates.length)return pop('No profiles to review','<p>No saved browser profiles are available to review.</p>')
+  const choices=legacyImportCandidates.map((item,index)=>{
+   const balance=Number(item.profile.balance)
+   return '<div class="legacy-import-choice"><strong>Profile '+(index+1)+'</strong><span>'+money(balance)+'</span><small>'+item.profile.fleet.length+' bots · saved on this browser</small>'+btn('Review','synced.reviewLegacyImport('+index+')','link')+'</div>'
+  }).join('')
+  pop('Found browser profiles','<p>Your account is the only sign-in now. Choose one old browser profile to import. This one-time import starts only after you confirm.</p><div class="legacy-import-list">'+choices+'</div>'+btn('Not now','synced.dismissLegacyImport()','link'))
+ }
+ function offerLegacyImport(){
+  if(!data||data.pilot.legacyProfileImport||modal.open)return
+  const dismissedKey='fleet.legacy-import-dismissed.'+data.id
+  if(get(dismissedKey))return
+  const profiles=localProfiles()
+  if(profiles===null){
+   pop('Local profiles unavailable','<p>This browser did not allow access to saved local profiles. Your account is ready; review browser storage settings before trying again.</p>')
+   return
+  }
+  if(!profiles.length)return
+  legacyImportCandidates=profiles
+  showLegacyImportChoices()
+ }
+ function dismissLegacyImport(){
+  if(data)put('fleet.legacy-import-dismissed.'+data.id,'1')
+  legacyImportCandidates=[]
+  modal.close()
+ }
+ function reviewLegacyImport(index){
+  const candidate=legacyImportCandidates[index]
+  if(!candidate)return
+  const profile=candidate.profile
+  const balance=Number(profile.balance)
+  const botsInProfile=profile.fleet.map(bot=>Number.isInteger(bot?.i)&&bots[bot.i]?bots[bot.i]:'Unknown bot')
+  pop('Review browser profile','<p>Reported wallet balance: <strong>'+money(balance)+'</strong></p><p>Bot schedules to add: '+botsInProfile.map(escape).join(', ')+'</p><p>This profile is unverified and can be edited in browser storage. Importing adds its wallet balance and bot schedules to your account. Detailed old activity, referrals, passwords, and recovery codes are not imported. This cannot be undone.</p>'+btn('Import into this account','synced.importLegacyProfile('+index+')','primary')+btn('Back','synced.showLegacyImportChoices()','link'))
+ }
+ async function importLegacyProfile(index){
+  const candidate=legacyImportCandidates[index]
+  if(!candidate)return
+  let raw
+  try{raw=localStorage.getItem(candidate.key)}catch(error){
+   console.error('Could not read the selected browser profile.',error)
+   return pop('Import unavailable','<p>This browser no longer allows access to the selected profile.</p>')
+  }
+  if(raw!==candidate.raw){
+   const profiles=localProfiles()
+   legacyImportCandidates=profiles||[]
+   return pop('Profile changed','<p>The saved profile changed after you reviewed it. Review the updated balance and bots before importing.</p>'+btn('Review updated profiles','synced.showLegacyImportChoices()','primary'))
+  }
+  const profile=candidate.profile
+  const payload={
+   balance:Number(profile.balance).toFixed(2),
+   fleet:profile.fleet.map(bot=>({
+    i:bot?.i,
+    start:bot?.start,
+    last:bot?.last,
+    activated:bot?.activated,
+    legacyPaid:bot?.legacyPaid,
+    paid:bot?.paid,
+    lastCreditAt:bot?.lastCreditAt,
+    granted:bot?.granted===true,
+   })),
+  }
+  await act('import_legacy_profile',{legacyProfile:payload})
+ }
  async function connect(){
   if(busy)return
-  const loginTransition=new URLSearchParams(location.search).get('sync')==='1'
   busy=true
   startRefresh()
   document.documentElement.dataset.fleetConnectPending='1'
   document.dispatchEvent(new Event('fleet:dashboard-connect-start'))
   $('main').innerHTML='<section class="sync-login" aria-hidden="true"></section>'
   try{
-   if(loginTransition){
-    put(flag,'')
-    await api('',{action:'signin'})
-    // Switching modes clears only the old auto-login marker.
-    try{sessionStorage.removeItem('gridbot.active');localStorage.removeItem('gridbot.active')}catch{}
+   if(new URLSearchParams(location.search).has('sync')){
+    history.replaceState(null,'',location.pathname+location.hash)
    }
-   await load(true)
-   if(loginTransition)history.replaceState(null,'',location.pathname+location.hash)
+   put(flag,'')
+   try{await load(true)}catch(error){
+    if(error.status!==404)throw error
+    await api('',{action:'signin'})
+    await load(true)
+   }
    selected=-1;page=period=0
    document.body.classList.remove('account-page')
    $('meta[name="theme-color"]').content='#141519'
    routeBot()
    window.fleetProfile.promptAfterLogin()
+   if(modal.open)modal.addEventListener('close',offerLegacyImport,{once:true})
+   else offerLegacyImport()
    document.body.classList.add('auth-dashboard-ready')
    document.documentElement.dataset.fleetReady='true'
    document.dispatchEvent(new Event('fleet:dashboard-ready'))
@@ -141,6 +225,10 @@ const synced=(()=>{
    saved=true
    await load(true)
    render()
+   if(action==='import_legacy_profile'){
+    legacyImportCandidates=[]
+    return pop('Profile imported','<p>'+money((result.value||0)/100)+' in reported local balance and '+(result.botCount||0)+' bot schedules were added to your account. The imported values are unverified.</p>')
+   }
    if(action==='claim')return checkin()
    if(action==='activate')return fleet()
    if(action==='request')return afterRequest?afterRequest(result.ref):args.kind==='deposit'?topupHistory():requests()
@@ -400,7 +488,7 @@ const synced=(()=>{
  }
  function openPremium(){
   if(!data){
-   pop('Sign in to subscribe','<p>Sign in to your synced Zcash dashboard to subscribe to an active bot.</p>')
+   pop('Sign in to subscribe','<p>Sign in to your Zcash account to subscribe to an active bot.</p>')
    return
   }
   const pending=data?.requests?.find(request=>request.kind==='subscription'&&request.status==='pending')
@@ -971,5 +1059,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,updatePremiumPlan,buyBotSubscription,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,updatePremiumPlan,buyBotSubscription,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,offerLegacyImport,showLegacyImportChoices,reviewLegacyImport,importLegacyProfile,dismissLegacyImport,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

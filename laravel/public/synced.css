@@ -7,6 +7,10 @@ body .sync-choice small,.sync-tools small{line-height:1.5;color:#596880;font-siz
 body .entry-panel:has(.sync-choice) .entry-submit{background:#edf3ff;color:#1049ba;border:1px solid #b5cafa}
 body .sync-login{background:white;margin:20vh auto;padding:25px;max-width:380px;border-radius:22px;text-align:center}
 .sync-login a{padding:12px}
+.legacy-import-list{display:grid;gap:10px;margin:16px 0}
+.legacy-import-choice{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:12px;border:1px solid #44454b;border-radius:12px;background:#222327}
+.legacy-import-choice small{grid-column:1;color:#b4b5bc}
+.legacy-import-choice .link{grid-column:2;grid-row:1 / span 2;color:#ffca55}
 .sync-tools{display:grid;background:white;padding:18px;border-radius:18px;gap:6px}
 .sync-tools button,.sync-tools a{padding:10px 0;display:block;text-align:left;color:#2454dd;font-size:15px}
 dialog .sync-form{display:grid;gap:12px;text-align:left;min-width:0}

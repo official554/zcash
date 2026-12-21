@@ -18,7 +18,7 @@
 <body>
 <main>
     <h1>Sign out?</h1>
-    <p>Your Laravel account will be signed out. Any existing browser-local data is left untouched.</p>
+    <p>Your account will be signed out. Any unimported browser profile stays on this device.</p>
     <form method="post" action="{{ route('logout') }}">
         @csrf
         <button type="submit">Sign out</button>

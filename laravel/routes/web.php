@@ -12,8 +12,12 @@ Route::get('/', function (Request $request) {
         return redirect('/admin');
     }
 
-    if (! $user && app(AuthController::class)->hasRememberedPinDevice($request)) {
-        return redirect()->route('pin.login');
+    if (! $user) {
+        if (app(AuthController::class)->hasRememberedPinDevice($request)) {
+            return redirect()->route('pin.login', ['return_to' => '/']);
+        }
+
+        return redirect()->route('login', ['return_to' => '/']);
     }
 
     $html = file_get_contents(public_path('fleet.html'));
@@ -38,7 +42,7 @@ Route::get('/login', function (Request $request) {
     }
 
     return redirect()->route('login.form', [
-        'return_to' => $request->query('return_to', '/?sync=1'),
+        'return_to' => $request->query('return_to', '/'),
     ]);
 })->middleware('guest')->name('login');
 Route::view('/login/form', 'auth.form', ['mode' => 'login'])->middleware('guest')->name('login.form');
@@ -51,12 +55,8 @@ Route::get('/pin/setup', [AuthController::class, 'showPinSetup'])->middleware('a
 Route::post('/pin/setup', [AuthController::class, 'savePin'])->middleware(['auth', 'throttle:5,1'])->name('pin.setup.store');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::get('/api/zec-rate', [FleetController::class, 'zecRate'])->middleware('throttle:60,1');
-Route::get('/sync', function () {
-    if (! auth()->check()) {
-        return redirect()->route('login', ['return_to' => '/?sync=1']);
-    }
-
-    return auth()->user()->is_admin ? redirect('/admin') : redirect('/?sync=1');
+Route::get('/sync', function (Request $request) {
+    return $request->user()?->is_admin ? redirect('/admin') : redirect('/');
 });
 Route::get('/signout-with-chatgpt', function () {
     return view('auth.logout', [

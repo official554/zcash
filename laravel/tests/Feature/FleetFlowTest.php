@@ -44,9 +44,7 @@ final class FleetFlowTest extends TestCase
             ->andReturn(true);
         $this->app->instance(FleetPushNotifier::class, $push);
 
-        $this->get('/')
-            ->assertOk()
-            ->assertSee('<meta name="csrf-token" content="', false);
+        $this->get('/')->assertRedirect(route('login', ['return_to' => '/']));
 
         $response = $this->post('/register', [
             'name' => 'Fleet Pilot',
@@ -90,10 +88,10 @@ final class FleetFlowTest extends TestCase
         $this->assertDatabaseHas('members', ['email' => 'pilot@example.test']);
 
         $this->post('/logout')->assertRedirect('/');
-        $this->get('/')->assertRedirect(route('pin.login'));
+        $this->get('/')->assertRedirect(route('pin.login', ['return_to' => '/']));
         $this->get(route('pin.login'))->assertOk()->assertSee('Enter your');
-        $this->post('/pin/login', ['pin' => '4826', 'return_to' => '/?sync=1'])
-            ->assertRedirect('/?sync=1');
+        $this->post('/pin/login', ['pin' => '4826', 'return_to' => '/'])
+            ->assertRedirect('/');
         $this->assertAuthenticatedAs($user);
     }
 
@@ -366,7 +364,7 @@ final class FleetFlowTest extends TestCase
             ->withArgs(fn ($id, $title, $body, $url, $tag) => $id === $user->id
                 && $title === 'Daily interest credited'
                 && str_contains($body, '₱3.00')
-                && $url === '/?sync=1'
+                && $url === '/'
                 && $tag === 'interest-credit')
             ->andReturn(true);
         $this->app->instance(FleetPushNotifier::class, $push);
@@ -869,19 +867,80 @@ final class FleetFlowTest extends TestCase
         $this->getJson('/api/fleet?view=summary')->assertForbidden();
     }
 
-    public function test_sync_link_preserves_account_creation_and_existing_session_flows(): void
+    public function test_legacy_sync_link_redirects_to_the_single_account_home(): void
     {
-        $this->get('/sync')->assertRedirect('/login?return_to=%2F%3Fsync%3D1');
+        $this->get('/sync')->assertRedirect('/');
 
         $this->actingAs(User::factory()->create())
             ->get('/sync')
-            ->assertRedirect('/?sync=1');
+            ->assertRedirect('/');
+    }
+
+    public function test_browser_local_profile_import_is_unverified_and_only_once(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $now = (int) floor(microtime(true) * 1000);
+        $day = 86_400_000;
+        $profile = [
+            'balance' => '125.00',
+            'fleet' => [[
+                'i' => 0,
+                'start' => 1,
+                'last' => 1,
+                'activated' => $now - 20 * $day,
+                'paid' => 0,
+                'lastCreditAt' => $now - 10 * $day,
+                'granted' => false,
+            ]],
+        ];
+        $account = ['account' => $member['id'], 'version' => $member['version']];
+
+        $this->postFleet([
+            'action' => 'import_legacy_profile',
+            ...$account,
+            'legacyProfile' => $profile,
+        ])
+            ->assertOk()
+            ->assertJsonPath('botCount', 1)
+            ->assertJsonPath('value', 12500);
+
+        $updated = $this->getJson('/api/fleet?view=mine')->assertOk();
+        $updated->assertJsonPath('pilot.balance', 175)
+            ->assertJsonPath('pilot.fleet.0.i', 0)
+            ->assertJsonPath('pilot.legacyProfileImport.unverified', true)
+            ->assertJsonPath('pilot.legacyProfileImport.botCount', 1);
+
+        $updatedMember = $updated->json();
+        $this->postFleet([
+            'action' => 'import_legacy_profile',
+            'account' => $updatedMember['id'],
+            'version' => $updatedMember['version'],
+            'legacyProfile' => $profile,
+        ])->assertStatus(409)
+            ->assertJsonPath('error', 'A browser profile has already been imported into this account.');
+    }
+
+    public function test_browser_local_profile_import_rejects_malformed_values(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+
+        $this->postFleet([
+            'action' => 'import_legacy_profile',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'legacyProfile' => ['balance' => '1e6', 'fleet' => []],
+        ])->assertBadRequest()
+            ->assertJsonPath('error', 'The saved profile has an invalid wallet balance.');
     }
 
     public function test_laravel_auth_opens_the_themed_login_screen(): void
     {
         $this->get('/login')
-            ->assertRedirect('/login/form?return_to=%2F%3Fsync%3D1');
+            ->assertRedirect('/login/form?return_to=%2F');
 
         $this->get('/login/form')
             ->assertOk()
@@ -893,12 +952,12 @@ final class FleetFlowTest extends TestCase
             ->assertOk()
             ->assertSee('class="gate gate-signup"', false)
             ->assertSee('<title>Create account · ZEC worker</title>', false)
-            ->assertSee('<meta property="og:title" content="ZEC worker">', false)
+            ->assertSee('<meta property="og:title" content="ZEC crypto mining">', false)
             ->assertSee('name="invite"', false)
             ->assertSee('value="ABCDEF123456"', false);
     }
 
-    public function test_login_from_the_branded_form_returns_to_the_synced_simulator(): void
+    public function test_login_from_the_branded_form_returns_to_the_single_account_home(): void
     {
         $user = User::factory()->create([
             'email' => 'pilot-login@example.test',
@@ -915,13 +974,13 @@ final class FleetFlowTest extends TestCase
             ->andReturn(true);
         $this->app->instance(FleetPushNotifier::class, $push);
 
-        $this->from('/login/form?return_to=%2F%3Fsync%3D1')
+        $this->from('/login/form?return_to=%2F')
             ->post('/login', [
                 'email' => $user->email,
                 'password' => 'correct-horse-battery',
-                'return_to' => '/?sync=1',
+                'return_to' => '/',
             ])
-            ->assertRedirect('/?sync=1');
+            ->assertRedirect('/');
 
         $this->assertAuthenticatedAs($user);
     }

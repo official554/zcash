@@ -29,7 +29,7 @@ final class EnsureMemberPinIsConfigured
                 return redirect()->route('pin.login');
             }
 
-            return redirect()->route('login.form', ['return_to' => '/?sync=1']);
+            return redirect()->route('login.form', ['return_to' => '/']);
         }
 
         if (! $user->pin_hash && ! $request->routeIs('pin.setup', 'pin.setup.store', 'logout')) {

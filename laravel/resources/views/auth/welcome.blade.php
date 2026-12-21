@@ -31,8 +31,8 @@
             <h1>Unleash the power of AI-driven crypto mining with intelligent bots.</h1>
         </div>
         <div class="gate-start gate-fade">
-            <a class="gate-gold" href="{{ route('login.form', ['return_to' => request('return_to', '/?sync=1')]) }}">Log in</a>
-            <a class="gate-outline" href="{{ route('register', ['return_to' => request('return_to', '/?sync=1')]) }}">Create new</a>
+            <a class="gate-gold" href="{{ route('login.form', ['return_to' => request('return_to', '/')]) }}">Log in</a>
+            <a class="gate-outline" href="{{ route('register', ['return_to' => request('return_to', '/')]) }}">Create new</a>
         </div>
         <div class="gate-signature gate-fade">ZEC worker</div>
     </div>

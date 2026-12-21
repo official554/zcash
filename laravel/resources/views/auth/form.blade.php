@@ -8,7 +8,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
     <script src="/browser-guards.js?v=1" defer></script>
     <meta name="theme-color" content="#090b10">
-    <title>{{ $mode === 'register' ? 'ZEC crypto mining' : 'Sign in' }} · ZEC worker</title>
+    <title>{{ $mode === 'register' ? 'Create account' : 'Sign in' }} · ZEC worker</title>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="ZEC worker">
     <meta property="og:title" content="{{ $mode === 'register' ? 'ZEC crypto mining' : 'Sign in to ZEC worker' }}">
@@ -35,19 +35,19 @@
 <body class="account-page{{ $mode === 'login' ? ' login-page' : ' register-page' }}">
 <main>
     <div class="gate gate-{{ $mode === 'register' ? 'signup' : 'login' }}">
-        <a class="gate-back" href="{{ route('login', ['return_to' => request('return_to', '/?sync=1')]) }}" aria-label="Back to welcome">
+        <a class="gate-back" href="{{ route('login', ['return_to' => request('return_to', '/')]) }}" aria-label="Back to welcome">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
         </a>
         <div class="gate-brand">
             <span class="gate-logo coin-art">
                 <img src="/logo.png?v=1" width="2048" height="2048" alt="Zcash coin">
             </span>
-            <h1>{{ $mode === 'register' ? 'Create new' : 'Log in' }}</h1>
-            <p>{{ $mode === 'register' ? 'Create an account to sync your fleet. You will set a PIN next.' : 'Use your email and password to continue.' }}</p>
+            <h1>{{ $mode === 'register' ? 'Create account' : 'Log in' }}</h1>
+            <p>{{ $mode === 'register' ? 'Create one account for your wallet and fleet. You will set a PIN next.' : 'Use your email and password to continue.' }}</p>
         </div>
         <form id="entry-form" method="post" action="{{ $mode === 'register' ? '/register' : '/login' }}" @if ($mode === 'login') data-auth-loading-form @endif>
             @csrf
-            <input type="hidden" name="return_to" value="{{ old('return_to', request('return_to', '/?sync=1')) }}">
+            <input type="hidden" name="return_to" value="{{ old('return_to', request('return_to', '/')) }}">
             @if ($mode === 'register')
                 <div class="entry-field">
                     <div class="entry-text">
@@ -87,16 +87,16 @@
                     {{ $errors->first() }}
                 @endif
             </div>
-            <button type="submit" class="gate-gold gate-submit">{{ $mode === 'register' ? 'Create new' : 'Log in' }}</button>
+            <button type="submit" class="gate-gold gate-submit">{{ $mode === 'register' ? 'Create account' : 'Log in' }}</button>
         </form>
         <div class="gate-other gate-fade">
             <div class="gate-switch">
                 @if ($mode === 'register')
                     <span>Already have an account?</span>
-                    <a href="{{ route('login.form', ['return_to' => request('return_to', '/?sync=1')]) }}">Log in</a>
+                    <a href="{{ route('login.form', ['return_to' => request('return_to', '/')]) }}">Log in</a>
                 @else
                     <span>New here?</span>
-                    <a href="{{ route('register', ['return_to' => request('return_to', '/?sync=1')]) }}">Create new</a>
+                    <a href="{{ route('register', ['return_to' => request('return_to', '/')]) }}">Create account</a>
                 @endif
             </div>
         </div>

@@ -116,6 +116,7 @@ final class FleetLedger
             'held' => $state['held'] / 100,
             'fleet' => $fleet,
             'log' => $log,
+            'legacyProfileImport' => $state['legacyProfileImport'] ?? null,
         ];
     }
 
@@ -265,6 +266,7 @@ final class FleetLedger
         $cpuCapacity = null;
         $premiumApproval = null;
         $botSubscription = null;
+        $importedBotCount = 0;
 
         $add = static function (string $label, int $amount) use (&$state, &$movement, $now, $subscriptions): void {
             self::check(self::figures($state, $now, $subscriptions)['available'] + $amount >= 0, 'Insufficient available credits.', 409);
@@ -276,6 +278,27 @@ final class FleetLedger
         switch ($body['action'] ?? '') {
             case 'signin':
                 $action = 'Signed in';
+                break;
+            case 'import_legacy_profile':
+                self::check(! isset($state['legacyProfileImport']), 'A browser profile has already been imported into this account.', 409);
+                $legacy = self::normalizeLegacyProfile($body['legacyProfile'] ?? null, $now);
+                self::check(count($state['fleet']) + count($legacy['fleet']) <= 500, 'The combined fleet is too large to import.', 409);
+                $state['fleet'] = array_merge($state['fleet'], $legacy['fleet']);
+                if ($legacy['base'] > 0) {
+                    $add('Imported browser profile balance', $legacy['base']);
+                }
+                $importedBotCount = count($legacy['fleet']);
+                $state['legacyProfileImport'] = [
+                    'at' => $now,
+                    'balance' => $legacy['balance'],
+                    'botCount' => $importedBotCount,
+                    'fingerprint' => $legacy['fingerprint'],
+                    'unverified' => true,
+                ];
+                $action = 'Browser profile import';
+                $description = 'Unverified local profile · '.$importedBotCount.' bot schedules';
+                $value = $legacy['balance'];
+                $ref = $legacy['fingerprint'];
                 break;
             case 'rename':
                 $memberName = self::field($body['name'] ?? null, 1, 18, 'Name');
@@ -525,11 +548,12 @@ final class FleetLedger
         $balances = self::figures($state, $now, $subscriptions);
         self::check($balances['available'] >= 0 && $balances['held'] >= 0, 'Balance out of range.', 409);
 
-        return compact('action', 'description', 'value', 'ref', 'newRequest', 'decision', 'confirmation', 'cancellation', 'application', 'movement', 'cpuCapacity', 'premiumApproval', 'botSubscription')
+        return compact('action', 'description', 'value', 'ref', 'newRequest', 'decision', 'confirmation', 'cancellation', 'application', 'movement', 'cpuCapacity', 'premiumApproval', 'botSubscription', 'importedBotCount')
             + ['notify' => in_array($action, ['Daily check-in', 'Capsule claim', 'Gift claim'], true)
                 || $newRequest !== null
                 || $confirmation
-                || $application !== null];
+                || $application !== null
+                || $action === 'Browser profile import'];
     }
 
     public static function amount(mixed $value, int $max = 1_000_000): int
@@ -540,6 +564,74 @@ final class FleetLedger
         self::check($cents > 0 && $cents <= $max * 100, 'Use an amount above zero and up to '.number_format($max).'.');
 
         return $cents;
+    }
+
+    private static function normalizeLegacyProfile(mixed $profile, int $now): array
+    {
+        self::check(is_array($profile), 'Choose a saved browser profile.');
+        $balance = $profile['balance'] ?? null;
+        self::check(
+            is_string($balance) && preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $balance),
+            'The saved profile has an invalid wallet balance.'
+        );
+        [$units, $fraction] = array_pad(explode('.', $balance, 2), 2, '');
+        $balanceCents = ((int) $units * 100) + (int) str_pad($fraction, 2, '0');
+        self::check($balanceCents <= 1_000_000_000, 'The saved profile balance is over the import limit.');
+
+        $fleet = $profile['fleet'] ?? null;
+        self::check(is_array($fleet) && array_is_list($fleet) && count($fleet) <= 500, 'The saved profile has an invalid fleet.');
+        $day = self::day($now);
+        $normalized = [];
+        $alreadyCredited = 0;
+
+        foreach ($fleet as $bot) {
+            self::check(is_array($bot), 'The saved profile contains an invalid bot.');
+            $index = $bot['i'] ?? null;
+            $start = $bot['start'] ?? null;
+            self::check(is_int($index) && isset(self::COSTS[$index]), 'The saved profile contains an unknown bot.');
+            self::check(is_int($start) && $start > 0 && $start <= $day + 1, 'The saved profile contains an invalid bot start date.');
+
+            $activated = isset($bot['activated'])
+                ? $bot['activated']
+                : ($start * self::DAY_MS - self::MANILA_OFFSET_MS);
+            self::check(is_int($activated) && $activated > 0 && $activated <= $now, 'The saved profile contains an invalid bot activation time.');
+
+            $paid = $bot['paid'] ?? $bot['legacyPaid'] ?? (isset($bot['last']) ? $bot['last'] - $start : 0);
+            self::check(is_int($paid) && $paid >= 0 && $paid <= self::TERM, 'The saved profile contains an invalid bot credit count.');
+
+            $lastCreditAt = isset($bot['lastCreditAt'])
+                ? $bot['lastCreditAt']
+                : ($paid > 0
+                    ? (($start + $paid) * self::DAY_MS - self::MANILA_OFFSET_MS)
+                    : $activated);
+            self::check(is_int($lastCreditAt) && $lastCreditAt >= $activated && $lastCreditAt <= $now, 'The saved profile contains an invalid bot credit time.');
+
+            $currentPaid = min(
+                self::TERM,
+                $paid + (int) floor(max(0, $now - $lastCreditAt) / self::DAY_MS)
+            );
+            $normalized[] = [
+                'i' => $index,
+                'start' => $start,
+                'last' => $start + $paid,
+                'activated' => $activated,
+                'legacyPaid' => $paid,
+                'paid' => $paid,
+                'lastCreditAt' => $lastCreditAt,
+                'granted' => ($bot['granted'] ?? false) === true,
+            ];
+            $alreadyCredited += self::dailyRate($index) * $currentPaid * 100;
+        }
+
+        self::check($balanceCents >= $alreadyCredited, 'The saved wallet balance is lower than its recorded bot credits.');
+        $canonical = json_encode(['balance' => $balanceCents, 'fleet' => $normalized], JSON_THROW_ON_ERROR);
+
+        return [
+            'balance' => $balanceCents,
+            'base' => $balanceCents - $alreadyCredited,
+            'fleet' => $normalized,
+            'fingerprint' => hash('sha256', $canonical),
+        ];
     }
 
     public static function field(mixed $value, int $min, int $max, string $label = 'Text'): string

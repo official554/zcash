@@ -4,7 +4,7 @@ self.addEventListener('push', event => event.waitUntil((async () => {
     let notification = {
         title: 'Zcash · Interest credited',
         body: 'Your bots credited daily interest.',
-        url: '/?sync=1',
+        url: '/',
         tag: 'interest-credit',
     }
 
@@ -22,5 +22,5 @@ self.addEventListener('push', event => event.waitUntil((async () => {
 })()))
 self.addEventListener('notificationclick', event => {
     event.notification.close()
-    event.waitUntil(self.clients.openWindow(event.notification.data?.url || '/?sync=1'))
+    event.waitUntil(self.clients.openWindow(event.notification.data?.url || '/'))
 })

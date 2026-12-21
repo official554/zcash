@@ -911,8 +911,8 @@ function wallet(mode=0,i=-1){
  pop('Wallet',`<h1>${money(s.balance)}</h1><p>Withdrawal to ${destination}. Will be transferred.</p><input type="number" aria-label="Amount" min="1" value="10"><small></small>`+btn('Simulate withdrawal','withdraw()','primary'))
 }
 function topupLoginRequired(){
- pop('Synced account required','<p>Admin-managed QR top-ups require a Laravel account. Sign in or create an account to submit a top-up request. Existing browser-local data is not imported.</p>'+
-  btn('Continue to synced account',"location.assign('/sync')",'primary'))
+ pop('Account required','<p>Sign in or create your account to submit a top-up request.</p>'+
+  btn('Continue to account',"location.assign('/login')",'primary'))
 }
 function withdrawDemo(){
  const n=Number($('dialog input').value)
@@ -924,12 +924,12 @@ function withdrawDemo(){
 }
 function qr(){
  if(synced.active)return synced.qr()
- pop('QR','<p>QR features are available with a synced Zcash account.</p>'+
-  '<div class="two">'+btn('Create account',"location.assign('/register?return_to=%2F%3Fsync%3D1')",'primary')+btn('Sign in',"location.assign('/sync')",'stat')+'</div>')
+ pop('QR','<p>QR features are available with a Zcash account.</p>'+
+  '<div class="two">'+btn('Create account',"location.assign('/register')",'primary')+btn('Sign in',"location.assign('/login')",'stat')+'</div>')
  modal.className='qr-view'
 }
 function team(){
- if(!synced.active)return '<section class="team"><h2>Referral program</h2><p>Referral links are available for synced accounts. Create an account to invite people and track commissions.</p>'+btn('Create synced account',"location.assign('/register?return_to=%2F%3Fsync%3D1')",'primary')+'</section>'
+ if(!synced.active)return '<section class="team"><h2>Referral program</h2><p>Sign in to your account to invite people and track commissions.</p>'+btn('Create account',"location.assign('/register')",'primary')+'</section>'
  if(!s.referralCode)return '<section class="team"><h2>Referral program</h2><p>Your referral link is not available yet. Refresh your account or contact support.</p></section>'
  const count=s.referralCount||0,activations=s.referralActivations||0,commission=s.referralCommission||0
  return '<section class="team">'+row('<div><label>Direct referrals</label><div class="big">'+count+'</div></div>',miner)+

@@ -101,7 +101,7 @@ final class FleetController
             FleetLedger::check(! (bool) $user->is_admin, 'Member account access required.', 403);
             $member = DB::table('members')->where('user_id', $user->id)->first();
             if (! $member) {
-                return response()->json(['error' => 'Sign in as a synced member first.'], 404);
+                return response()->json(['error' => 'Your account profile is not ready yet.'], 404);
             }
 
             $slot = filter_var($request->query('slot'), FILTER_VALIDATE_INT, [
@@ -120,7 +120,7 @@ final class FleetController
             FleetLedger::check(! (bool) $user->is_admin, 'Member account access required.', 403);
             $member = DB::table('members')->where('user_id', $user->id)->first();
             if (! $member) {
-                return response()->json(['error' => 'Sign in as a synced member first.'], 404);
+                return response()->json(['error' => 'Your account profile is not ready yet.'], 404);
             }
             $member = $this->normalizeExpiredPremium($member, $now);
             $premiumSettings = $this->premiumSettings();
@@ -269,7 +269,7 @@ final class FleetController
         $userActions = [
             'signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'transfer',
             'confirm_topup', 'cancel_topup', 'request_premium', 'purchase_premium', 'subscribe_bot', 'confirm_premium', 'cancel_premium',
-            'set_cpu_capacity', 'apply',
+            'set_cpu_capacity', 'apply', 'import_legacy_profile',
         ];
         $settingActions = ['seen', 'subscribe', 'unsubscribe'];
         $admin = in_array($body['action'], $adminActions, true);
@@ -326,7 +326,7 @@ final class FleetController
                             'member' => $memberId,
                             'version' => 1,
                             'action' => 'Registered',
-                            'description' => 'Synced account',
+                            'description' => 'Account created',
                             'amount' => 5000,
                             'ref' => '',
                             'at' => $now,
@@ -343,7 +343,7 @@ final class FleetController
                         return ['action' => 'Registered', 'value' => 5000, 'ref' => ''];
                     }
 
-                    FleetLedger::check((bool) $member, 'Sign in as a synced member first.', 404);
+                    FleetLedger::check((bool) $member, 'Your account profile is not ready yet.', 404);
                     if ($body['action'] !== 'signin') {
                         FleetLedger::check($admin || ($body['account'] ?? null) === $member->id, 'Session changed. Please sign in again.', 401);
                         FleetLedger::check(isset($body['version']) && (int) $body['version'] === (int) $member->version, 'This account changed. Refresh and check its latest activity before retrying.', 409);
@@ -583,7 +583,16 @@ final class FleetController
                         $this->creditReferralCommission($user, $body, $outcome, $operation, $now);
                     }
 
-                    return ['action' => $outcome['action'], 'value' => $outcome['value'], 'ref' => $outcome['ref']];
+                    $response = [
+                        'action' => $outcome['action'],
+                        'value' => $outcome['value'],
+                        'ref' => $outcome['ref'],
+                    ];
+                    if ($body['action'] === 'import_legacy_profile') {
+                        $response['botCount'] = $outcome['importedBotCount'];
+                    }
+
+                    return $response;
                 });
             } catch (QueryException $error) {
                 if (str_contains(strtolower($error->getMessage()), 'unique')

@@ -117,13 +117,13 @@ final class AuthController
 
         if (! $device) {
             return redirect()
-                ->route('login.form', ['return_to' => '/?sync=1'])
+                ->route('login.form', ['return_to' => '/'])
                 ->withCookie(cookie()->forget(self::PIN_DEVICE_COOKIE, config('session.path', '/'), config('session.domain')));
         }
 
         return response()->view('auth.pin', [
             'mode' => 'login',
-            'returnTo' => $this->returnPath($request->query('return_to', '/?sync=1')),
+            'returnTo' => $this->returnPath($request->query('return_to', '/')),
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -136,12 +136,12 @@ final class AuthController
         }
 
         if ($user->pin_hash) {
-            return redirect()->to($this->returnPath($request->query('return_to', '/?sync=1')));
+            return redirect()->to($this->returnPath($request->query('return_to', '/')));
         }
 
         return response()->view('auth.pin', [
             'mode' => 'setup',
-            'returnTo' => $this->returnPath($request->query('return_to', '/?sync=1')),
+            'returnTo' => $this->returnPath($request->query('return_to', '/')),
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -195,7 +195,7 @@ final class AuthController
         $token = $request->cookie(self::PIN_DEVICE_COOKIE);
 
         if (! is_string($token) || ! preg_match('/\A[a-f0-9]{64}\z/', $token)) {
-            return redirect()->route('login.form', ['return_to' => '/?sync=1']);
+            return redirect()->route('login.form', ['return_to' => '/']);
         }
 
         $tokenHash = hash('sha256', $token);
@@ -249,7 +249,7 @@ final class AuthController
         });
 
         if ($result['status'] === 'missing') {
-            return redirect()->route('login.form', ['return_to' => '/?sync=1']);
+            return redirect()->route('login.form', ['return_to' => '/']);
         }
 
         if ($result['status'] === 'locked') {

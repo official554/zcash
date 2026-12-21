@@ -18,7 +18,7 @@ npm run build
 php artisan serve
 ```
 
-Open `/` to use the simulator. The branded account welcome screen is at `/login`; its **Log in** and **Create new** buttons open the Laravel account forms. `/register` also opens registration directly. New members set a 4-digit PIN during registration; returning browsers can unlock with that PIN. Registration followed by the synced-account flow creates a virtual fleet with 50 credits. The React admin interface is available at `/admin`; register the account first, then grant it admin access:
+Open `/` to use the simulator. Laravel login is the single account identity for the wallet and fleet. The fleet profile is created automatically for each authenticated account; there is no separate synced-account sign-in. New members set a 4-digit PIN during registration; returning browsers can unlock with that PIN. Old browser-local profiles can be reviewed and imported once after signing in; their balances are explicitly marked unverified, and local passwords and history are not imported. The React admin interface is available at `/admin`; register the account first, then grant it admin access:
 
 Admin and member accounts use the same Laravel sign-in system but have separate roles. Admins are redirected to `/admin` and cannot use member fleet routes or APIs; member accounts cannot access admin pages or APIs. Public registration cannot create an admin account.
 
