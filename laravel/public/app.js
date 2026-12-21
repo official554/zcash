@@ -283,6 +283,18 @@ function livePreviewHashrate(bot,slot,now=Date.now()){
 const workerPerformanceStore=window.fleetWorkerPerformance.createStore(window.fleetLiveStats)
 const workerLoadAnimations=new WeakMap()
 const workerParticleStates=new WeakMap()
+const workerCircuitPaths=[
+ 'M8 10H42L82 75H122',
+ 'M8 42H50L82 75H122',
+ 'M8 75H122',
+ 'M8 108H50L82 75H122',
+ 'M8 140H42L82 75H122',
+ 'M198 75H238L278 10H312',
+ 'M198 75H238L270 42H312',
+ 'M198 75H312',
+ 'M198 75H238L270 108H312',
+ 'M198 75H238L278 140H312',
+]
 let workerParticleFrame=0,workerParticleSvg=null
 let workerCapacityPreview=null,workerCarouselTimer=0,workerCarouselCleanup=null,workerCarouselScrollTimer=0,workerCarouselFrame=0
 function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity){
@@ -302,21 +314,18 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
      <span class="worker-status is-${status}" data-worker-status>${status.toUpperCase()}</span>
     </div>
     <div class="worker-processing-grid">
-     <div class="worker-processor" role="img" aria-label="Simulated CPU activity visualization">
+     <div class="worker-processor" role="img" aria-label="Estimated CPU activity visualization">
       <svg class="worker-circuit" viewBox="0 0 320 150" preserveAspectRatio="none" aria-hidden="true">
-       <path class="worker-circuit-base" d="M0 22H94L119 48H145M320 22H226L201 48H175M0 128H94L119 102H145M320 128H226L201 102H175M35 0V22M285 0V22M35 150V128M285 150V128"/>
-       <path class="worker-circuit-energy incoming" d="M0 22H94L119 48H145M0 128H94L119 102H145"/>
-       <path class="worker-circuit-energy outgoing" d="M175 48L201 22H226L320 22M175 102L201 128H226L320 128"/>
-       <path class="worker-network-pulse" d="M0 22H94L119 48H145M175 48L201 22H226L320 22M0 128H94L119 102H145M175 102L201 128H226L320 128"/>
-       <path class="worker-particle-guide" data-particle-guide d="M0 22H94L119 48H145"/>
-       <path class="worker-particle-guide" data-particle-guide d="M0 128H94L119 102H145"/>
-       <path class="worker-particle-guide" data-particle-guide d="M175 48L201 22H226L320 22"/>
-       <path class="worker-particle-guide" data-particle-guide d="M175 102L201 128H226L320 128"/>
+      <path class="worker-circuit-base" d="${workerCircuitPaths.join('')}"/>
+      <path class="worker-circuit-energy incoming" d="${workerCircuitPaths.slice(0,5).join('')}"/>
+      <path class="worker-circuit-energy outgoing" d="${workerCircuitPaths.slice(5).join('')}"/>
+      <path class="worker-network-pulse" d="${workerCircuitPaths.join('')}"/>
+      ${workerCircuitPaths.map(path=>`<path class="worker-particle-guide" data-particle-guide d="${path}"/>`).join('')}
        <g class="worker-particles" aria-hidden="true">
-        ${Array.from({length:8},(_,particle)=>`<g class="worker-particle" data-worker-particle data-path-index="${Math.floor(particle/2)}" data-phase="${(particle%2)*.5}"><circle class="worker-particle-tail" r="1.2"/><circle class="worker-particle-tail is-faint" r=".8"/><circle class="worker-particle-head" r="2.1"/></g>`).join('')}
+       ${workerCircuitPaths.map((_,particle)=>`<g class="worker-particle" data-worker-particle data-path-index="${particle}" data-phase="${(particle*.173)%1}"><circle class="worker-particle-tail" r="1.7"/><circle class="worker-particle-tail is-faint" r="1.1"/><circle class="worker-particle-head" r="2.7"/></g>`).join('')}
        </g>
       </svg>
-      <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>SIMULATED LOAD</small><span data-worker-chip-load>0%</span></div>
+      <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>CPU LOAD ESTIMATE</small><span data-worker-chip-load>0%</span></div>
       <span class="worker-processor-label">PROCESSING CORE</span>
      </div>
      <div class="worker-stat-stack">
@@ -332,7 +341,7 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
      <div class="worker-stream-legend" aria-hidden="true">
       <span><i class="is-active"></i>Active</span><span><i class="is-idle"></i>Idle</span><span><i class="is-locked"></i>Locked</span>
      </div>
-     <div class="worker-utilization"><span>Simulated CPU load</span><strong data-worker-cpu>0%</strong></div>
+     <div class="worker-utilization"><span>Estimated CPU load</span><strong data-worker-cpu>0%</strong></div>
      <div class="worker-utilization"><span>Selected CPU capacity</span><strong data-worker-capacity>0%</strong></div>
     </div>
     <div class="worker-wave-panel">
