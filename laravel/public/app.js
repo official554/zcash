@@ -468,12 +468,27 @@ function highlightTier(index){
  })
 }
 function jumpTier(index){
+ if(!Number.isInteger(index)||index<0||index>2)return
+ activeTier=index
  highlightTier(index)
- document.getElementById(index).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+ document.querySelectorAll('.bot-grid .tier-group').forEach((group,i)=>{
+  const active=i===index
+  group.hidden=!active
+  group.setAttribute('aria-hidden',String(!active))
+  group.classList.remove('tier-enter')
+  if(active){
+   void group.offsetWidth
+   group.classList.add('tier-enter')
+  }
+ })
+ document.getElementById('tier-tabs')?.scrollIntoView({
+  block:'start',
+  behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
+ })
 }
 function catalog(){
  const tiers=['Starter','Advanced','Premium']
- const tabs=tiers.map((t,i)=>`<button class="${i===0?'on':''}" aria-pressed="${i===0}" onclick="jumpTier(${i})">${t}</button>`).join('')
+ const tabs=tiers.map((t,i)=>`<button class="${i===activeTier?'on':''}" aria-pressed="${i===activeTier}" onclick="jumpTier(${i})">${t}</button>`).join('')
  const groups=[[0],[1,2,3,4],[5,6,7]].map((group,k)=>{
   const cards=group.map(i=>{
    const picture=`<div class="robot" style="--tone:${artwork[i].tone}"><label>L${i+1}</label>${botImage(i)}</div>`
@@ -481,9 +496,10 @@ function catalog(){
    const stats=stat('Daily output',money(rate[i]))+stat('Works','60 days')
    return `<article onclick="if(!event.target.closest(&quot;button&quot;))openBot(${i})">${picture}<div class="info">${title}<div class="two">${stats}</div>${btn('View details','openBot('+i+')','primary')}</div></article>`
   }).join('')
-  return `<div class="wide" style="scroll-margin-top:150px" id="${k}"><h3>${tiers[k]} bots</h3><div class="catalog">${cards}</div></div>`
+  const active=k===activeTier
+  return `<div class="wide tier-group${active?' active-tier':''}" id="tier-${k}" data-tier="${k}" aria-hidden="${!active}"${active?'':' hidden'}><h3>${tiers[k]} bots</h3><div class="catalog">${cards}</div></div>`
  }).join('')
- return '<div class="wide tabs">'+tabs+'</div>'+groups
+ return '<div class="wide tabs" id="tier-tabs" role="group" aria-label="Bot category">'+tabs+'</div>'+groups
 }
 function activate(i,yes=false){
  if(!yes)return sheet(i)
@@ -659,8 +675,11 @@ function render(){
  settle()
  const me=page===3&&selected<0
  const homeDashboard=page===0&&selected<0
+ const minerStation=page===1&&selected<0
  document.documentElement.classList.toggle('home-dashboard',homeDashboard)
  document.body.classList.toggle('home-dashboard',homeDashboard)
+ document.documentElement.classList.toggle('miner-dashboard',minerStation)
+ document.body.classList.toggle('miner-dashboard',minerStation)
  $('header').classList.toggle('home-header',homeDashboard)
  document.body.classList.toggle('profile-view',me)
  document.title=me?'Me · ZEC worker':'ZEC worker'
@@ -673,7 +692,7 @@ function render(){
  if(currentEarned)watchCurrentEarned(Number(currentEarned.dataset.slot))
  else stopCurrentEarned()
 }
-let selected=-1,previousScroll=0,days=7,currentEarnedTimer=0,currentEarnedSlot=-1,currentEarnedRequest=0,currentEarnedBusy=false,currentEarnedValue=null,currentEarnedChangeTimer=0
+let selected=-1,activeTier=0,previousScroll=0,days=7,currentEarnedTimer=0,currentEarnedSlot=-1,currentEarnedRequest=0,currentEarnedBusy=false,currentEarnedValue=null,currentEarnedChangeTimer=0
 const tabScroll=new Map()
 function stopCurrentEarned(){
  clearInterval(currentEarnedTimer)
@@ -771,11 +790,8 @@ function routeBot(){
 function updateTitle(){
  document.body.classList.toggle('condensed',selected>=0&&scrollY>235)
  if(page!==1||selected>=0||!$('.bot-grid'))return
- const bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2
- const tier=bottom||document.getElementById('2').getBoundingClientRect().top<=155?2:
-  document.getElementById('1').getBoundingClientRect().top<=155?1:0
  const active=$('.bot-grid .tabs button.on')
- if(!active||active!==active.parentElement.children[tier])highlightTier(tier)
+ if(!active)highlightTier(activeTier)
 }
 addEventListener('scroll',updateTitle,{passive:true})
 addEventListener('popstate',routeBot)

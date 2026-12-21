@@ -1025,3 +1025,133 @@ body:not(.account-page) .checkin-history{overflow:hidden;border:1px solid var(--
  .checkin-day>span{border-radius:13px}
  .checkin-day .bubble{width:34px;height:34px}
 }
+
+/* Miner Station shares the Home Dashboard's charcoal and gold tokens. */
+html.miner-dashboard{background:#090a0d}
+body:not(.account-page).miner-dashboard{
+ --blue:#f2bd4b;--ink:#f4f2ed;--muted:#a2a3aa;--edge:#34353b;--panel:#1b1c21;
+ --raised:#292a30;--tint:#302a1d;--gold:linear-gradient(110deg,#fbd56a,#e7a92f);
+ color-scheme:dark;color:var(--ink);
+ background:linear-gradient(180deg,#17181d,#111215 76%,#101114);
+}
+body:not(.account-page).miner-dashboard :is(section,article,dialog){
+ color:var(--ink);background:var(--panel);border-color:#303137;box-shadow:0 6px 20px #0003
+}
+body:not(.account-page).miner-dashboard :is(p,small,label){color:var(--muted)}
+body:not(.account-page,.detail).miner-dashboard>header{
+ background:#15161aed;border-color:#2b2c31;color:var(--ink)
+}
+body:not(.account-page).miner-dashboard .header-tools button{
+ color:var(--ink);background:#222329;border-color:#35363d;box-shadow:none
+}
+body:not(.account-page,.detail).miner-dashboard>nav{
+ background:#1b1c21;border-color:#303137;box-shadow:0 8px 26px #0004
+}
+body:not(.account-page,.detail).miner-dashboard>nav button:not(.active){color:#a7a8af}
+body:not(.account-page,.detail).miner-dashboard>nav button.active{color:#f2bd4b;background:#302a1d}
+body:not(.account-page).miner-dashboard>main{color:var(--ink)}
+@media(min-width:941px){
+ body:not(.account-page,.detail).miner-dashboard>header{height:78px;padding-inline:6%}
+ body:not(.account-page).miner-dashboard>main{width:min(90%,1080px);margin:24px auto 120px}
+}
+body:not(.account-page).miner-dashboard .bot-grid{gap:16px}
+body:not(.account-page).miner-dashboard .bot-grid .tabs{
+ position:sticky;top:87px;z-index:2;max-width:560px;width:100%;margin:0 auto 2px;padding:5px;
+ border:1px solid #37383e;border-radius:16px;background:#202126;box-shadow:0 5px 18px #0004
+}
+body:not(.account-page).miner-dashboard .bot-grid .tabs button{
+ min-height:40px;border-radius:11px;background:transparent;color:#a2a3aa;font-weight:650;
+ transition:background-color .18s ease,color .18s ease
+}
+body:not(.account-page).miner-dashboard .bot-grid .tabs button.on{
+ background:#302a1d;color:#f2bd4b;box-shadow:inset 0 0 0 1px #8e6d2c55
+}
+body:not(.account-page).miner-dashboard .tier-group[hidden]{display:none!important}
+body:not(.account-page).miner-dashboard .tier-group h3{
+ margin:12px 0 14px;color:#f4f2ed;font-size:18px;font-weight:650
+}
+body:not(.account-page).miner-dashboard .bot-grid .catalog article{
+ overflow:hidden;border:1px solid #6b5934;border-radius:20px;
+ background:linear-gradient(180deg,#1d1e23,#191a1f);
+ box-shadow:inset 0 0 0 1px #f1c87312,0 6px 20px #0004;
+ transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease
+}
+body:not(.account-page).miner-dashboard .bot-grid .robot{
+ background-color:#202126
+}
+body:not(.account-page).miner-dashboard .bot-grid .robot::after{
+ position:absolute;inset:auto 0 0;height:20%;z-index:0;pointer-events:none;
+ background:linear-gradient(180deg,transparent,#1b1c21b8)
+}
+body:not(.account-page).miner-dashboard .bot-grid .robot label{
+ color:#f2c65d;background:#332c1e;border-color:#7b6334
+}
+body:not(.account-page).miner-dashboard .bot-grid .info{
+ padding:18px 19px 19px;background:#1b1c21
+}
+body:not(.account-page).miner-dashboard .bot-grid .info .row{
+ align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:nowrap
+}
+body:not(.account-page).miner-dashboard .bot-grid .info .row h2{
+ min-width:0;color:#f4f2ed;font:650 clamp(16px,2vw,19px)/1.25 Sora,sans-serif;
+ letter-spacing:-.035em;overflow-wrap:anywhere
+}
+body:not(.account-page).miner-dashboard .bot-grid .info .row>b{
+ flex:none;color:#f2c65d;font:700 16px/1.3 Sora,sans-serif;white-space:nowrap
+}
+body:not(.account-page).miner-dashboard .bot-grid .info .two{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0
+}
+body:not(.account-page).miner-dashboard .bot-grid .stat{
+ display:grid;align-content:center;gap:5px;min-height:66px;padding:11px 12px;
+ border:1px solid #35363c;border-radius:14px;background:#202126
+}
+body:not(.account-page).miner-dashboard .bot-grid .stat label{
+ color:#a2a3aa;font-size:10px;font-weight:650;letter-spacing:.04em;text-transform:uppercase
+}
+body:not(.account-page).miner-dashboard .bot-grid .stat b{
+ color:#f4f2ed;font:650 clamp(14px,1.8vw,16px)/1.2 Sora,sans-serif;
+ font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+body:not(.account-page).miner-dashboard .bot-grid .info .primary{
+ width:100%;min-height:42px;padding:8px 5px;border:0;border-radius:12px;
+ background:var(--gold);color:#211904;font-size:13px;font-weight:700;
+ box-shadow:0 4px 14px #f0b63620,inset 0 1px #fff5;
+ transition:filter .16s ease,transform .16s ease,box-shadow .16s ease
+}
+body:not(.account-page).miner-dashboard .bot-grid .info .primary:hover{
+ filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 5px 15px #f0b63626,inset 0 1px #fff5
+}
+body:not(.account-page).miner-dashboard .bot-grid .info .primary:active{
+ filter:brightness(.98);transform:scale(.985);box-shadow:inset 0 2px 4px #9a6f1c35
+}
+@media(max-width:940px){
+ body:not(.account-page,.detail).miner-dashboard>header{height:68px;padding-inline:max(4%,(100% - 590px)/2)}
+ body:not(.account-page,.detail).miner-dashboard>main{
+  width:100%;max-width:none;margin:14px 0 0;padding:0 15px calc(100px + env(safe-area-inset-bottom))
+ }
+ body:not(.account-page).miner-dashboard .bot-grid .tabs{top:74px}
+}
+@media(max-width:540px){
+ body:not(.account-page).miner-dashboard .bot-grid{gap:14px}
+ body:not(.account-page).miner-dashboard .bot-grid .catalog{gap:13px}
+ body:not(.account-page).miner-dashboard .bot-grid .info{padding:16px}
+ body:not(.account-page).miner-dashboard .bot-grid .info .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+ body:not(.account-page).miner-dashboard .bot-grid .stat{min-height:62px;padding:9px 10px}
+ body:not(.account-page).miner-dashboard .bot-grid .tabs button{font-size:13px}
+}
+@media(min-width:541px) and (max-width:760px){
+ body:not(.account-page).miner-dashboard .bot-grid .catalog{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.account-page).miner-dashboard .tier-group.tier-enter{animation:miner-tier-enter .24s ease-out both}
+ body:not(.account-page).miner-dashboard .bot-grid .catalog article:hover{
+  border-color:#947743;box-shadow:inset 0 0 0 1px #f1c87320,0 8px 22px #0005
+ }
+ @keyframes miner-tier-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.account-page).miner-dashboard .bot-grid .tabs button,
+ body:not(.account-page).miner-dashboard .bot-grid .catalog article,
+ body:not(.account-page).miner-dashboard .bot-grid .info .primary{transition:none}
+}
