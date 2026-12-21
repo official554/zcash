@@ -145,6 +145,10 @@ const synced=(()=>{
    if(action==='activate')return fleet()
    if(action==='request')return afterRequest?afterRequest(result.ref):args.kind==='deposit'?topupHistory():requests()
    if(action==='request_premium')return premiumWaiting(result.ref)
+   if(action==='purchase_premium'){
+    const expires=s.premiumUntil?' until '+escape(date(s.premiumUntil)):''
+    return pop('Premium activated','<p>'+money(Math.abs(Number(result.value)||0)/100)+' was deducted from your wallet. Your subscription is active'+expires+'.</p>')
+   }
    if(action==='confirm_premium')return premiumWaiting(args.request)
    if(action==='cancel_premium')return openPremium()
    if(action==='set_cpu_capacity')return
@@ -400,23 +404,36 @@ const synced=(()=>{
   const active=!!s.premiumActive
   const price=Number(s.premiumPrice)||0
   const days=Number(s.premiumDurationDays)||0
-  const max=active?(Number(s.premiumCapacity)||50):100
+  const max=active?(Number(s.premiumCapacity)||50):(Number(s.premiumCapacityLimit)||100)
+  const balance=Number(s.balance)||0
+  const canAfford=price>0&&Math.round(balance*100)>=price
   const action=active
    ?'<span class="premium-active">PREMIUM ACTIVE</span><p>Your subscription is active'+(s.premiumUntil?' until '+escape(date(s.premiumUntil)):'')+'. Your maximum is '+max+'% simulated CPU capacity.</p>'
-   :'<button type="button" class="primary" '+(price>0?'':'disabled')+' onclick="synced.requestPremium()">'+(price>0?'Request Premium with QR':'Premium plan not configured')+'</button>'
+   :price<=0
+    ?'<button type="button" class="primary" disabled>Premium plan not configured</button>'
+    :canAfford
+     ?'<button type="button" class="primary" onclick="synced.buyPremium()">Buy Premium with wallet</button>'
+     :'<button type="button" class="primary" onclick="synced.topupForm()">Top up wallet</button>'
   panel('premium-upgrade','<div class="premium-content">'+
    '<button type="button" class="link" aria-label="Close" onclick="modal.close()">Close</button>'+
    '<h2>'+(active?'Premium subscription':'Unlock Premium capacity')+'</h2>'+
-   '<p>Premium raises your selectable simulated CPU capacity above the standard 50% limit. Access activates only after an administrator verifies the payment proof.</p>'+
+   '<p>Premium raises your selectable simulated CPU capacity above the standard 50% limit. The configured price is deducted from your available wallet balance.</p>'+
    '<div class="premium-plan"><strong>'+money(price/100)+'</strong><span>'+days+' days · up to '+max+'% capacity</span></div>'+
+   '<div class="premium-wallet-balance"><span>Available wallet balance</span><strong>'+money(balance)+'</strong></div>'+
    action+
-   '<small>Payment instructions and QR are provided by the administrator. Payment is handled outside this app; this request does not process or automatically verify a payment. Hash rate and credits are simulations. No mining income is promised or guaranteed.</small>'+
+   '<small>If your balance is insufficient, top up through the wallet first. Top-ups are credited after admin review. Hash rate and credits are simulations; no mining income is promised or guaranteed.</small>'+
    '</div>')
  }
- async function requestPremium(){
+ async function buyPremium(){
   if(!s||busy||Number(s.premiumPrice)<=0)return
-  if(!confirm('Create a Premium payment request for '+money(Number(s.premiumPrice)/100)+'? Payment is handled separately and requires admin review.'))return
-  await act('request_premium')
+  const price=Number(s.premiumPrice)
+  if(Math.round((Number(s.balance)||0)*100)<price){
+   pop('Top up required','<p>Your available wallet balance is not enough for this Premium plan.</p>'+
+    btn('Top up wallet','synced.topupForm()','primary'))
+   return
+  }
+  if(!confirm('Purchase Premium for '+money(price/100)+' from your available wallet balance? The amount will be deducted immediately.'))return
+  await act('purchase_premium')
  }
  function premiumWaiting(id){
   const request=data?.requests?.find(item=>item.id===id&&item.kind==='subscription')
@@ -922,5 +939,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,requestPremium,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,buyPremium,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

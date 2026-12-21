@@ -356,6 +356,9 @@ final class FleetLedger
                 ];
                 break;
             case 'request_premium':
+                self::check(false, 'Premium subscriptions are now purchased from your wallet balance.', 409);
+                break;
+            case 'purchase_premium':
                 self::check(! $premiumActive, 'Your Premium subscription is already active.', 409);
                 $price = (int) ($premiumSettings['price'] ?? 0);
                 $duration = (int) ($premiumSettings['duration_days'] ?? 0);
@@ -363,19 +366,14 @@ final class FleetLedger
                 self::check($price > 0, 'Premium pricing is not configured yet.', 409);
                 self::check($duration >= 1 && $duration <= 3650, 'Premium duration is unavailable.', 409);
                 self::check($capacity >= 51 && $capacity <= 100, 'Premium capacity is unavailable.', 409);
-                $value = $price;
+                $value = -$price;
                 $ref = (string) Str::uuid();
-                $action = 'Premium subscription requested';
-                $description = 'InstaPay · PHP';
-                $newRequest = [
-                    'id' => $ref,
-                    'kind' => 'subscription',
-                    'amount' => $price,
-                    'channel' => 'InstaPay',
-                    'account_number' => null,
-                    'note' => 'Premium · '.$duration.' days · up to '.$capacity.'% simulated CPU capacity',
-                    'subscription_days' => $duration,
-                    'subscription_capacity' => $capacity,
+                $action = 'Premium subscription purchased';
+                $description = 'Premium · '.$duration.' days · up to '.$capacity.'% simulated CPU capacity';
+                $add('Premium subscription', $value);
+                $premiumApproval = [
+                    'days' => $duration,
+                    'capacity' => $capacity,
                 ];
                 break;
             case 'set_cpu_capacity':

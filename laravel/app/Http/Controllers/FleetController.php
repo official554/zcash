@@ -218,7 +218,7 @@ final class FleetController
         $adminActions[] = 'configure_premium';
         $userActions = [
             'signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'transfer',
-            'confirm_topup', 'cancel_topup', 'request_premium', 'confirm_premium', 'cancel_premium',
+            'confirm_topup', 'cancel_topup', 'request_premium', 'purchase_premium', 'confirm_premium', 'cancel_premium',
             'set_cpu_capacity', 'apply',
         ];
         $settingActions = ['seen', 'subscribe', 'unsubscribe'];
@@ -321,12 +321,10 @@ final class FleetController
                         $pending = DB::table('requests')->where('member', $member->id)->where('status', 'pending')->count();
                         FleetLedger::check($pending < 20, 'Wait for pending requests to be reviewed.', 409);
                     }
-                    if ($body['action'] === 'request_premium') {
-                        $pending = DB::table('requests')->where('member', $member->id)->where('status', 'pending')->count();
-                        FleetLedger::check($pending < 20, 'Wait for pending requests to be reviewed.', 409);
+                    if ($body['action'] === 'purchase_premium') {
                         FleetLedger::check(! DB::table('requests')->where('member', $member->id)
                             ->where('kind', 'subscription')->where('status', 'pending')->exists(),
-                            'You already have a pending Premium request.', 409);
+                            'You have a pending Premium request from the previous payment flow. Please resolve it before purchasing again.', 409);
                     }
                     if ($body['action'] === 'apply') {
                         $last = DB::table('applications')->where('member', $member->id)->orderByDesc('created')->value('created');
@@ -746,6 +744,7 @@ final class FleetController
         $pilot['premiumCapacity'] = $premiumActive
             ? min((int) $member->premium_capacity, (int) $premiumSettings->capacity_limit)
             : 50;
+        $pilot['premiumCapacityLimit'] = (int) $premiumSettings->capacity_limit;
         $pilot['premiumPrice'] = (int) $premiumSettings->price;
         $pilot['premiumDurationDays'] = (int) $premiumSettings->duration_days;
         $pilot['premiumRequest'] = $premiumRequest;

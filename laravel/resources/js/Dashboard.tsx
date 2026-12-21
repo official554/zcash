@@ -315,7 +315,7 @@ export default function Dashboard(){
   {view==='bots'&&<>
    <section className="box bot-info">
     <h2>Premium CPU subscription</h2>
-    <small>Configure PHP pricing, duration, and the maximum simulated CPU capacity. Subscription access begins only after an administrator reviews the member’s QR payment proof.</small>
+    <small>Configure PHP pricing, duration, and the maximum simulated CPU capacity. Members pay from their available wallet balance; Premium activates after the server validates and deducts the payment. Wallet top-ups remain subject to admin review.</small>
     <form className="premium-settings" onSubmit={savePremiumSettings}>
      <label>Price (PHP)<input required name="price" type="number" min="0" max="1000000" step="0.01" defaultValue={(d.premiumSettings.price/100).toFixed(2)} key={'price-'+d.premiumSettings.updated_at}/></label>
      <label>Duration (days)<input required name="duration_days" type="number" min="1" max="3650" step="1" defaultValue={d.premiumSettings.duration_days} key={'duration-'+d.premiumSettings.updated_at}/></label>
@@ -323,7 +323,7 @@ export default function Dashboard(){
      <button className="primary" type="submit" disabled={busy}>{busy?'Saving…':'Save Premium plan'}</button>
     </form>
     {formError&&<p className="warning" role="alert">{formError}</p>}
-    <small>At PHP 0.00 Premium requests are disabled. Performance and credits shown to members are simulations, not mining income or purchase guarantees.</small>
+    <small>At PHP 0.00 Premium purchases are disabled. Performance and credits shown to members are simulations, not mining income or purchase guarantees.</small>
    </section>
    <div className="box bot-info"><h2>{sum(members,'active')} active bots</h2><small>Grant a complimentary bot or activate one using the member’s virtual balance. Each activation runs for 60 days.</small>
    {!members.length&&<p>A synced member is required for activation.</p>}</div>

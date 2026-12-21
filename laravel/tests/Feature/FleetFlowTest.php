@@ -183,9 +183,8 @@ final class FleetFlowTest extends TestCase
         ])->assertOk()->assertJsonPath('action', 'Deposit requested');
     }
 
-    public function test_premium_capacity_requires_admin_configuration_payment_review_and_expires_back_to_standard(): void
+    public function test_premium_wallet_purchase_debits_balance_and_expires_back_to_standard(): void
     {
-        Storage::fake('local');
         $pilot = User::factory()->create();
         $admin = User::factory()->create(['is_admin' => true]);
         $this->actingAs($admin);
@@ -201,88 +200,41 @@ final class FleetFlowTest extends TestCase
         $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->assertSame(50, $member['pilot']['cpuCapacity']);
         $this->assertFalse($member['pilot']['premiumActive']);
+        $this->assertSame(90, $member['pilot']['premiumCapacityLimit']);
         $this->postFleet([
             'action' => 'set_cpu_capacity',
             'capacity' => 51,
             'account' => $member['id'],
             'version' => $member['version'],
         ])->assertForbidden();
-
-        $push = \Mockery::mock(FleetPushNotifier::class);
-        $push->shouldReceive('publicKey')->byDefault()->andReturn(null);
-        $push->shouldReceive('sendToAdmins')
-            ->once()
-            ->withArgs(fn ($title, $body, $url, $tag) => $title === 'New Premium subscription request'
-                && str_contains($body, '15.99')
-                && $url === '/admin#wallet'
-                && str_starts_with($tag, 'premium-'))
-            ->andReturn(true);
-        $this->app->instance(FleetPushNotifier::class, $push);
-
         $this->postFleet([
             'action' => 'request_premium',
-            'amount' => '1',
-            'subscription_capacity' => 100,
             'account' => $member['id'],
             'version' => $member['version'],
-        ])->assertOk();
-        $pending = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
-        $subscription = $pending['requests'][0];
-        $this->assertSame('subscription', $subscription['kind']);
-        $this->assertSame(1599, $subscription['amount']);
-        $this->assertSame(14, $subscription['subscription_days']);
-        $this->assertSame(90, $subscription['subscription_capacity']);
-        $this->assertFalse($pending['pilot']['premiumActive']);
-
-        $image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+Xyhk/wAAAABJRU5ErkJggg==';
-        $this->actingAs($admin);
-        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
-        $this->postFleet([
-            'action' => 'upload_qr',
-            'member' => $member['id'],
-            'version' => $adminMember['version'],
-            'request' => $subscription['id'],
-            'image' => $image,
-        ])->assertOk();
-
-        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
-        $this->postFleet([
-            'action' => 'review',
-            'member' => $member['id'],
-            'version' => $adminMember['version'],
-            'request' => $subscription['id'],
-            'decision' => 'approved',
-            'reason' => '',
-        ])->assertStatus(409)->assertJsonPath('error', 'Payment proof must be submitted before approval.');
+        ])->assertStatus(409)->assertJsonPath('error', 'Premium subscriptions are now purchased from your wallet balance.');
 
         $this->actingAs($pilot);
-        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->postFleet([
-            'action' => 'confirm_premium',
-            'request' => $subscription['id'],
-            'image' => $image,
+            'action' => 'purchase_premium',
             'account' => $member['id'],
             'version' => $member['version'],
-        ])->assertOk()->assertJsonPath('action', 'Premium payment proof submitted');
-        $this->assertFalse($this->getJson('/api/fleet?view=mine')->assertOk()->json()['pilot']['premiumActive']);
-
-        $this->actingAs($admin);
-        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
-        $this->postFleet([
-            'action' => 'review',
-            'member' => $member['id'],
-            'version' => $adminMember['version'],
-            'request' => $subscription['id'],
-            'decision' => 'approved',
-            'reason' => '',
-        ])->assertOk()->assertJsonPath('action', 'Subscription approved');
-        Storage::disk('local')->assertExists('premium-qr/'.$subscription['id'].'.png');
-        Storage::disk('local')->assertExists('receipts/'.$subscription['id']);
-
-        $this->actingAs($pilot);
+        ])->assertOk()
+            ->assertJsonPath('action', 'Premium subscription purchased')
+            ->assertJsonPath('value', -1599);
         $active = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->assertTrue($active['pilot']['premiumActive']);
         $this->assertSame(90, $active['pilot']['premiumCapacity']);
+        $this->assertEquals(34.01, $active['pilot']['balance']);
+        $this->assertEmpty($active['requests']);
+        $this->assertSame(-1599, (int) DB::table('movements')
+            ->where('member', $active['id'])
+            ->where('label', 'Premium subscription')
+            ->value('amount'));
+        $this->postFleet([
+            'action' => 'purchase_premium',
+            'account' => $active['id'],
+            'version' => $active['version'],
+        ])->assertStatus(409)->assertJsonPath('error', 'Your Premium subscription is already active.');
         $this->postFleet([
             'action' => 'set_cpu_capacity',
             'capacity' => 75,
@@ -300,6 +252,48 @@ final class FleetFlowTest extends TestCase
         $this->assertFalse($expired['pilot']['premiumActive']);
         $this->assertSame(50, $expired['pilot']['cpuCapacity']);
         $this->assertSame(50, $expired['pilot']['premiumCapacity']);
+    }
+
+    public function test_premium_wallet_purchase_rejects_insufficient_balance_without_charging(): void
+    {
+        $pilot = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+        $this->postFleet([
+            'action' => 'configure_premium',
+            'price' => '15.99',
+            'duration_days' => '14',
+            'capacity_limit' => '90',
+        ])->assertOk();
+
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $portfolio = json_decode(
+            DB::table('members')->where('id', $member['id'])->value('portfolio'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $portfolio['base'] = 1000;
+        DB::table('members')->where('id', $member['id'])->update([
+            'portfolio' => json_encode($portfolio, JSON_THROW_ON_ERROR),
+        ]);
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+
+        $this->postFleet([
+            'action' => 'purchase_premium',
+            'account' => $member['id'],
+            'version' => $member['version'],
+        ])->assertStatus(409)->assertJsonPath('error', 'Insufficient available credits.');
+
+        $unchanged = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertFalse($unchanged['pilot']['premiumActive']);
+        $this->assertEquals(10, $unchanged['pilot']['balance']);
+        $this->assertFalse(DB::table('movements')
+            ->where('member', $member['id'])
+            ->where('label', 'Premium subscription')
+            ->exists());
     }
 
     public function test_recent_interest_credit_is_pushed_once_to_subscribed_member(): void
