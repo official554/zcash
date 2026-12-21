@@ -282,6 +282,8 @@ function livePreviewHashrate(bot,slot,now=Date.now()){
 }
 const workerPerformanceStore=window.fleetWorkerPerformance.createStore(window.fleetLiveStats)
 const workerLoadAnimations=new WeakMap()
+const workerParticleStates=new WeakMap()
+let workerParticleFrame=0,workerParticleSvg=null
 let workerCapacityPreview=null,workerCarouselTimer=0,workerCarouselCleanup=null,workerCarouselScrollTimer=0,workerCarouselFrame=0
 function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity){
  const slides=ownedBots.map(bot=>{
@@ -306,11 +308,12 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
        <path class="worker-circuit-energy incoming" d="M0 22H94L119 48H145M0 128H94L119 102H145"/>
        <path class="worker-circuit-energy outgoing" d="M175 48L201 22H226L320 22M175 102L201 128H226L320 128"/>
        <path class="worker-network-pulse" d="M0 22H94L119 48H145M175 48L201 22H226L320 22M0 128H94L119 102H145M175 102L201 128H226L320 128"/>
+       <path class="worker-particle-guide" data-particle-guide d="M0 22H94L119 48H145"/>
+       <path class="worker-particle-guide" data-particle-guide d="M0 128H94L119 102H145"/>
+       <path class="worker-particle-guide" data-particle-guide d="M175 48L201 22H226L320 22"/>
+       <path class="worker-particle-guide" data-particle-guide d="M175 102L201 128H226L320 128"/>
        <g class="worker-particles" aria-hidden="true">
-        <circle r="2.1"><animateMotion path="M0 22H94L119 48H145" dur="1.8s" begin="0s" repeatCount="indefinite"/></circle>
-        <circle r="1.7"><animateMotion path="M0 128H94L119 102H145" dur="1.8s" begin="-0.9s" repeatCount="indefinite"/></circle>
-        <circle r="2.1"><animateMotion path="M175 48L201 22H226L320 22" dur="1.8s" begin="0s" repeatCount="indefinite"/></circle>
-        <circle r="1.7"><animateMotion path="M175 102L201 128H226L320 128" dur="1.8s" begin="-0.9s" repeatCount="indefinite"/></circle>
+        ${Array.from({length:8},(_,particle)=>`<g class="worker-particle" data-worker-particle data-path-index="${Math.floor(particle/2)}" data-phase="${(particle%2)*.5}"><circle class="worker-particle-tail" r="1.2"/><circle class="worker-particle-tail is-faint" r=".8"/><circle class="worker-particle-head" r="2.1"/></g>`).join('')}
        </g>
       </svg>
       <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>SIMULATED LOAD</small><span data-worker-chip-load>0%</span></div>
@@ -382,6 +385,7 @@ function workerCarouselParts(){
 }
 function updateWorkerPagination(){
  const {track,slides,index}=workerCarouselParts()
+ if(workerParticleSvg&&workerParticleSvg!==slides[index]?.querySelector('.worker-circuit'))stopWorkerParticles()
  slides.forEach((slide,slideIndex)=>{
   const visible=slideIndex===index
   slide.classList.toggle('is-visible',visible)
@@ -498,15 +502,77 @@ function animateWorkerLoad(element,target){
  }
  workerLoadAnimations.set(element,requestAnimationFrame(animate))
 }
+function stopWorkerParticles(){
+ if(workerParticleFrame)cancelAnimationFrame(workerParticleFrame)
+ workerParticleFrame=0
+ if(workerParticleSvg){
+  const state=workerParticleStates.get(workerParticleSvg)
+  if(state)state.lastFrame=0
+ }
+ workerParticleSvg=null
+}
+function updateWorkerParticles(svg,load,processing){
+ if(!svg||!processing||document.hidden||modal.open||matchMedia('(prefers-reduced-motion: reduce)').matches){
+  stopWorkerParticles()
+  return
+ }
+ if(workerParticleSvg!==svg){
+  stopWorkerParticles()
+  workerParticleSvg=svg
+ }
+ let state=workerParticleStates.get(svg)
+ if(!state){
+  const paths=Array.from(svg.querySelectorAll('[data-particle-guide]')).map(path=>({path,length:path.getTotalLength()}))
+  const particles=Array.from(svg.querySelectorAll('[data-worker-particle]')).map(element=>({
+   element,
+   pathIndex:Number(element.dataset.pathIndex),
+   phase:Number(element.dataset.phase),
+   progress:Number(element.dataset.phase),
+   head:element.querySelector('.worker-particle-head'),
+   tails:Array.from(element.querySelectorAll('.worker-particle-tail')),
+  }))
+  if(!paths.length||!particles.length)return
+  state={paths,particles,load:0,targetLoad:load,lastFrame:0}
+  workerParticleStates.set(svg,state)
+ }
+ state.targetLoad=load
+ if(workerParticleFrame)return
+ const animate=now=>{
+  if(workerParticleSvg!==svg||document.hidden||modal.open){
+   stopWorkerParticles()
+   return
+  }
+  const elapsed=state.lastFrame?Math.min(50,now-state.lastFrame):16
+  state.lastFrame=now
+  state.load+=(state.targetLoad-state.load)*Math.min(1,elapsed/180)
+  const duration=2.4-state.load*1.7
+  for(const particle of state.particles){
+   const route=state.paths[particle.pathIndex]
+   if(!route||route.length<=0)continue
+   particle.progress=(particle.progress+elapsed/(duration*1000))%1
+   const distance=particle.progress*route.length
+   const fade=Math.max(0,Math.min(1,particle.progress*8,(1-particle.progress)*8))
+   particle.element.style.opacity=String(fade)
+   const position=(circle,offset)=>{
+    const point=route.path.getPointAtLength((distance-offset+route.length)%route.length)
+    circle.setAttribute('cx',point.x.toFixed(2))
+    circle.setAttribute('cy',point.y.toFixed(2))
+   }
+   position(particle.head,0)
+   particle.tails.forEach((circle,index)=>{
+    const offset=(index+1)*5
+    const trailDistance=distance-offset
+    circle.style.opacity=trailDistance<0?'0':String((index===0?0.38:0.16)*fade)
+    if(trailDistance>=0)position(circle,offset)
+   })
+  }
+  workerParticleFrame=requestAnimationFrame(animate)
+ }
+ workerParticleFrame=requestAnimationFrame(animate)
+}
 function updateWorkerCarousel(now=Date.now()){
  const{slides,index}=updateWorkerPagination()
- for(const [slideIndex,item] of slides.entries()){
-  const svg=item.querySelector('.worker-circuit')
-  if(!svg)continue
-  if(document.hidden||modal.open||slideIndex!==index||matchMedia('(prefers-reduced-motion: reduce)').matches)svg.pauseAnimations()
-  else svg.unpauseAnimations()
- }
- if(document.hidden||modal.open)return
+ if(document.hidden||modal.open){stopWorkerParticles();return}
  const slide=slides[index]
  const card=slide?.querySelector('.worker-dashboard-card')
  if(!card)return
@@ -520,10 +586,7 @@ function updateWorkerCarousel(now=Date.now()){
  const capacity=Math.max(0,Math.min(maximum,selectedCapacity))
  const stats=workerPerformanceStore.sample(bot,slot,cost[bot.i],simulator.term,capacity,maximum,now)
  const circuit=card.querySelector('.worker-circuit')
- if(circuit){
-  if(stats.processing)circuit.unpauseAnimations()
-  else circuit.pauseAnimations()
- }
+ updateWorkerParticles(circuit,stats.load,stats.processing)
  const status=card.querySelector('[data-worker-status]')
  const hashrate=card.querySelector('[data-worker-hashrate]')
  const shares=card.querySelector('[data-worker-shares]')
@@ -547,9 +610,7 @@ function updateWorkerCarousel(now=Date.now()){
  card.style.setProperty('--worker-load',String(stats.load))
  card.style.setProperty('--worker-glow',(stats.load*7).toFixed(1)+'px')
  card.style.setProperty('--worker-energy-opacity',(stats.load*0.9).toFixed(2))
- card.querySelectorAll('.worker-particles animateMotion').forEach(motion=>{
-  motion.setAttribute('dur',(2.4-stats.load*1.7).toFixed(2)+'s')
- })
+ card.style.setProperty('--worker-particle-opacity',String(stats.processing?Math.max(.35,stats.load):0))
  const streams=card.querySelectorAll('.worker-stream')
  streams.forEach((stream,index)=>{
  stream.className='worker-stream '+(index<stats.activeStreams?'is-active':index<stats.unlockedStreams?'is-idle':'is-locked')
@@ -616,6 +677,7 @@ function startWorkerCarousel(){
  updateWorkerCarousel()
 }
 function stopWorkerCarousel(){
+ stopWorkerParticles()
  clearInterval(workerCarouselTimer)
  clearTimeout(workerCarouselScrollTimer)
  if(workerCarouselFrame)cancelAnimationFrame(workerCarouselFrame)

@@ -688,9 +688,12 @@ body:not(.account-page).home-dashboard .home-performance-console{
 .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-circuit-energy.outgoing{animation-delay:-.6s}
 .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-network-pulse{opacity:var(--worker-energy-opacity,0);animation:worker-network-pulse 4.5s linear infinite;filter:drop-shadow(0 0 var(--worker-glow,0px) var(--worker-accent))}
 .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-processor-core i{animation:worker-core-pulse 1.5s ease-in-out infinite}
+.worker-particle-guide{fill:none;stroke:none;pointer-events:none}
 .worker-particles{opacity:0;transition:opacity .3s ease}
-.worker-particles circle{fill:var(--worker-accent);filter:drop-shadow(0 0 3px var(--worker-accent))}
-.worker-slide.is-visible .worker-dashboard-card.is-processing .worker-particles{opacity:var(--worker-load,0)}
+.worker-particle-head,.worker-particle-tail{fill:var(--worker-accent);filter:drop-shadow(0 0 3px var(--worker-accent))}
+.worker-particle-tail{opacity:.38}
+.worker-particle-tail.is-faint{opacity:.16}
+.worker-slide.is-visible .worker-dashboard-card.is-processing .worker-particles{opacity:var(--worker-particle-opacity,.65)}
 .worker-utilization strong{transition:color .25s ease,text-shadow .25s ease}
 .worker-stat-stack{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}
 .worker-stat{display:grid;align-content:center;gap:8px;min-width:0;padding:12px;border:1px solid #35363c;border-radius:12px;background:#202126}
