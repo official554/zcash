@@ -7,8 +7,10 @@
     <meta name="theme-color" content="#101522">
     <title>{{ $mode === 'setup' ? 'Set up your PIN' : 'Enter your PIN' }} · ZEC worker</title>
     <link rel="preload" as="image" href="{{ asset('logo.png') }}">
-    <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=1">
-    <link rel="apple-touch-icon" sizes="180x180" href="/logo.png?v=logo-2">
+    <link rel="icon" type="image/svg+xml" href="/browser-icon.svg?v=1">
+    <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=2">
+    <link rel="manifest" href="/gridbot.webmanifest?v=pwa-3">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=1">
     <link rel="stylesheet" href="/pin.css?v=13">
     @if ($mode === 'login')
         <link rel="stylesheet" href="{{ asset('auth-loading.css') }}?v=7">
