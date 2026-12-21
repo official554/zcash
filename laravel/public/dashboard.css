@@ -631,7 +631,7 @@ body:not(.account-page).home-dashboard .home-performance-console{
  .home-capacity.is-locked .home-capacity-track:not(.is-premium)::after{animation:cpu-endpoint-pulse 2.5s ease-in-out infinite,cpu-endpoint-surge .55s ease-out 1}
  .home-capacity-track.is-premium .home-capacity-lock{animation:cpu-lock-disappear .65s cubic-bezier(.2,.8,.2,1) forwards}
  @keyframes cpu-track-glow{to{box-shadow:0 0 13px #f1b52b45}}
- @keyframes cpu-premium-unlock{to{transform:scaleX(1)}}
+ @keyframes cpu-premium-unlock{0%{opacity:1;transform:scaleX(0)}75%{opacity:.9}100%{opacity:0;transform:scaleX(1)}}
  @keyframes cpu-active-energy{to{transform:translateX(370%)}}
  @keyframes cpu-locked-energy{to{transform:translateX(350%)}}
  @keyframes cpu-lock-breathe{0%,100%{opacity:.18;transform:scale(.82)}50%{opacity:.88;transform:scale(1.24)}}
@@ -719,7 +719,7 @@ body:not(.account-page).home-dashboard .performance-days button.present{color:#f
   animation:none!important
  }
  .home-capacity-lock::after{opacity:0}
- .home-capacity-track.is-premium::after{transform:scaleX(1)}
+ .home-capacity-track.is-premium::after{opacity:0;transform:scaleX(0)}
  .home-capacity-track.is-premium .home-capacity-lock{visibility:hidden}
 }
 

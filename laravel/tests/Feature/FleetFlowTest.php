@@ -224,6 +224,7 @@ final class FleetFlowTest extends TestCase
         $active = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->assertTrue($active['pilot']['premiumActive']);
         $this->assertSame(90, $active['pilot']['premiumCapacity']);
+        $this->assertSame(50, $active['pilot']['cpuCapacity']);
         $this->assertEquals(34.01, $active['pilot']['balance']);
         $this->assertEmpty($active['requests']);
         $this->assertSame(-1599, (int) DB::table('movements')

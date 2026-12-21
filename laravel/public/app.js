@@ -343,9 +343,9 @@ function home(){
    Number.isInteger(bot.last)&&Number.isInteger(bot.start)?bot.last-bot.start:0
   return Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)<simulator.term
  })
- const cpuCapacity=Number.isInteger(s.cpuCapacity)?Math.min(100,Math.max(0,s.cpuCapacity)):50
  const premiumActive=!!s.premiumActive
  const premiumCapacity=premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
+ const cpuCapacity=Number.isInteger(s.cpuCapacity)?Math.min(premiumActive?premiumCapacity:50,Math.max(0,s.cpuCapacity)):50
  const hashrate=activeBots.length?Math.round(activeBots.reduce((total,bot)=>total+livePreviewHashrate(bot,s.fleet.indexOf(bot)),0)*cpuCapacity/100):null
  const featured=activeBots[0]?.i??ownedBots[0]?.i??0
  const dailyOutput=activeBots.reduce((amount,bot)=>amount+rate[bot.i],0)
