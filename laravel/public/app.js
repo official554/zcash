@@ -199,6 +199,7 @@ addEventListener('pageshow',refreshCredits)
 addEventListener('focus',refreshCredits)
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
+  stopWorkerBoard()
   document.querySelectorAll('.worker-slide.is-visible').forEach(slide=>slide.classList.remove('is-visible'))
   return
  }
@@ -282,20 +283,36 @@ function livePreviewHashrate(bot,slot,now=Date.now()){
 }
 const workerPerformanceStore=window.fleetWorkerPerformance.createStore(window.fleetLiveStats)
 const workerLoadAnimations=new WeakMap()
-const workerParticleStates=new WeakMap()
-const workerCircuitPaths=[
- 'M8 10H42L82 75H122',
- 'M8 42H50L82 75H122',
- 'M8 75H122',
- 'M8 108H50L82 75H122',
- 'M8 140H42L82 75H122',
- 'M198 75H238L278 10H312',
- 'M198 75H238L270 42H312',
- 'M198 75H312',
- 'M198 75H238L270 108H312',
- 'M198 75H238L278 140H312',
-]
-let workerParticleFrame=0,workerParticleSvg=null
+const workerBoardStates=new WeakMap()
+const workerBoardWidth=600,workerBoardHeight=300
+const workerBoardLanes=(()=>{
+ const lanes=[]
+ const add=(points,seed,major)=>{
+  const lengths=[]
+  let total=0
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i],length=Math.hypot(b[0]-a[0],b[1]-a[1])
+   lengths.push(length)
+   total+=length
+  }
+  lanes.push({points,lengths,total,seed,major})
+ }
+ const leftEnds=[20,32,44,56,69,83,99,116]
+ for(let i=0;i<8;i++){
+  const y=89+i*17.5,outer=45+i*30,mid=125+(i*23%48)
+  const points=[[leftEnds[i],outer],[mid,outer],[Math.min(197,Math.max(mid+6,mid+Math.abs(y-outer))),y],[215,y]]
+  add(points,i*.159,i%2===0)
+  add(points.map(([x,y])=>[workerBoardWidth-x,y]).reverse(),i*.193+.31,i%2===1)
+ }
+ for(let i=0;i<6;i++){
+  const x=239+i*24.5,end=115+i*74
+  const top=[[end,12],[end,30],[x,64],[x,69]]
+  add(top,i*.23+.15,i%3===0)
+  add(top.map(([x,y])=>[x,workerBoardHeight-y]).reverse(),i*.19+.28,i%3===1)
+ }
+ return lanes
+})()
+let workerBoardFrame=0,workerBoardCanvas=null
 let workerCapacityPreview=null,workerCarouselTimer=0,workerCarouselCleanup=null,workerCarouselScrollTimer=0,workerCarouselFrame=0
 function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity){
  const slides=ownedBots.map(bot=>{
@@ -315,16 +332,7 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
     </div>
     <div class="worker-processing-grid">
      <div class="worker-processor" role="img" aria-label="Estimated CPU activity visualization">
-      <svg class="worker-circuit" viewBox="0 0 320 150" preserveAspectRatio="none" aria-hidden="true">
-      <path class="worker-circuit-base" d="${workerCircuitPaths.join('')}"/>
-      <path class="worker-circuit-energy incoming" d="${workerCircuitPaths.slice(0,5).join('')}"/>
-      <path class="worker-circuit-energy outgoing" d="${workerCircuitPaths.slice(5).join('')}"/>
-      <path class="worker-network-pulse" d="${workerCircuitPaths.join('')}"/>
-      ${workerCircuitPaths.map(path=>`<path class="worker-particle-guide" data-particle-guide d="${path}"/>`).join('')}
-       <g class="worker-particles" aria-hidden="true">
-       ${workerCircuitPaths.flatMap((_,pathIndex)=>Array.from({length:3},(_,particle)=>`<g class="worker-particle" data-worker-particle data-path-index="${pathIndex}" data-particle-order="${particle}" data-phase="${(pathIndex*.173+particle/3)%1}"><circle class="worker-particle-tail" r="1.7"/><circle class="worker-particle-tail is-faint" r="1.1"/><circle class="worker-particle-head" r="2.7"/></g>`)).join('')}
-       </g>
-      </svg>
+      <canvas class="worker-board" data-worker-board role="img" aria-label="Animated processor circuitry"></canvas>
       <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>CPU LOAD ESTIMATE</small><span data-worker-chip-load>0%</span></div>
       <span class="worker-processor-label">PROCESSING CORE</span>
      </div>
@@ -395,7 +403,7 @@ function workerCarouselParts(){
 }
 function updateWorkerPagination(){
  const {track,slides,index}=workerCarouselParts()
- if(workerParticleSvg&&workerParticleSvg!==slides[index]?.querySelector('.worker-circuit'))stopWorkerParticles()
+ if(workerBoardCanvas&&workerBoardCanvas!==slides[index]?.querySelector('[data-worker-board]'))stopWorkerBoard()
  slides.forEach((slide,slideIndex)=>{
   const visible=slideIndex===index
   slide.classList.toggle('is-visible',visible)
@@ -512,85 +520,215 @@ function animateWorkerLoad(element,target){
  }
  workerLoadAnimations.set(element,requestAnimationFrame(animate))
 }
-function stopWorkerParticles(){
- if(workerParticleFrame)cancelAnimationFrame(workerParticleFrame)
- workerParticleFrame=0
- if(workerParticleSvg){
-  const state=workerParticleStates.get(workerParticleSvg)
+function workerBoardRgba(hex,alpha){
+ const value=parseInt(hex.slice(1),16)
+ return 'rgba('+[(value>>16)&255,(value>>8)&255,value&255].join(',')+','+alpha+')'
+}
+function workerBoardLine(context,points){
+ context.beginPath()
+ points.forEach(([x,y],index)=>index?context.lineTo(x,y):context.moveTo(x,y))
+}
+function workerBoardPoint(lane,progress){
+ let distance=Math.max(0,Math.min(1,progress))*lane.total
+ for(let index=0;index<lane.lengths.length;index++){
+  const length=lane.lengths[index]
+  if(distance<=length||index===lane.lengths.length-1){
+   const a=lane.points[index],b=lane.points[index+1],position=Math.max(0,Math.min(1,distance/length))
+   return [a[0]+(b[0]-a[0])*position,a[1]+(b[1]-a[1])*position]
+  }
+  distance-=length
+ }
+ return lane.points[lane.points.length-1]
+}
+function workerBoardRound(context,x,y,width,height,radius){
+ context.beginPath()
+ context.roundRect(x,y,width,height,radius)
+}
+function workerBoardFillRound(context,x,y,width,height,radius,fill,stroke){
+ workerBoardRound(context,x,y,width,height,radius)
+ context.fillStyle=fill
+ context.fill()
+ if(stroke){context.strokeStyle=stroke;context.lineWidth=1;context.stroke()}
+}
+function workerBoardGradient(context,x1,y1,x2,y2,stops){
+ const gradient=context.createLinearGradient(x1,y1,x2,y2)
+ stops.forEach(([position,color])=>gradient.addColorStop(position,color))
+ return gradient
+}
+function drawWorkerBoard(canvas,state){
+ const width=canvas.clientWidth,height=canvas.clientHeight
+ if(width<1||height<1)return
+ const dpr=Math.min(2,window.devicePixelRatio||1)
+ const bitmapWidth=Math.round(width*dpr),bitmapHeight=Math.round(height*dpr)
+ if(canvas.width!==bitmapWidth||canvas.height!==bitmapHeight){
+  canvas.width=bitmapWidth
+  canvas.height=bitmapHeight
+ }
+ const context=canvas.getContext('2d')
+ if(!context)return
+ context.setTransform(bitmapWidth/workerBoardWidth,0,0,bitmapHeight/workerBoardHeight,0,0)
+ context.clearRect(0,0,workerBoardWidth,workerBoardHeight)
+ const accent=state.accent,intensity=Math.max(0,Math.min(1,state.load)),active=state.processing&&intensity>0
+ const reducedMotion=active&&matchMedia('(prefers-reduced-motion: reduce)').matches
+ const background=context.createRadialGradient(300,150,20,300,150,336)
+ background.addColorStop(0,'#202b31')
+ background.addColorStop(.4,'#111b22')
+ background.addColorStop(1,'#080d12')
+ context.fillStyle=background
+ context.fillRect(0,0,workerBoardWidth,workerBoardHeight)
+ context.strokeStyle='#8196a70c'
+ context.lineWidth=.65
+ for(let x=0;x<workerBoardWidth;x+=15){workerBoardLine(context,[[x,0],[x,workerBoardHeight]]);context.stroke()}
+ for(let y=0;y<workerBoardHeight;y+=15){workerBoardLine(context,[[0,y],[workerBoardWidth,y]]);context.stroke()}
+ context.strokeStyle='#5a70823b'
+ context.lineWidth=1
+ workerBoardRound(context,8,8,584,284,13)
+ context.stroke()
+
+ for(const side of [0,1]){
+  for(let row=0;row<3;row++)for(let column=0;column<4;column++){
+   let x=28+column*25+(row===1?6:0)
+   const y=53+row*95
+   if(side)x=workerBoardWidth-x-14
+   workerBoardFillRound(context,x,y,14,7,1,'#74838a','#a0a6a84a')
+   workerBoardFillRound(context,x+3,y-1,8,9,1,'#283139')
+  }
+  for(let index=0;index<8;index++){
+   const x=side?workerBoardWidth-14:14,y=28+index*35
+   context.beginPath();context.arc(x,y,3.7,0,Math.PI*2);context.strokeStyle='#677c8a70';context.stroke()
+   context.beginPath();context.arc(x,y,1.4,0,Math.PI*2);context.fillStyle='#8c9da3';context.fill()
+  }
+ }
+ context.lineWidth=.85
+ context.strokeStyle='#59707d50'
+ for(let index=0;index<9;index++){
+  const y=17+index*32
+  for(const mirror of [false,true]){
+   const points=[[25,y],[45+index*7,y],[61+index*7,y+8],[128+index*5,y+8]].map(([x,pointY])=>[mirror?workerBoardWidth-x:x,pointY])
+   workerBoardLine(context,points);context.stroke()
+   context.beginPath();context.arc(points[3][0],points[3][1],2,0,Math.PI*2);context.stroke()
+  }
+ }
+ for(let laneIndex=0;laneIndex<workerBoardLanes.length;laneIndex++){
+  const lane=workerBoardLanes[laneIndex]
+  context.lineJoin='round';context.lineCap='round'
+  workerBoardLine(context,lane.points);context.lineWidth=lane.major?5.6:4.3;context.strokeStyle='#05090d';context.stroke()
+  workerBoardLine(context,lane.points);context.lineWidth=lane.major?2.2:1.5;context.strokeStyle=workerBoardRgba(accent,active ? .22+intensity*.35 : .11);context.stroke()
+  workerBoardLine(context,lane.points);context.lineWidth=.65;context.strokeStyle=active?workerBoardRgba(accent,.14+intensity*.22):'#4a57614f';context.stroke()
+  for(const point of [lane.points[0],lane.points[lane.points.length-1]]){
+   context.beginPath();context.arc(point[0],point[1],3,0,Math.PI*2);context.fillStyle='#10171c';context.fill()
+   context.lineWidth=1;context.strokeStyle=workerBoardRgba(accent,active ? .54 : .22);context.stroke()
+  }
+  if(active){
+   const pulseCount=intensity>.72?2:1
+   for(let pulse=0;pulse<pulseCount;pulse++){
+    const phase=(state.clock*(.75+laneIndex%4*.13)+lane.seed+pulse/pulseCount)%1
+    for(let tail=7;tail>=0;tail--){
+     const progress=phase-tail*.012
+     if(progress<0)continue
+     const [x,y]=workerBoardPoint(lane,progress),[nextX,nextY]=workerBoardPoint(lane,Math.min(1,progress+.01))
+     context.beginPath();context.moveTo(x,y);context.lineTo(nextX,nextY)
+     context.strokeStyle=workerBoardRgba(accent,(1-tail/8)*(.55+intensity*.45))
+     context.lineWidth=tail===0?3.5:2.4;context.stroke()
+    }
+    const [x,y]=workerBoardPoint(lane,phase)
+    context.beginPath();context.arc(x,y,2.1+intensity*1.2,0,Math.PI*2)
+    context.fillStyle=accent;context.shadowColor=accent;context.shadowBlur=reducedMotion?5:10+intensity*6;context.fill();context.shadowBlur=0
+    context.beginPath();context.arc(x,y,1,0,Math.PI*2);context.fillStyle='#f9fff8';context.fill()
+   }
+  }
+ }
+ const halo=context.createRadialGradient(300,150,45,300,150,143)
+ halo.addColorStop(0,workerBoardRgba(accent,active ? .13+intensity*.22 : .03))
+ halo.addColorStop(1,workerBoardRgba(accent,0))
+ context.fillStyle=halo;context.fillRect(155,28,290,244)
+ workerBoardFillRound(context,212,64,176,172,17,'#071016','#4b5a65')
+ for(let index=0;index<8;index++){
+  const y=86+index*17.5
+  for(const x of [207,379]){
+   const gradient=workerBoardGradient(context,x,y,x,y+7,[[0,'#8d9694'],[.3,'#f1dba4'],[.72,'#79704f'],[1,'#2f3437']])
+   workerBoardFillRound(context,x,y,14,7,1.5,gradient)
+  }
+ }
+ for(let index=0;index<6;index++){
+  const x=236+index*24.5
+  for(const y of [60,225]){
+   const gradient=workerBoardGradient(context,x,y,x+7,y,[[0,'#777f7c'],[.4,'#ebdbaa'],[1,'#3a4246']])
+   workerBoardFillRound(context,x,y,7,15,1.5,gradient)
+  }
+ }
+ context.shadowColor='#000';context.shadowBlur=15;context.shadowOffsetY=5
+ workerBoardFillRound(context,222,75,156,150,13,'#0b1015','#a7aeb14a')
+ context.shadowBlur=0;context.shadowOffsetY=0
+ const metal=workerBoardGradient(context,222,75,378,225,[[0,'#a6b3b8'],[.16,'#3d4851'],[.33,'#747f86'],[.51,'#29343c'],[.82,'#65727a'],[1,'#252d33']])
+ workerBoardFillRound(context,222,75,156,150,13,metal)
+ workerBoardFillRound(context,227,80,146,140,10,workerBoardGradient(context,227,80,373,220,[[0,'#131d24'],[.45,'#43535c'],[1,'#111b21']]),'#090f15')
+ const die=context.createRadialGradient(300,139,5,300,150,82)
+ die.addColorStop(0,workerBoardRgba(accent,active ? .16+intensity*.12 : .015));die.addColorStop(1,'#111b21')
+ const borderPulse=active ? .28+intensity*(.28+Math.sin(state.clock*5)*.08) : .2
+ workerBoardFillRound(context,234,87,132,126,8,die,workerBoardRgba(accent,borderPulse))
+ for(const [x,y,dx,dy] of [[243,96,1,1],[357,96,-1,1],[243,204,1,-1],[357,204,-1,-1]]){
+  workerBoardLine(context,[[x,y+dy*12],[x,y],[x+dx*12,y]])
+  context.strokeStyle=workerBoardRgba(accent,active ? .65 : .22);context.lineWidth=1.6;context.stroke()
+ }
+ context.strokeStyle='#99a4a912';context.lineWidth=.6
+ for(let index=0;index<6;index++){workerBoardLine(context,[[253,101+index*2],[347,101+index*2]]);context.stroke()}
+ for(const [x,y] of [[228,81],[372,81],[228,219],[372,219]]){
+  context.beginPath();context.arc(x,y,2.5,0,Math.PI*2);context.fillStyle='#0e151a';context.fill();context.strokeStyle='#a4b0b070';context.stroke()
+ }
+ context.beginPath();context.moveTo(239,94);context.lineTo(249,94);context.lineTo(239,104);context.closePath()
+ context.fillStyle=workerBoardRgba(accent,active ? .85 : .25);context.fill()
+}
+function stopWorkerBoard(){
+ if(workerBoardFrame)cancelAnimationFrame(workerBoardFrame)
+ workerBoardFrame=0
+ if(workerBoardCanvas){
+  const state=workerBoardStates.get(workerBoardCanvas)
   if(state)state.lastFrame=0
  }
- workerParticleSvg=null
+ workerBoardCanvas=null
 }
-function updateWorkerParticles(svg,load,processing){
- if(!svg||!processing||document.hidden||modal.open){
-  stopWorkerParticles()
+function updateWorkerBoard(canvas,accent,load,processing){
+ if(!canvas)return
+ if(workerBoardCanvas&&workerBoardCanvas!==canvas)stopWorkerBoard()
+ let state=workerBoardStates.get(canvas)
+ if(!state){
+  state={accent,load:0,targetLoad:load,processing:false,clock:0,lastFrame:0,drawn:false}
+  workerBoardStates.set(canvas,state)
+ }
+ state.accent=accent
+ state.targetLoad=load
+ state.processing=processing
+ if(document.hidden||modal.open||!processing){
+  if(workerBoardCanvas===canvas)stopWorkerBoard()
+  if(!processing&&(state.load!==0||!state.drawn)){
+   state.load=0
+   drawWorkerBoard(canvas,state)
+   state.drawn=true
+  }
   return
  }
- if(workerParticleSvg!==svg){
-  stopWorkerParticles()
-  workerParticleSvg=svg
- }
- let state=workerParticleStates.get(svg)
- if(!state){
-  const paths=Array.from(svg.querySelectorAll('[data-particle-guide]')).map(path=>({path,length:path.getTotalLength()}))
-  const particles=Array.from(svg.querySelectorAll('[data-worker-particle]')).map(element=>({
-   element,
-   pathIndex:Number(element.dataset.pathIndex),
-   order:Number(element.dataset.particleOrder),
-   phase:Number(element.dataset.phase),
-   progress:Number(element.dataset.phase),
-   head:element.querySelector('.worker-particle-head'),
-   tails:Array.from(element.querySelectorAll('.worker-particle-tail')),
-  }))
-  if(!paths.length||!particles.length)return
-  state={paths,particles,load:0,targetLoad:load,lastFrame:0}
-  workerParticleStates.set(svg,state)
- }
- state.targetLoad=load
- if(workerParticleFrame)return
+ if(workerBoardCanvas===canvas&&workerBoardFrame)return
+ workerBoardCanvas=canvas
  const animate=now=>{
-  if(workerParticleSvg!==svg||document.hidden||modal.open){
-   stopWorkerParticles()
+  if(workerBoardCanvas!==canvas||document.hidden||modal.open||!state.processing){
+   stopWorkerBoard()
    return
   }
   const elapsed=state.lastFrame?Math.min(50,now-state.lastFrame):16
   state.lastFrame=now
   state.load+=(state.targetLoad-state.load)*Math.min(1,elapsed/180)
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
-  const duration=(2.4-state.load*1.7)*(reducedMotion?2.5:1)
-  const activeParticleCount=Math.max(1,Math.ceil(state.load*(reducedMotion?1:3)))
-  for(const particle of state.particles){
-   const route=state.paths[particle.pathIndex]
-   if(!route||route.length<=0)continue
-   particle.progress=(particle.progress+elapsed/(duration*1000))%1
-   if(particle.order>=activeParticleCount){
-    particle.element.style.opacity='0'
-    particle.tails.forEach(circle=>circle.style.opacity='0')
-    continue
-   }
-   const distance=particle.progress*route.length
-   const fade=Math.max(0,Math.min(1,particle.progress*8,(1-particle.progress)*8))
-   particle.element.style.opacity=String(fade)
-   const position=(circle,offset)=>{
-    const point=route.path.getPointAtLength((distance-offset+route.length)%route.length)
-    circle.setAttribute('cx',point.x.toFixed(2))
-    circle.setAttribute('cy',point.y.toFixed(2))
-   }
-   position(particle.head,0)
-   particle.tails.forEach((circle,index)=>{
-    const offset=(index+1)*5
-    const trailDistance=distance-offset
-    circle.style.opacity=trailDistance<0?'0':String((index===0?0.38:0.16)*fade)
-    if(trailDistance>=0)position(circle,offset)
-   })
-  }
-  workerParticleFrame=requestAnimationFrame(animate)
+  state.clock+=elapsed/1000*(reducedMotion ? .22 : .75+state.load*.65)
+  drawWorkerBoard(canvas,state)
+  state.drawn=true
+  workerBoardFrame=requestAnimationFrame(animate)
  }
- workerParticleFrame=requestAnimationFrame(animate)
+ workerBoardFrame=requestAnimationFrame(animate)
 }
 function updateWorkerCarousel(now=Date.now()){
  const{slides,index}=updateWorkerPagination()
- if(document.hidden||modal.open){stopWorkerParticles();return}
+ if(document.hidden||modal.open){stopWorkerBoard();return}
  const slide=slides[index]
  const card=slide?.querySelector('.worker-dashboard-card')
  if(!card)return
@@ -603,8 +741,8 @@ function updateWorkerCarousel(now=Date.now()){
  const selectedCapacity=workerCapacityPreview===null?storedCapacity:workerCapacityPreview
  const capacity=Math.max(0,Math.min(maximum,selectedCapacity))
  const stats=workerPerformanceStore.sample(bot,slot,cost[bot.i],simulator.term,capacity,maximum,now)
- const circuit=card.querySelector('.worker-circuit')
- updateWorkerParticles(circuit,stats.load,stats.processing)
+ const board=card.querySelector('[data-worker-board]')
+ updateWorkerBoard(board,artwork[bot.i].tone,stats.load,stats.processing)
  const status=card.querySelector('[data-worker-status]')
  const hashrate=card.querySelector('[data-worker-hashrate]')
  const shares=card.querySelector('[data-worker-shares]')
@@ -698,7 +836,7 @@ function startWorkerCarousel(){
  updateWorkerCarousel()
 }
 function stopWorkerCarousel(){
- stopWorkerParticles()
+ stopWorkerBoard()
  clearInterval(workerCarouselTimer)
  clearTimeout(workerCarouselScrollTimer)
  if(workerCarouselFrame)cancelAnimationFrame(workerCarouselFrame)
