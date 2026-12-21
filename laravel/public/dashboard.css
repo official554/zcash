@@ -690,7 +690,7 @@ body:not(.account-page).home-dashboard .home-performance-console{
 .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-processor-core i{animation:worker-core-pulse 1.5s ease-in-out infinite}
 .worker-particle-guide{fill:none;stroke:none;pointer-events:none}
 .worker-particles{opacity:0;transition:opacity .3s ease}
-.worker-particle-head,.worker-particle-tail{fill:var(--worker-accent);filter:drop-shadow(0 0 3px var(--worker-accent))}
+.worker-particle-head,.worker-particle-tail{fill:var(--worker-accent);filter:drop-shadow(0 0 var(--worker-particle-glow,3px) var(--worker-accent))}
 .worker-particle-tail{opacity:.38}
 .worker-particle-tail.is-faint{opacity:.16}
 .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-particles{opacity:var(--worker-particle-opacity,.65)}

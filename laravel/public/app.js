@@ -322,7 +322,7 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
       <path class="worker-network-pulse" d="${workerCircuitPaths.join('')}"/>
       ${workerCircuitPaths.map(path=>`<path class="worker-particle-guide" data-particle-guide d="${path}"/>`).join('')}
        <g class="worker-particles" aria-hidden="true">
-       ${workerCircuitPaths.map((_,particle)=>`<g class="worker-particle" data-worker-particle data-path-index="${particle}" data-phase="${(particle*.173)%1}"><circle class="worker-particle-tail" r="1.7"/><circle class="worker-particle-tail is-faint" r="1.1"/><circle class="worker-particle-head" r="2.7"/></g>`).join('')}
+       ${workerCircuitPaths.flatMap((_,pathIndex)=>Array.from({length:3},(_,particle)=>`<g class="worker-particle" data-worker-particle data-path-index="${pathIndex}" data-particle-order="${particle}" data-phase="${(pathIndex*.173+particle/3)%1}"><circle class="worker-particle-tail" r="1.7"/><circle class="worker-particle-tail is-faint" r="1.1"/><circle class="worker-particle-head" r="2.7"/></g>`)).join('')}
        </g>
       </svg>
       <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>CPU LOAD ESTIMATE</small><span data-worker-chip-load>0%</span></div>
@@ -535,6 +535,7 @@ function updateWorkerParticles(svg,load,processing){
   const particles=Array.from(svg.querySelectorAll('[data-worker-particle]')).map(element=>({
    element,
    pathIndex:Number(element.dataset.pathIndex),
+   order:Number(element.dataset.particleOrder),
    phase:Number(element.dataset.phase),
    progress:Number(element.dataset.phase),
    head:element.querySelector('.worker-particle-head'),
@@ -555,10 +556,16 @@ function updateWorkerParticles(svg,load,processing){
   state.lastFrame=now
   state.load+=(state.targetLoad-state.load)*Math.min(1,elapsed/180)
   const duration=2.4-state.load*1.7
+  const activeParticleCount=Math.max(1,Math.ceil(state.load*3))
   for(const particle of state.particles){
    const route=state.paths[particle.pathIndex]
    if(!route||route.length<=0)continue
    particle.progress=(particle.progress+elapsed/(duration*1000))%1
+   if(particle.order>=activeParticleCount){
+    particle.element.style.opacity='0'
+    particle.tails.forEach(circle=>circle.style.opacity='0')
+    continue
+   }
    const distance=particle.progress*route.length
    const fade=Math.max(0,Math.min(1,particle.progress*8,(1-particle.progress)*8))
    particle.element.style.opacity=String(fade)
@@ -622,6 +629,7 @@ function updateWorkerCarousel(now=Date.now()){
  card.style.setProperty('--worker-core-brightness',(1+stats.load*.16).toFixed(3))
  card.style.setProperty('--worker-energy-opacity',(stats.load*0.9).toFixed(2))
  card.style.setProperty('--worker-particle-opacity',String(stats.processing?Math.max(.35,stats.load):0))
+ card.style.setProperty('--worker-particle-glow',(1+stats.load*5).toFixed(1)+'px')
  const streams=card.querySelectorAll('.worker-stream')
  streams.forEach((stream,index)=>{
  stream.className='worker-stream '+(index<stats.activeStreams?'is-active':index<stats.unlockedStreams?'is-idle':'is-locked')
