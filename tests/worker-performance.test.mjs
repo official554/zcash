@@ -50,7 +50,7 @@ test('idle capacity stops simulated work and does not add idle-time shares',()=>
  store.sample(makeBot('worker-a'),0,100,60,50,50,now)
  shares.set('worker-a',20)
  const idle=store.sample(makeBot('worker-a'),0,100,60,0,50,now+1000)
- assert.equal(idle.status,'idle')
+ assert.equal(idle.status,'active')
  assert.equal(idle.hashrate,0)
  assert.equal(idle.activeStreams,0)
  assert.equal(idle.acceptedShares,5)

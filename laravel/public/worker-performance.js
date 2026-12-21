@@ -60,7 +60,7 @@
    const activeStreams=processing?Math.min(unlockedStreams,Math.ceil(MAX_STREAMS*cpuCapacity/100)):0
    return{
     id,
-    status:offline?'offline':cpuCapacity===0?'idle':'active',
+    status:offline?'offline':'active',
     processing,
     hashrate:processing?Math.round(stats.hashrate*cpuCapacity/100):0,
     acceptedShares:state.acceptedShares,

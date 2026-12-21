@@ -288,7 +288,7 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
   const unit=String(bot.unit||'').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,24)||String(slot+1)
   const legacyPaid=Number.isInteger(bot.legacyPaid)?bot.legacyPaid:Number.isInteger(bot.last)&&Number.isInteger(bot.start)?bot.last-bot.start:0
   const paid=Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)
-  const status=paid>=simulator.term?'offline':cpuCapacity===0?'idle':'active'
+  const status=paid>=simulator.term?'offline':'active'
   return `<div class="worker-slide" role="group" aria-roledescription="slide" aria-label="${bots[bot.i]} worker ${slot+1}" data-worker-slot="${slot}">
    <article class="worker-dashboard-card" style="--worker-accent:${artwork[bot.i].tone}">
     <div class="worker-dashboard-top">
@@ -335,7 +335,7 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
  return `<section class="home-performance-console" aria-label="Mining performance">
   <div class="home-performance-head">
    <div><span class="home-performance-kicker">USER DASHBOARD</span><h2>Mining performance</h2></div>
-   <span class="home-performance-state"><i class="home-live-dot${activeBots.length&&cpuCapacity>0?'':' is-idle'}"></i>${activeBots.length&&cpuCapacity>0?'ACTIVE':'IDLE'}</span>
+   <span class="home-performance-state"><i class="home-live-dot${activeBots.length?'':' is-idle'}"></i>${activeBots.length?'ACTIVE':'IDLE'}</span>
   </div>
   <div class="home-capacity">
    <div class="home-capacity-head"><span>Shared CPU capacity</span><strong class="${premiumActive?'is-premium':''}">${premiumActive?'PREMIUM ACTIVE · UP TO '+premiumCapacity+'%':'STANDARD · 50% MAX'}</strong></div>
