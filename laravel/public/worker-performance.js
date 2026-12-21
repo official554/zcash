@@ -52,7 +52,7 @@
     id,
     status:offline?'offline':'active',
     processing,
-    hashrate:centerOffline?null:stats.hashrate,
+    hashrate:centerOffline?null:Math.round(stats.hashrate*cpuCapacity/100),
     acceptedShares:centerOffline?null:stats.acceptedShares,
     utilization:Math.round(load*100),
     selectedCapacity:cpuCapacity,
