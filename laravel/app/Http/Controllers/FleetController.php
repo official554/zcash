@@ -10,7 +10,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -18,6 +20,42 @@ use Throwable;
 final class FleetController
 {
     private const AUDIT_COLUMNS = 'seq,actor,role,member,action,description,amount,at,ref';
+
+    public function zecRate(): JsonResponse
+    {
+        try {
+            $quote = Cache::remember('fleet.zec.php.market-rate', now()->addMinutes(5), static function (): array {
+                $response = Http::acceptJson()
+                    ->timeout(8)
+                    ->get('https://api.coingecko.com/api/v3/simple/price', [
+                        'ids' => 'zcash',
+                        'vs_currencies' => 'php',
+                    ]);
+                $response->throw();
+
+                $rate = $response->json('zcash.php');
+                if (! is_numeric($rate) || ! is_finite((float) $rate) || (float) $rate <= 0) {
+                    throw new \UnexpectedValueException('The ZEC/PHP market response did not contain a valid rate.');
+                }
+
+                return [
+                    'php_per_zec' => (float) $rate,
+                    'source' => 'CoinGecko',
+                    'updated_at' => now()->toIso8601String(),
+                ];
+            });
+        } catch (Throwable $error) {
+            report($error);
+
+            return response()->json(['error' => 'Live ZEC/PHP rate is unavailable. Try again shortly.'], 503)
+                ->header('Cache-Control', 'no-store')
+                ->header('X-Content-Type-Options', 'nosniff');
+        }
+
+        return response()->json($quote)
+            ->header('Cache-Control', 'public, max-age=60')
+            ->header('X-Content-Type-Options', 'nosniff');
+    }
 
     public function handle(Request $request): JsonResponse|Response
     {
@@ -73,8 +111,9 @@ final class FleetController
             $state = FleetLedger::decodeState($member->portfolio);
             $bot = $state['fleet'][$slot] ?? null;
             FleetLedger::check(is_array($bot), 'Bot not found.', 404);
+            $subscriptions = DB::table('bot_subscriptions')->where('member', $member->id)->get()->all();
 
-            return response()->json(['earned_cents' => FleetLedger::previewEarnings($bot, $slot, $now)]);
+            return response()->json(['earned_cents' => FleetLedger::previewEarnings($bot, $slot, $now, $subscriptions)]);
         }
 
         if ($view === 'mine') {
@@ -85,6 +124,11 @@ final class FleetController
             }
             $member = $this->normalizeExpiredPremium($member, $now);
             $premiumSettings = $this->premiumSettings();
+            $botSubscriptions = DB::table('bot_subscriptions')
+                ->where('member', $member->id)
+                ->orderBy('starts_at')
+                ->get()
+                ->all();
 
             $referralCount = DB::table('users')->where('referred_by_id', $user->id)->count();
             $requestRevision = DB::table('requests')->where('member', $member->id)
@@ -109,12 +153,18 @@ final class FleetController
                 $movementRevision->total.'-'.$movementRevision->latest,
                 $applicationRevision->total.'-'.$applicationRevision->latest,
                 $auditRevision->total.'-'.$auditRevision->latest,
+                hash('sha256', implode('|', array_map(
+                    static fn ($subscription) => $subscription->id.':'.(
+                        (int) $subscription->starts_at <= $now && (int) $subscription->expires_at > $now ? '1' : '0'
+                    ),
+                    $botSubscriptions,
+                ))),
             ]);
             if ($request->query('revision') === $revision) {
                 return response()->json(['unchanged' => true]);
             }
 
-            $detail = $this->memberDetail($member, $now, $user, $referralCount);
+            $detail = $this->memberDetail($member, $now, $user, $referralCount, $botSubscriptions);
 
             return response()->json($detail + ['revision' => $revision, 'admin' => (bool) $user->is_admin]);
         }
@@ -218,7 +268,7 @@ final class FleetController
         $adminActions[] = 'configure_premium';
         $userActions = [
             'signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'transfer',
-            'confirm_topup', 'cancel_topup', 'request_premium', 'purchase_premium', 'confirm_premium', 'cancel_premium',
+            'confirm_topup', 'cancel_topup', 'request_premium', 'purchase_premium', 'subscribe_bot', 'confirm_premium', 'cancel_premium',
             'set_cpu_capacity', 'apply',
         ];
         $settingActions = ['seen', 'subscribe', 'unsubscribe'];
@@ -321,17 +371,17 @@ final class FleetController
                         $pending = DB::table('requests')->where('member', $member->id)->where('status', 'pending')->count();
                         FleetLedger::check($pending < 20, 'Wait for pending requests to be reviewed.', 409);
                     }
-                    if ($body['action'] === 'purchase_premium') {
-                        FleetLedger::check(! DB::table('requests')->where('member', $member->id)
-                            ->where('kind', 'subscription')->where('status', 'pending')->exists(),
-                            'You have a pending Premium request from the previous payment flow. Please resolve it before purchasing again.', 409);
-                    }
                     if ($body['action'] === 'apply') {
                         $last = DB::table('applications')->where('member', $member->id)->orderByDesc('created')->value('created');
                         FleetLedger::check(! $last || FleetLedger::day((int) $last) < FleetLedger::day($now), 'You already applied today.', 409);
                     }
 
                     $state = FleetLedger::decodeState($member->portfolio);
+                    $botSubscriptions = DB::table('bot_subscriptions')
+                        ->where('member', $member->id)
+                        ->orderBy('starts_at')
+                        ->get()
+                        ->all();
                     $name = $member->name;
                     $premiumSettings = (array) $this->premiumSettings();
                     $premiumActive = (int) ($member->premium_until ?? 0) > $now;
@@ -348,6 +398,7 @@ final class FleetController
                         $premiumSettings,
                         $premiumActive,
                         $premiumCapacity,
+                        $botSubscriptions,
                     );
                     $version = (int) $member->version + 1;
                     $stateJson = json_encode($state, JSON_THROW_ON_ERROR);
@@ -385,7 +436,28 @@ final class FleetController
                             (int) $premiumSettings['capacity_limit'],
                         );
                     }
+                    if ($outcome['botSubscription'] !== null) {
+                        $memberUpdate['premium_until'] = max(
+                            (int) ($member->premium_until ?? 0),
+                            $outcome['botSubscription']['expires_at'],
+                        );
+                        $memberUpdate['premium_capacity'] = min(
+                            $outcome['botSubscription']['capacity'],
+                            (int) $premiumSettings['capacity_limit'],
+                        );
+                    }
                     DB::table('members')->where('id', $member->id)->where('version', $member->version)->update($memberUpdate);
+
+                    if ($outcome['botSubscription'] !== null) {
+                        DB::table('bot_subscriptions')->insert([
+                            'member' => $member->id,
+                            'bot_unit' => $outcome['botSubscription']['unit'],
+                            'bot_index' => $outcome['botSubscription']['index'],
+                            'starts_at' => $outcome['botSubscription']['starts_at'],
+                            'expires_at' => $outcome['botSubscription']['expires_at'],
+                            'amount' => $outcome['botSubscription']['price'],
+                        ]);
+                    }
 
                     if ($body['action'] === 'transfer') {
                         $recipientId = (string) $body['recipient'];
@@ -617,13 +689,6 @@ final class FleetController
 
     private function configurePremium(int $adminId, array $body): JsonResponse
     {
-        $price = $body['price'] ?? null;
-        FleetLedger::check(is_string($price) && preg_match('/^\d{1,7}(?:\.\d{1,2})?$/', $price),
-            'Enter a Premium price in PHP with up to two decimals.');
-        [$units, $decimal] = array_pad(explode('.', $price, 2), 2, '');
-        $priceCents = ((int) $units * 100) + (int) str_pad($decimal, 2, '0');
-        FleetLedger::check($priceCents <= 100_000_000, 'Premium price cannot exceed PHP 1,000,000.');
-
         $durationDays = filter_var($body['duration_days'] ?? null, FILTER_VALIDATE_INT);
         FleetLedger::check($durationDays !== false && $durationDays >= 1 && $durationDays <= 3650,
             'Premium duration must be from 1 to 3,650 days.');
@@ -634,7 +699,6 @@ final class FleetController
 
         $this->premiumSettings();
         DB::table('premium_settings')->where('id', 1)->update([
-            'price' => $priceCents,
             'duration_days' => $durationDays,
             'capacity_limit' => $capacityLimit,
             'updated_by' => $adminId,
@@ -693,10 +757,15 @@ final class FleetController
         $events = $latest(false);
         $alerts = $latest(true);
         $seen = (int) DB::table('users')->where('id', $adminId)->value('seen');
+        $subscriptionsByMember = DB::table('bot_subscriptions')->get()->groupBy('member');
 
         return [
             'counts' => $counts,
-            'members' => $members->map(fn ($member) => FleetLedger::summary($member, $now)),
+            'members' => $members->map(fn ($member) => FleetLedger::summary(
+                $member,
+                $now,
+                $subscriptionsByMember->get($member->id, collect())->all(),
+            )),
             'requests' => $this->requestRows(),
             'applications' => DB::table('applications')->orderByDesc('created')->get(),
             'events' => $events,
@@ -711,7 +780,7 @@ final class FleetController
         ];
     }
 
-    private function memberDetail(object $member, int $now, object $user, int $referralCount): array
+    private function memberDetail(object $member, int $now, object $user, int $referralCount, array $botSubscriptions): array
     {
         $member = $this->normalizeExpiredPremium($member, $now);
         $moves = DB::table('movements')->where('member', $member->id)->orderByDesc('id')->get()->all();
@@ -730,7 +799,7 @@ final class FleetController
             ->where('member', $member->id)
             ->where('label', 'like', 'Referral commission · %')
             ->sum('amount');
-        $pilot = FleetLedger::publicView($member, $moves, $now);
+        $pilot = FleetLedger::publicView($member, $moves, $now, $botSubscriptions);
         $pilot['referralCode'] = $user->referral_code;
         $pilot['referralCount'] = $referralCount;
         $pilot['referralActivations'] = $referralActivations;
@@ -745,7 +814,7 @@ final class FleetController
             ? min((int) $member->premium_capacity, (int) $premiumSettings->capacity_limit)
             : 50;
         $pilot['premiumCapacityLimit'] = (int) $premiumSettings->capacity_limit;
-        $pilot['premiumPrice'] = (int) $premiumSettings->price;
+        $pilot['botSubscriptionPercent'] = FleetLedger::BOT_SUBSCRIPTION_PERCENT;
         $pilot['premiumDurationDays'] = (int) $premiumSettings->duration_days;
         $pilot['premiumRequest'] = $premiumRequest;
 
@@ -897,13 +966,14 @@ final class FleetController
     {
         $state = FleetLedger::decodeState($member->portfolio);
         $moves = DB::table('movements')->where('member', $member->id)->orderByDesc('id')->get()->all();
+        $subscriptions = DB::table('bot_subscriptions')->where('member', $member->id)->get()->all();
 
-        return FleetLedger::summary($member, $now) + [
+        return FleetLedger::summary($member, $now, $subscriptions) + [
             'requests' => $this->requestRows($member->id),
             'applications' => DB::table('applications')->where('member', $member->id)->orderByDesc('created')->get(),
             'signins' => DB::table('audit')->select(['at', 'action'])->where('member', $member->id)->whereIn('action', ['Registered', 'Signed in'])->orderByDesc('seq')->get(),
             'fleet' => $state['fleet'],
-            'transactions' => FleetLedger::transactions($state, $moves, $now),
+            'transactions' => FleetLedger::transactions($state, $moves, $now, $subscriptions),
             'day' => FleetLedger::day($now),
         ];
     }

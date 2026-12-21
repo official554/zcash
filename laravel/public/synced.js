@@ -145,6 +145,10 @@ const synced=(()=>{
    if(action==='activate')return fleet()
    if(action==='request')return afterRequest?afterRequest(result.ref):args.kind==='deposit'?topupHistory():requests()
    if(action==='request_premium')return premiumWaiting(result.ref)
+   if(action==='subscribe_bot'){
+    const expires=s.premiumUntil?' until '+escape(date(s.premiumUntil)):''
+    return pop('Bot subscription active','<p>'+money(Math.abs(Number(result.value)||0)/100)+' was deducted from your available balance. The selected bot’s simulated interest is doubled while its subscription is active'+expires+'. Premium CPU capacity is available, but your selected CPU capacity stays unchanged until you adjust it.</p>')
+   }
    if(action==='purchase_premium'){
     const expires=s.premiumUntil?' until '+escape(date(s.premiumUntil)):''
     return pop('Premium activated','<p>'+money(Math.abs(Number(result.value)||0)/100)+' was deducted from your wallet. Your subscription is active'+expires+'.</p>')
@@ -182,10 +186,10 @@ const synced=(()=>{
     <button type="button" role="tab" aria-selected="true" class="is-active" onclick="synced.leaveWallet();synced.topupForm()">Top up</button>
     <button type="button" role="tab" aria-selected="false" onclick="synced.leaveWallet();synced.wallet(-1)">Withdraw</button>
    </nav>
-   <section class="wallet-matched-card" aria-label="ZEC wallet balance">
+   <section class="wallet-matched-card" aria-label="Estimated ZEC equivalent of PHP wallet balance">
     <img src="card%20wallet.png?v=wallet-3" alt="" aria-hidden="true">
-    <strong>${(s.balance/100).toFixed(5)} ZEC</strong>
-    <div><span>ZEC</span><b>${(s.balance/100).toFixed(5)} ZEC</b></div>
+    <strong data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</strong>
+    <div><span>ZEC</span><b data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</b></div>
    </section>
    <p class="wallet-matched-held">${money(s.held)} held for withdrawals</p>
    <div class="wallet-matched-actions">
@@ -198,6 +202,7 @@ const synced=(()=>{
    </div>
   </div>`)
   modal.classList.add('is-open')
+  window.fleetZecRate.refresh()
  }
  function creditHeader(title,action){
   return '<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+title+'</h2><button class="link credit-close" type="button" aria-label="Close">✕</button></div>'
@@ -395,45 +400,71 @@ const synced=(()=>{
  }
  function openPremium(){
   if(!data){
-   pop('Sign in to manage Premium','<p>Sign in to your synced Zcash dashboard to request a Premium capacity upgrade.</p>')
+   pop('Sign in to subscribe','<p>Sign in to your synced Zcash dashboard to subscribe to an active bot.</p>')
    return
   }
   const pending=data?.requests?.find(request=>request.kind==='subscription'&&request.status==='pending')
   if(pending)return premiumWaiting(pending.id)
   if(modal.open&&modal.classList.contains('premium-upgrade'))return
   const active=!!s.premiumActive
-  const price=Number(s.premiumPrice)||0
   const days=Number(s.premiumDurationDays)||0
   const max=active?(Number(s.premiumCapacity)||50):(Number(s.premiumCapacityLimit)||100)
   const balance=Number(s.balance)||0
-  const canAfford=price>0&&Math.round(balance*100)>=price
-  const action=active
-   ?'<span class="premium-active">PREMIUM ACTIVE</span><p>Your subscription is active'+(s.premiumUntil?' until '+escape(date(s.premiumUntil)):'')+'. Your maximum is '+max+'% simulated CPU capacity.</p>'
-   :price<=0
-    ?'<button type="button" class="primary" disabled>Premium plan not configured</button>'
-    :canAfford
-     ?'<button type="button" class="primary" onclick="synced.buyPremium()">Buy Premium with wallet</button>'
-     :'<button type="button" class="primary" onclick="synced.topupForm()">Top up wallet</button>'
+  const percent=Number(s.botSubscriptionPercent)||70
+  const bots=s.fleet.filter(bot=>Number.isInteger(bot.i)&&bot.i>=0&&bot.i<simulator.bots.length
+   &&Number(bot.paid??Math.max(0,Number(bot.last)-Number(bot.start)))<simulator.term)
+  const selected=bots.find(bot=>!bot.subscriptionActive)
+  const options=bots.map(bot=>`<option value="${escape(bot.unit)}"${bot.subscriptionActive?' disabled':''}${bot===selected?' selected':''}>${escape(simulator.bots[bot.i])} · L${bot.i+1}${bot.subscriptionActive?' · SUBSCRIBED':''}</option>`).join('')
+  const plan=bots.length
+   ?`<label class="premium-bot-choice">Choose an active bot<select id="premiumBotChoice" onchange="synced.updatePremiumPlan(this.value)">${options}</select></label>
+     <div class="premium-plan"><strong data-premium-price>—</strong><span data-premium-output></span></div>
+     <button type="button" class="primary" data-premium-buy onclick="synced.buyBotSubscription(this.dataset.unit)"${selected?'':' disabled'}>Subscribe to selected bot</button>`
+   :'<p>Activate a bot and then you can subscribe to it.</p><button type="button" class="primary" onclick="modal.close();go(1)">Browse bots</button>'
+  const status=active
+   ?'<span class="premium-active">PREMIUM ACTIVE</span><p>CPU capacity is unlocked up to '+max+'%'+(s.premiumUntil?' until '+escape(date(s.premiumUntil)):'')+'. Your selected capacity is not changed automatically.</p>'
+   :''
   panel('premium-upgrade','<div class="premium-content">'+
    '<button type="button" class="link" aria-label="Close" onclick="modal.close()">Close</button>'+
-   '<h2>'+(active?'Premium subscription':'Unlock Premium capacity')+'</h2>'+
-   '<p>Premium raises your selectable simulated CPU capacity above the standard 50% limit. The configured price is deducted from your available wallet balance.</p>'+
-   '<div class="premium-plan"><strong>'+money(price/100)+'</strong><span>'+days+' days · up to '+max+'% capacity</span></div>'+
+   '<h2>'+(active?'Manage bot subscriptions':'Subscribe to a bot')+'</h2>'+
+   status+
+   '<p>Each bot subscription costs '+percent+'% of that bot’s base price, doubles its simulated daily interest for '+days+' days, and unlocks premium CPU capacity.</p>'+
+   plan+
    '<div class="premium-wallet-balance"><span>Available wallet balance</span><strong>'+money(balance)+'</strong></div>'+
-   action+
-   '<small>If your balance is insufficient, top up through the wallet first. Top-ups are credited after admin review. Hash rate and credits are simulations; no mining income is promised or guaranteed.</small>'+
+   (bots.length?'<button type="button" class="link" onclick="synced.topupForm()">Top up wallet</button>':'')+
+   '<small>Hash rate and credits are simulations, not actual mining income. Subscriptions do not guarantee earnings. The CPU slider is not increased automatically.</small>'+
    '</div>')
+  if(selected)updatePremiumPlan(selected.unit)
  }
- async function buyPremium(){
-  if(!s||busy||Number(s.premiumPrice)<=0)return
-  const price=Number(s.premiumPrice)
+ function updatePremiumPlan(unit){
+  const bot=s?.fleet?.find(item=>item.unit===unit)
+  const price=bot&&simulator.cost[bot.i]*Number(s.botSubscriptionPercent||70)
+  const priceElement=modal.querySelector('[data-premium-price]')
+  const outputElement=modal.querySelector('[data-premium-output]')
+  const button=modal.querySelector('[data-premium-buy]')
+  if(!bot||!priceElement||!outputElement||!button)return
+  const baseRate=simulator.rate[bot.i]
+  const basePercent=Number(simulator.percent(bot.i).replace('%',''))||0
+  priceElement.textContent=money(price/100)
+  outputElement.textContent=basePercent+'% → '+(basePercent*2)+'% interest · '+money(baseRate)+' → '+money(baseRate*2)+' simulated credits/day · '+(Number(s.premiumDurationDays)||0)+' days'
+  button.dataset.unit=unit
+  button.disabled=bot.subscriptionActive||Math.round((Number(s.balance)||0)*100)<price
+  button.textContent=bot.subscriptionActive?'Already subscribed'
+   :button.disabled?'Top up wallet first':'Subscribe for '+money(price/100)
+ }
+ async function buyBotSubscription(unit){
+  const bot=s?.fleet?.find(item=>item.unit===unit)
+  if(!bot||busy||bot.subscriptionActive)return
+  const percent=Number(s.botSubscriptionPercent)||70
+  const price=simulator.cost[bot.i]*percent
+  const rate=simulator.outputRate(bot)
   if(Math.round((Number(s.balance)||0)*100)<price){
-   pop('Top up required','<p>Your available wallet balance is not enough for this Premium plan.</p>'+
+   pop('Top up required','<p>Your available wallet balance is not enough for this bot subscription.</p>'+
     btn('Top up wallet','synced.topupForm()','primary'))
    return
   }
-  if(!confirm('Purchase Premium for '+money(price/100)+' from your available wallet balance? The amount will be deducted immediately.'))return
-  await act('purchase_premium')
+  const question='Subscribe to '+simulator.bots[bot.i]+' for '+money(price/100)+' ('+percent+'% of its base price)? Its simulated daily interest will double from '+money(rate)+' to '+money(rate*2)+' for '+(Number(s.premiumDurationDays)||0)+' days. The subscription also unlocks up to '+(Number(s.premiumCapacityLimit)||100)+'% CPU capacity, but will not change your selected CPU capacity.'
+  if(!confirm(question))return
+  await act('subscribe_bot',{unit})
  }
  function premiumWaiting(id){
   const request=data?.requests?.find(item=>item.id===id&&item.kind==='subscription')
@@ -881,7 +912,7 @@ const synced=(()=>{
  function requestForm(kind,i){
   const deposit=kind==='deposit'
   if(!deposit){
-   const balance=s.balance/100
+   const maxPhp=Math.min(100000,s.balance)
    const source=String(s.licence||data.id||'')
    let hash=2166136261
    for(let index=0;index<source.length;index++)hash=Math.imul(hash^source.charCodeAt(index),16777619)
@@ -891,13 +922,13 @@ const synced=(()=>{
     <div class="withdrawal-head"><h2>Withdraw</h2><button type="button" class="withdrawal-close" aria-label="Close">✕</button></div>
     <section class="withdrawal-card" aria-label="Available withdrawal balance">
      <img class="withdrawal-card-art" src="card%20wallet.png?v=wallet-2" alt="" aria-hidden="true">
-     <strong class="withdrawal-balance">${balance.toFixed(5)} ZEC</strong>
-     <div class="withdrawal-card-details"><div><span>ZEC</span><b>${balance.toFixed(5)} ZEC</b></div><div><span>Account ID</span><b>${accountId}</b></div></div>
+     <strong class="withdrawal-balance" data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</strong>
+     <div class="withdrawal-card-details"><div><span>ZEC</span><b data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</b></div><div><span>Account ID</span><b>${accountId}</b></div></div>
     </section>
     <form class="withdrawal-form">
-     <label for="withdrawalAmount" class="sr-only">Withdrawal amount</label>
-     <input id="withdrawalAmount" name="amount" type="number" inputmode="decimal" min="1" max="${Math.min(100000,s.balance/100).toFixed(2)}" step=".01" value="0.00" required>
-     <div class="withdrawal-options"><button type="button" class="withdrawal-all" id="withdrawalAll">All funds</button><span>Max: ${Math.min(100000,s.balance/100).toFixed(2)} ZEC</span></div>
+     <label for="withdrawalAmount" class="sr-only">Withdrawal amount in PHP</label>
+     <input id="withdrawalAmount" name="amount" type="number" inputmode="decimal" min="1" max="${maxPhp.toFixed(2)}" step=".01" value="0.00" required>
+     <div class="withdrawal-options"><button type="button" class="withdrawal-all" id="withdrawalAll">All funds</button><span>Max: ${money(maxPhp)}</span></div>
      <label class="withdrawal-method"><span>Payment method</span><select name="channel">${['GCash','Maya'].map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')}</select></label>
      <label class="withdrawal-account"><span>Account number</span><input name="account_number" type="tel" inputmode="tel" autocomplete="off" maxlength="64" required placeholder="Enter account number"></label>
      <p class="withdrawal-error" role="alert"></p>
@@ -905,8 +936,9 @@ const synced=(()=>{
     </form>
     <p class="withdrawal-note"><span aria-hidden="true">⚡</span><span>Your funds will be credited to your account <b>within 5 minutes.</b></span></p>
    </div>`)
+   window.fleetZecRate.refresh()
    modal.querySelector('.withdrawal-all').onclick=()=>{
-    modal.querySelector('#withdrawalAmount').value=Math.min(100000,s.balance/100).toFixed(2)
+    modal.querySelector('#withdrawalAmount').value=maxPhp.toFixed(2)
    }
    modal.querySelector('.withdrawal-form').onsubmit=async event=>{
     event.preventDefault()
@@ -939,5 +971,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,buyPremium,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {shouldStart,connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,updatePremiumPlan,buyBotSubscription,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

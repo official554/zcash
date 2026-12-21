@@ -496,6 +496,7 @@ dialog .fleet-list{max-height:34dvh}
 .pilot-card-balance{position:absolute!important;left:9.5%;top:47%}
 .pilot-card-balance span,.pilot-card-details span{display:block;font-size:clamp(8px,2vw,12px);letter-spacing:.14em;color:#e6cda8}
 .pilot-card-balance strong{display:block;margin-top:4px;font:500 clamp(16px,5.8vw,44px)/1 Sora,sans-serif;letter-spacing:.01em;color:white;white-space:nowrap;text-shadow:0 3px 14px #09091e55}
+.pilot-card-balance .zec-rate-note{margin-top:5px;font:600 clamp(7px,1.8vw,10px)/1.2 'Plus Jakarta Sans',sans-serif;letter-spacing:.02em;color:#f1d8b8}
 .pilot-card-details{position:absolute!important;left:9.5%;right:8.5%;bottom:11%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 14%;align-items:end}
 .pilot-card-details div:nth-child(2){margin-left:16%}
 .pilot-card-details strong{display:block;margin-top:3px;font:500 clamp(10px,3vw,16px)/1 Sora,sans-serif;letter-spacing:.04em;color:white;white-space:nowrap}

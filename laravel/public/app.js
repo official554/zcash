@@ -1,6 +1,6 @@
 function art(name,size=38){return '<img class="assetIcon" src="icons/'+name+'.webp" width="'+size+'" height="'+size+'" alt="">'}
 const $=q=>document.querySelector(q),modal=$('dialog'),money=n=>'₱'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),day=simulator.day
-const {bots,botModels,cost,rate,activityName}=simulator
+const {bots,botModels,cost,rate,outputRate,activityName}=simulator
 const artwork = [
  {tone:'#d4f6b8', src:'bots/sprout-trial.png', alt:'Lime green robot with a flexible neck', face:'52% 1% / 248%', role:'Micro Mining Agent'},
  {tone:'#bae6ff', src:'bots/scout.webp', alt:'Blue robot cat with glowing whiskers', face:'56% 0% / 138%'},
@@ -300,7 +300,7 @@ function homePerformance(activeBots,dailyOutput,performanceStats,cpuCapacity,pre
   <div class="home-core">
    <span class="home-core-label">WORKER ${index+1}</span>
    <strong class="home-core-name">${bots[bot.i]}</strong>
-   <span class="home-core-hex"><span>₱${rate[bot.i].toLocaleString('en-US')}</span></span>
+   <span class="home-core-hex"><span>₱${outputRate(bot).toLocaleString('en-US')}</span></span>
    <small>credits / day</small>
   </div>`).join('')
  const workerList=workers||'<p class="home-workers-empty">No active bots yet. Activate a bot to see its output here.</p>'
@@ -338,7 +338,7 @@ function homePerformance(activeBots,dailyOutput,performanceStats,cpuCapacity,pre
   </div>
   <div class="home-performance-footer">
    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
-   <div><strong>Simulation details</strong><small>Hashrate, accepted shares, and credits are simulated statistics, not actual ZEC mining or guaranteed income. A subscription only unlocks the selected capacity control.</small></div>
+   <div><strong>Simulation details</strong><small>Hashrate and credits are simulated statistics, not actual ZEC mining or guaranteed income. A bot subscription doubles that bot’s simulated interest while active and unlocks premium CPU capacity.</small></div>
    <span class="home-performance-mark">DEMO</span>
   </div>
  </section>`
@@ -353,7 +353,7 @@ function home(){
  const hashrate=activeBots.length?Math.round(activeBots.reduce((total,bot)=>total+livePreviewHashrate(bot,s.fleet.indexOf(bot)),0)*cpuCapacity/100):null
  const performanceStats=liveMiningPerformance(activeBots)
  const featured=activeBots[0]?.i??ownedBots[0]?.i??0
- const dailyOutput=activeBots.reduce((amount,bot)=>amount+rate[bot.i],0)
+ const dailyOutput=activeBots.reduce((amount,bot)=>amount+outputRate(bot),0)
  const miningTotal=s.log.reduce((amount,[label,value])=>
   amount+(value>0&&simulator.isOutput(label)?value:0),0)
  const amount=s.hideBalance?'••••••':money(s.balance)
@@ -522,11 +522,12 @@ function browseBots(){
  go(1)
 }
 function fleet(){
- const listing=s.fleet.map(({i,start,last},slot)=>{
+ const listing=s.fleet.map((bot,slot)=>{
+  const {i,start,last}=bot
   const left=Math.max(0,simulator.term-last+start)
   return `<button class="fleet-item op-link" onclick="openCenter(${slot})">
    ${botAvatar(i)}
-   <div><b>${bots[i]} · L${i+1}</b><span class="active op-action">View Bot Operations</span></div>
+   <div><b>${bots[i]} · L${i+1}</b><span class="active op-action">View Bot Operations</span><small>${money(outputRate(bot))} simulated credits/day${bot.subscriptionActive?' · 2× subscription active':''}</small></div>
    <span>${left?left+'d left':'Finished'}</span>
   </button>`
  }).join('')

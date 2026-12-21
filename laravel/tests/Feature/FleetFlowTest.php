@@ -183,7 +183,7 @@ final class FleetFlowTest extends TestCase
         ])->assertOk()->assertJsonPath('action', 'Deposit requested');
     }
 
-    public function test_premium_wallet_purchase_debits_balance_and_expires_back_to_standard(): void
+    public function test_bot_subscription_costs_seventy_percent_doubles_interest_and_unlocks_cpu(): void
     {
         $pilot = User::factory()->create();
         $admin = User::factory()->create(['is_admin' => true]);
@@ -211,31 +211,50 @@ final class FleetFlowTest extends TestCase
             'action' => 'request_premium',
             'account' => $member['id'],
             'version' => $member['version'],
-        ])->assertStatus(409)->assertJsonPath('error', 'Premium subscriptions are now purchased from your wallet balance.');
+        ])->assertStatus(409)->assertJsonPath('error', 'Select an active bot to purchase its subscription from your wallet balance.');
+
+        $portfolio = json_decode(DB::table('members')->where('id', $member['id'])->value('portfolio'), true, 512, JSON_THROW_ON_ERROR);
+        $portfolio['base'] = 100_000;
+        DB::table('members')->where('id', $member['id'])->update([
+            'portfolio' => json_encode($portfolio, JSON_THROW_ON_ERROR),
+        ]);
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'activate',
+            'bot' => 0,
+            'account' => $member['id'],
+            'version' => $member['version'],
+        ])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $unit = $member['pilot']['fleet'][0]['unit'];
 
         $this->actingAs($pilot);
         $this->postFleet([
-            'action' => 'purchase_premium',
+            'action' => 'subscribe_bot',
+            'unit' => $unit,
             'account' => $member['id'],
             'version' => $member['version'],
         ])->assertOk()
-            ->assertJsonPath('action', 'Premium subscription purchased')
-            ->assertJsonPath('value', -1599);
+            ->assertJsonPath('action', 'Bot subscription purchased')
+            ->assertJsonPath('value', -21000);
         $active = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->assertTrue($active['pilot']['premiumActive']);
         $this->assertSame(90, $active['pilot']['premiumCapacity']);
         $this->assertSame(50, $active['pilot']['cpuCapacity']);
-        $this->assertEquals(34.01, $active['pilot']['balance']);
+        $this->assertEquals(490, $active['pilot']['balance']);
         $this->assertEmpty($active['requests']);
-        $this->assertSame(-1599, (int) DB::table('movements')
+        $this->assertTrue($active['pilot']['fleet'][0]['subscriptionActive']);
+        $this->assertSame(6, $active['pilot']['fleet'][0]['dailyRate']);
+        $this->assertSame(-21000, (int) DB::table('movements')
             ->where('member', $active['id'])
-            ->where('label', 'Premium subscription')
+            ->where('label', 'Bot subscription · Pixel')
             ->value('amount'));
         $this->postFleet([
-            'action' => 'purchase_premium',
+            'action' => 'subscribe_bot',
+            'unit' => $unit,
             'account' => $active['id'],
             'version' => $active['version'],
-        ])->assertStatus(409)->assertJsonPath('error', 'Your Premium subscription is already active.');
+        ])->assertStatus(409)->assertJsonPath('error', 'This bot already has an active subscription.');
         $this->postFleet([
             'action' => 'set_cpu_capacity',
             'capacity' => 75,
@@ -249,13 +268,16 @@ final class FleetFlowTest extends TestCase
             'cpu_capacity' => 75,
             'premium_capacity' => 90,
         ]);
+        DB::table('bot_subscriptions')->where('member', $active['id'])->update(['expires_at' => 1]);
         $expired = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->assertFalse($expired['pilot']['premiumActive']);
         $this->assertSame(50, $expired['pilot']['cpuCapacity']);
         $this->assertSame(50, $expired['pilot']['premiumCapacity']);
+        $this->assertFalse($expired['pilot']['fleet'][0]['subscriptionActive']);
+        $this->assertSame(3, $expired['pilot']['fleet'][0]['dailyRate']);
     }
 
-    public function test_premium_wallet_purchase_rejects_insufficient_balance_without_charging(): void
+    public function test_bot_subscription_rejects_insufficient_balance_without_charging(): void
     {
         $pilot = User::factory()->create();
         $admin = User::factory()->create(['is_admin' => true]);
@@ -276,24 +298,32 @@ final class FleetFlowTest extends TestCase
             512,
             JSON_THROW_ON_ERROR,
         );
-        $portfolio['base'] = 1000;
+        $portfolio['base'] = 30_000;
         DB::table('members')->where('id', $member['id'])->update([
             'portfolio' => json_encode($portfolio, JSON_THROW_ON_ERROR),
         ]);
         $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'activate',
+            'bot' => 0,
+            'account' => $member['id'],
+            'version' => $member['version'],
+        ])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
 
         $this->postFleet([
-            'action' => 'purchase_premium',
+            'action' => 'subscribe_bot',
+            'unit' => $member['pilot']['fleet'][0]['unit'],
             'account' => $member['id'],
             'version' => $member['version'],
         ])->assertStatus(409)->assertJsonPath('error', 'Insufficient available credits.');
 
         $unchanged = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $this->assertFalse($unchanged['pilot']['premiumActive']);
-        $this->assertEquals(10, $unchanged['pilot']['balance']);
+        $this->assertEquals(0, $unchanged['pilot']['balance']);
         $this->assertFalse(DB::table('movements')
             ->where('member', $member['id'])
-            ->where('label', 'Premium subscription')
+            ->where('label', 'Bot subscription · Pixel')
             ->exists());
     }
 

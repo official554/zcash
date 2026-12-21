@@ -5,6 +5,7 @@ const simulator=(()=>{
  const cost=[300,800,1500,3000,5000,8000,12000,20000]
  const tierPercent=[1,2,2,2,2,3,3,3]
  const rate=cost.map((price,i)=>Math.round(price*tierPercent[i]/100))
+ const outputRate=bot=>Number.isInteger(bot?.dailyRate)&&bot.dailyRate>=0?bot.dailyRate:rate[bot?.i]
  const percent=i=>tierPercent[i]+'%'
  const term=60,dayMs=86400000,offset=8*3600000
  const day=(now=Date.now())=>Math.floor((now+offset)/dayMs)
@@ -46,8 +47,8 @@ const simulator=(()=>{
    const due=Math.min(term-paid,Math.max(0,Math.floor((now-lastCreditAt)/dayMs)))
    for(let i=0;i<due;i++){
     lastCreditAt+=dayMs
-    entries.push([bots[bot.i]+' output',rate[bot.i],day(lastCreditAt)])
-    earned+=rate[bot.i]
+    entries.push([bots[bot.i]+' output',outputRate(bot),day(lastCreditAt)])
+    earned+=outputRate(bot)
     paid++
    }
    if(due){
@@ -71,8 +72,8 @@ const simulator=(()=>{
    const {paid,lastCreditAt}=schedule(b)
    if(paid<term){
     const dueAt=lastCreditAt+dayMs
-    if(nextAt===null||dueAt<nextAt){nextAt=dueAt;next=rate[b.i]}
-    else if(dueAt===nextAt)next+=rate[b.i]
+    if(nextAt===null||dueAt<nextAt){nextAt=dueAt;next=outputRate(b)}
+    else if(dueAt===nextAt)next+=outputRate(b)
     active++
    }
   }
@@ -117,6 +118,6 @@ const simulator=(()=>{
   if(!validAmount(value))throw new RangeError('Invalid virtual credit amount')
   return 'ZCASH\n'+Number(value).toFixed(2)+' ZEC credits'
  }
- return {bots,botModels,cost,rate,term,day,percent,activityName,isOutput,add,activate,settle,daily,due,earnings,breakdown,methods,suggestedTopUp,validAmount,topUp,qrText}
+ return {bots,botModels,cost,rate,outputRate,term,day,percent,activityName,isOutput,add,activate,settle,daily,due,earnings,breakdown,methods,suggestedTopUp,validAmount,topUp,qrText}
 })()
 if(typeof module!=='undefined')module.exports=simulator

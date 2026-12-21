@@ -50,6 +50,7 @@ Route::post('/pin/login', [AuthController::class, 'pinLogin'])->middleware(['gue
 Route::get('/pin/setup', [AuthController::class, 'showPinSetup'])->middleware('auth')->name('pin.setup');
 Route::post('/pin/setup', [AuthController::class, 'savePin'])->middleware(['auth', 'throttle:5,1'])->name('pin.setup.store');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::get('/api/zec-rate', [FleetController::class, 'zecRate'])->middleware('throttle:60,1');
 Route::get('/sync', function () {
     if (! auth()->check()) {
         return redirect()->route('login', ['return_to' => '/?sync=1']);

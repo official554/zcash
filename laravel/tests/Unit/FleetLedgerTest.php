@@ -65,6 +65,42 @@ final class FleetLedgerTest extends TestCase
         }
     }
 
+    public function test_bot_subscription_doubles_only_credits_posted_during_its_window(): void
+    {
+        $activated = (int) (strtotime('2026-12-15T09:00:00+00:00') * 1000);
+        $state = FleetLedger::newState();
+        $state['fleet'][] = [
+            'i' => 0,
+            'unit' => 'bot-one',
+            'start' => FleetLedger::day($activated),
+            'activated' => $activated,
+            'legacyPaid' => 0,
+            'lastCreditAt' => $activated,
+            'granted' => false,
+        ];
+        $subscriptions = [[
+            'bot_unit' => 'bot-one',
+            'starts_at' => $activated + self::DAY_MS + 1,
+            'expires_at' => $activated + 2 * self::DAY_MS + 1,
+        ]];
+        $now = $activated + 3 * self::DAY_MS;
+
+        self::assertSame(6200, FleetLedger::figures($state, $now, $subscriptions)['available']);
+        self::assertSame(
+            [300, 600, 300],
+            array_column(array_reverse(array_values(array_filter(
+                FleetLedger::transactions($state, [], $now, $subscriptions),
+                static fn (array $entry): bool => $entry['label'] === 'Pixel output',
+            ))), 'amount'),
+        );
+        self::assertSame(3, FleetLedger::publicView(
+            ['id' => 'member', 'portfolio' => json_encode($state), 'name' => 'Pilot'],
+            [],
+            $activated + self::DAY_MS,
+            $subscriptions,
+        )['fleet'][0]['dailyRate']);
+    }
+
     public function test_legacy_calendar_credits_are_kept_then_resume_at_24_hour_intervals(): void
     {
         $activated = (int) (strtotime('2026-12-15T09:00:00+00:00') * 1000);

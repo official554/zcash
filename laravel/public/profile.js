@@ -44,7 +44,7 @@ const profile=(()=>{
   const digits=(Math.abs(hash)%100000000).toString().padStart(8,'0')
   return digits.slice(0,4)+' '+digits.slice(4)
  }
- function zecBalance(){return (s.balance/100).toFixed(5)+' ZEC'}
+ function zecBalance(){return window.fleetZecRate.format(s.balance)}
  function refresh(){
   if(synced.active)return synced.refresh(true)
   settle()
@@ -64,12 +64,14 @@ const profile=(()=>{
     <h2 class="me-kicker">${title}</h2>
     <div class="me-list">${items.map(([image,label,action])=>btn(picture(image)+'<span>'+label+'</span>'+line('next'),action,'me-row')).join('')}</div>
    </div>`).join('')
+  window.fleetZecRate.refresh()
   return `<div class="me-dashboard">
    <section class="licence-card" aria-label="Pilot profile">
      <img class="card-art" src="card%20wallet.png" alt="" aria-hidden="true">
      <div class="pilot-card-balance">
-      <span>ZEC BALANCE</span>
-      <strong data-zec-balance>${zecBalance()}</strong>
+      <span>ESTIMATED ZEC VALUE</span>
+      <strong data-zec-php="${s.balance}" data-zec-balance>${zecBalance()}</strong>
+      <small class="zec-rate-note" data-zec-rate>${window.fleetZecRate.rateLabel()}</small>
      </div>
      <div class="pilot-card-details">
       <div><span>PHP VALUE</span><strong>₱${s.balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>

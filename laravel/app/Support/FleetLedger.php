@@ -17,6 +17,8 @@ final class FleetLedger
 
     public const REFERRAL_PERCENT = 30;
 
+    public const BOT_SUBSCRIPTION_PERCENT = 70;
+
     private const DAY_MS = 86_400_000;
 
     private const MANILA_OFFSET_MS = 28_800_000;
@@ -36,15 +38,20 @@ final class FleetLedger
         return (int) round(self::COSTS[$index] * self::TIER_PERCENT[$index] / 100);
     }
 
-    public static function figures(array $state, int $now): array
+    public static function figures(array $state, int $now, array $subscriptions = []): array
     {
         $available = $state['base'];
         $invested = 0;
         $active = 0;
 
-        foreach ($state['fleet'] as $bot) {
+        foreach ($state['fleet'] as $slot => $bot) {
             $elapsed = self::creditCount($bot, $now);
-            $available += $elapsed * self::dailyRate($bot['i']) * 100;
+            for ($cycle = 1; $cycle <= $elapsed; $cycle++) {
+                $creditAt = self::creditAt($bot, $cycle);
+                $available += self::dailyRate($bot['i'])
+                    * (self::subscribedAt($bot, $slot, $creditAt, $subscriptions) ? 2 : 1)
+                    * 100;
+            }
             if ($elapsed < self::TERM) {
                 $active++;
                 if (! $bot['granted']) {
@@ -56,7 +63,7 @@ final class FleetLedger
         return ['available' => $available, 'held' => $state['held'], 'invested' => $invested, 'active' => $active];
     }
 
-    public static function summary(object|array $member, int $now): array
+    public static function summary(object|array $member, int $now, array $subscriptions = []): array
     {
         $member = (array) $member;
         $id = (string) $member['id'];
@@ -70,41 +77,49 @@ final class FleetLedger
             'created' => (int) $member['created'],
             'login' => (int) $member['login'],
             'version' => (int) $member['version'],
-            ...self::figures($state, $now),
+            ...self::figures($state, $now, $subscriptions),
         ];
     }
 
-    public static function publicView(object|array $member, array $rows, int $now): array
+    public static function publicView(object|array $member, array $rows, int $now, array $subscriptions = []): array
     {
         $member = (array) $member;
         $state = self::decodeState($member['portfolio']);
-        $entries = self::transactions($state, $rows, $now);
+        $entries = self::transactions($state, $rows, $now, $subscriptions);
         $log = array_map(fn (array $entry) => [
             $entry['label'],
             $entry['amount'] / 100,
             self::day((int) $entry['at']),
         ], $entries);
-        $fleet = array_map(fn (array $bot) => [
-            ...$bot,
-            'last' => $bot['start'] + self::creditCount($bot, $now),
-            'paid' => self::creditCount($bot, $now),
-            'lastCreditAt' => self::lastCreditAt($bot)
-                + max(0, self::creditCount($bot, $now) - self::legacyPaid($bot)) * self::DAY_MS,
-        ], $state['fleet']);
+        $fleet = [];
+        foreach ($state['fleet'] as $slot => $bot) {
+            $subscription = self::subscriptionForBotAt($bot, $slot, $now, $subscriptions);
+            $fleet[] = [
+                ...$bot,
+                'unit' => self::botUnit($bot, $slot),
+                'last' => $bot['start'] + self::creditCount($bot, $now),
+                'paid' => self::creditCount($bot, $now),
+                'lastCreditAt' => self::lastCreditAt($bot)
+                    + max(0, self::creditCount($bot, $now) - self::legacyPaid($bot)) * self::DAY_MS,
+                'dailyRate' => self::dailyRate($bot['i']) * ($subscription ? 2 : 1),
+                'subscriptionActive' => $subscription !== null,
+                'subscriptionExpiresAt' => $subscription ? (int) self::value($subscription, 'expires_at') : null,
+            ];
+        }
 
         return [
             'members' => $state['members'],
             'payout' => $state['payout'],
             'name' => $member['name'],
             'licence' => 'U'.strtoupper(substr(str_replace('-', '', (string) $member['id']), 0, 12)),
-            'balance' => self::figures($state, $now)['available'] / 100,
+            'balance' => self::figures($state, $now, $subscriptions)['available'] / 100,
             'held' => $state['held'] / 100,
             'fleet' => $fleet,
             'log' => $log,
         ];
     }
 
-    public static function previewEarnings(array $bot, int $slot, int $now): ?int
+    public static function previewEarnings(array $bot, int $slot, int $now, array $subscriptions = []): ?int
     {
         $index = $bot['i'] ?? null;
         self::check(is_int($index) && isset(self::COSTS[$index]), 'Bot not found.', 404);
@@ -130,7 +145,9 @@ final class FleetLedger
 
             return $randomState / 4294967296;
         };
-        $target = self::dailyRate($index) * 100;
+        $target = self::dailyRate($index)
+            * (self::subscribedAt($bot, $slot, $now, $subscriptions) ? 2 : 1)
+            * 100;
         $limit = $cycleStart + (int) floor(self::DAY_MS * 0.98);
         $time = $cycleStart + min(8500, (int) floor(self::DAY_MS * 0.3));
         $events = [];
@@ -170,20 +187,18 @@ final class FleetLedger
         return max(0, min($target, (int) round($earned)));
     }
 
-    public static function transactions(array $state, array $rows, int $now): array
+    public static function transactions(array $state, array $rows, int $now, array $subscriptions = []): array
     {
         $entries = array_map(fn ($entry) => (array) $entry, $rows);
 
-        foreach ($state['fleet'] as $bot) {
-            $legacyPaid = self::legacyPaid($bot);
+        foreach ($state['fleet'] as $slot => $bot) {
             $credited = self::creditCount($bot, $now);
             for ($cycle = 1; $cycle <= $credited; $cycle++) {
-                $at = $cycle <= $legacyPaid
-                    ? ($bot['start'] + $cycle) * self::DAY_MS - self::MANILA_OFFSET_MS
-                    : self::lastCreditAt($bot) + ($cycle - $legacyPaid) * self::DAY_MS;
+                $at = self::creditAt($bot, $cycle);
                 $entries[] = [
                     'label' => self::NAMES[$bot['i']].' output',
-                    'amount' => 100 * self::dailyRate($bot['i']),
+                    'amount' => 100 * self::dailyRate($bot['i'])
+                        * (self::subscribedAt($bot, $slot, $at, $subscriptions) ? 2 : 1),
                     'at' => $at,
                 ];
             }
@@ -194,7 +209,7 @@ final class FleetLedger
         return $entries;
     }
 
-    public static function dueCredits(array $state, int $now): array
+    public static function dueCredits(array $state, int $now, array $subscriptions = []): array
     {
         $due = [];
 
@@ -211,7 +226,9 @@ final class FleetLedger
                     'slot' => $slot,
                     'unit' => (string) ($bot['unit'] ?? implode('-', [$bot['i'], $slot, $bot['start']])),
                     'cycle' => $legacyPaid + $offset,
-                    'amount' => self::dailyRate($bot['i']) * 100,
+                    'amount' => self::dailyRate($bot['i'])
+                        * (self::subscribedAt($bot, $slot, $lastCreditAt + $offset * self::DAY_MS, $subscriptions) ? 2 : 1)
+                        * 100,
                     'at' => $lastCreditAt + $offset * self::DAY_MS,
                 ];
             }
@@ -230,10 +247,11 @@ final class FleetLedger
         array $premiumSettings = [],
         bool $premiumActive = false,
         int $premiumCapacity = 50,
+        array $subscriptions = [],
     ): array
     {
         $today = self::day($now);
-        $initial = self::figures($state, $now);
+        $initial = self::figures($state, $now, $subscriptions);
         $movement = [];
         $action = '';
         $description = '';
@@ -246,9 +264,10 @@ final class FleetLedger
         $application = null;
         $cpuCapacity = null;
         $premiumApproval = null;
+        $botSubscription = null;
 
-        $add = static function (string $label, int $amount) use (&$state, &$movement, $now): void {
-            self::check(self::figures($state, $now)['available'] + $amount >= 0, 'Insufficient available credits.', 409);
+        $add = static function (string $label, int $amount) use (&$state, &$movement, $now, $subscriptions): void {
+            self::check(self::figures($state, $now, $subscriptions)['available'] + $amount >= 0, 'Insufficient available credits.', 409);
             $state['base'] += $amount;
             $movement[] = [$label, $amount];
         };
@@ -356,23 +375,43 @@ final class FleetLedger
                 ];
                 break;
             case 'request_premium':
-                self::check(false, 'Premium subscriptions are now purchased from your wallet balance.', 409);
+                self::check(false, 'Select an active bot to purchase its subscription from your wallet balance.', 409);
                 break;
             case 'purchase_premium':
-                self::check(! $premiumActive, 'Your Premium subscription is already active.', 409);
-                $price = (int) ($premiumSettings['price'] ?? 0);
+                self::check(false, 'Select one of your active bots to purchase its subscription.', 409);
+                break;
+            case 'subscribe_bot':
+                $unit = $body['unit'] ?? null;
+                self::check(is_string($unit) && preg_match('/\A[a-zA-Z0-9-]{1,64}\z/', $unit), 'Select a bot to subscribe to.');
+                $slot = null;
+                $bot = null;
+                foreach ($state['fleet'] as $fleetSlot => $fleetBot) {
+                    if (self::botUnit($fleetBot, $fleetSlot) === $unit) {
+                        $slot = $fleetSlot;
+                        $bot = $fleetBot;
+                        break;
+                    }
+                }
+                self::check($bot !== null && $slot !== null, 'Bot not found.', 404);
+                self::check(self::creditCount($bot, $now) < self::TERM, 'This bot has completed its 60-day cycle.', 409);
+                self::check(self::subscriptionForBotAt($bot, $slot, $now, $subscriptions) === null,
+                    'This bot already has an active subscription.', 409);
                 $duration = (int) ($premiumSettings['duration_days'] ?? 0);
                 $capacity = (int) ($premiumSettings['capacity_limit'] ?? 0);
-                self::check($price > 0, 'Premium pricing is not configured yet.', 409);
-                self::check($duration >= 1 && $duration <= 3650, 'Premium duration is unavailable.', 409);
+                self::check($duration >= 1 && $duration <= 3650, 'Subscription duration is unavailable.', 409);
                 self::check($capacity >= 51 && $capacity <= 100, 'Premium capacity is unavailable.', 409);
+                $price = self::COSTS[$bot['i']] * self::BOT_SUBSCRIPTION_PERCENT;
                 $value = -$price;
                 $ref = (string) Str::uuid();
-                $action = 'Premium subscription purchased';
-                $description = 'Premium · '.$duration.' days · up to '.$capacity.'% simulated CPU capacity';
-                $add('Premium subscription', $value);
-                $premiumApproval = [
-                    'days' => $duration,
+                $action = 'Bot subscription purchased';
+                $description = self::NAMES[$bot['i']].' · '.self::BOT_SUBSCRIPTION_PERCENT.'% of bot price · doubles simulated interest for '.$duration.' days';
+                $add('Bot subscription · '.self::NAMES[$bot['i']], $value);
+                $botSubscription = [
+                    'unit' => $unit,
+                    'index' => $bot['i'],
+                    'starts_at' => $now,
+                    'expires_at' => $now + $duration * self::DAY_MS,
+                    'price' => $price,
                     'capacity' => $capacity,
                 ];
                 break;
@@ -483,10 +522,10 @@ final class FleetLedger
                 self::check(false, 'Unknown action.');
         }
 
-        $balances = self::figures($state, $now);
+        $balances = self::figures($state, $now, $subscriptions);
         self::check($balances['available'] >= 0 && $balances['held'] >= 0, 'Balance out of range.', 409);
 
-        return compact('action', 'description', 'value', 'ref', 'newRequest', 'decision', 'confirmation', 'cancellation', 'application', 'movement', 'cpuCapacity', 'premiumApproval')
+        return compact('action', 'description', 'value', 'ref', 'newRequest', 'decision', 'confirmation', 'cancellation', 'application', 'movement', 'cpuCapacity', 'premiumApproval', 'botSubscription')
             + ['notify' => in_array($action, ['Daily check-in', 'Capsule claim', 'Gift claim'], true)
                 || $newRequest !== null
                 || $confirmation
@@ -555,6 +594,44 @@ final class FleetLedger
         return isset($bot['activated']) && is_numeric($bot['activated'])
             ? (int) $bot['activated']
             : (int) $bot['start'] * self::DAY_MS - self::MANILA_OFFSET_MS;
+    }
+
+    private static function creditAt(array $bot, int $cycle): int
+    {
+        $legacyPaid = self::legacyPaid($bot);
+
+        return $cycle <= $legacyPaid
+            ? ((int) $bot['start'] + $cycle) * self::DAY_MS - self::MANILA_OFFSET_MS
+            : self::lastCreditAt($bot) + ($cycle - $legacyPaid) * self::DAY_MS;
+    }
+
+    private static function botUnit(array $bot, int $slot): string
+    {
+        return (string) ($bot['unit'] ?? implode('-', [$bot['i'] ?? 0, $slot, $bot['start'] ?? 0]));
+    }
+
+    private static function subscriptionForBotAt(array $bot, int $slot, int $at, array $subscriptions): ?array
+    {
+        $unit = self::botUnit($bot, $slot);
+        foreach ($subscriptions as $subscription) {
+            if ((string) self::value($subscription, 'bot_unit') === $unit
+                && (int) self::value($subscription, 'starts_at') <= $at
+                && (int) self::value($subscription, 'expires_at') > $at) {
+                return (array) $subscription;
+            }
+        }
+
+        return null;
+    }
+
+    private static function subscribedAt(array $bot, int $slot, int $at, array $subscriptions): bool
+    {
+        return self::subscriptionForBotAt($bot, $slot, $at, $subscriptions) !== null;
+    }
+
+    private static function value(array|object $source, string $key): mixed
+    {
+        return is_array($source) ? ($source[$key] ?? null) : ($source->{$key} ?? null);
     }
 
     public static function check(bool $valid, string $message = 'Invalid request.', int $status = 400): void

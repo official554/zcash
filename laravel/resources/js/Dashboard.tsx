@@ -186,7 +186,6 @@ export default function Dashboard(){
   try{
    const response=await api('',{
     action:'configure_premium',
-    price:fields.get('price'),
     duration_days:fields.get('duration_days'),
     capacity_limit:fields.get('capacity_limit'),
    })
@@ -314,16 +313,15 @@ export default function Dashboard(){
     {!filteredMembers.length&&<Empty>{search?'No matching members.':'Members appear here when they sign in with ChatGPT from the simulator.'}</Empty>}</div></section>}
   {view==='bots'&&<>
    <section className="box bot-info">
-    <h2>Premium CPU subscription</h2>
-    <small>Configure PHP pricing, duration, and the maximum simulated CPU capacity. Members pay from their available wallet balance; Premium activates after the server validates and deducts the payment. Wallet top-ups remain subject to admin review.</small>
+    <h2>Bot subscriptions</h2>
+    <small>Each subscription costs 70% of the selected bot’s base price and doubles that bot’s simulated interest for the configured duration. An active bot subscription also unlocks the configured CPU capacity limit. Members pay from their available wallet balance; the server validates and deducts the price.</small>
     <form className="premium-settings" onSubmit={savePremiumSettings}>
-     <label>Price (PHP)<input required name="price" type="number" min="0" max="1000000" step="0.01" defaultValue={(d.premiumSettings.price/100).toFixed(2)} key={'price-'+d.premiumSettings.updated_at}/></label>
      <label>Duration (days)<input required name="duration_days" type="number" min="1" max="3650" step="1" defaultValue={d.premiumSettings.duration_days} key={'duration-'+d.premiumSettings.updated_at}/></label>
      <label>CPU capacity limit (%)<input required name="capacity_limit" type="number" min="51" max="100" step="1" defaultValue={d.premiumSettings.capacity_limit} key={'capacity-'+d.premiumSettings.updated_at}/></label>
-     <button className="primary" type="submit" disabled={busy}>{busy?'Saving…':'Save Premium plan'}</button>
+     <button className="primary" type="submit" disabled={busy}>{busy?'Saving…':'Save subscription settings'}</button>
     </form>
     {formError&&<p className="warning" role="alert">{formError}</p>}
-    <small>At PHP 0.00 Premium purchases are disabled. Performance and credits shown to members are simulations, not mining income or purchase guarantees.</small>
+    <small>The 70% fee is calculated from each bot’s server-side base price. Performance and credits are simulations, not mining income or purchase guarantees.</small>
    </section>
    <div className="box bot-info"><h2>{sum(members,'active')} active bots</h2><small>Grant a complimentary bot or activate one using the member’s virtual balance. Each activation runs for 60 days.</small>
    {!members.length&&<p>A synced member is required for activation.</p>}</div>
