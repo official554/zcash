@@ -764,6 +764,48 @@ final class FleetFlowTest extends TestCase
         Storage::disk('local')->assertExists('topup-qr/'.$request['id'].'.png');
     }
 
+    public function test_admin_can_upload_qr_for_a_legacy_pending_deposit(): void
+    {
+        Storage::fake('local');
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'kind' => 'deposit',
+            'amount' => '300.00',
+            'channel' => 'InstaPay',
+        ])->assertOk();
+        $request = $this->getJson('/api/fleet?view=mine')->assertOk()->json()['requests'][0];
+        DB::table('requests')->where('id', $request['id'])->update(['qr_required' => false]);
+
+        $this->actingAs($pilot);
+        $this->getJson('/api/fleet?view=mine')
+            ->assertOk()
+            ->assertJsonPath('requests.0.qr_required', true);
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+Xyhk/wAAAABJRU5ErkJggg==';
+        $this->postFleet([
+            'action' => 'upload_qr',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $request['id'],
+            'image' => $image,
+        ])->assertOk()->assertJsonPath('action', 'QR uploaded');
+
+        $uploaded = $this->getJson('/api/fleet?view=member&id='.$member['id'])
+            ->assertOk()
+            ->json();
+        $this->assertTrue((bool) $uploaded['requests'][0]['qr_uploaded']);
+        Storage::disk('local')->assertExists('topup-qr/'.$request['id'].'.png');
+    }
+
     public function test_admin_can_send_saved_instapay_qr_to_the_member(): void
     {
         Storage::fake('local');

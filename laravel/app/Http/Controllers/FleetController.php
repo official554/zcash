@@ -1004,7 +1004,7 @@ final class FleetController
         FleetLedger::check((bool) ($request
             && in_array($request->kind, ['deposit', 'subscription'], true)
             && $request->status === 'pending'
-            && $request->qr_required), 'Payment request is unavailable.', 409);
+            && ($request->qr_required || $request->kind === 'deposit')), 'Payment request is unavailable.', 409);
         FleetLedger::check(! $request->qr_image, 'A QR code is already attached to this request.', 409);
 
         $image = $body['image'] ?? null;
@@ -1116,7 +1116,12 @@ final class FleetController
             ->selectRaw('id,member,kind,amount,channel,account_number,note,subscription_days,subscription_capacity,receipt IS NOT NULL AS attached,qr_image IS NOT NULL AS qr_uploaded,qr_required,confirmed,status,created,reviewed,reason')
             ->when($memberId, fn ($query) => $query->where('member', $memberId))
             ->orderByDesc('created')
-            ->get();
+            ->get()
+            ->each(static function (object $request): void {
+                if ($request->kind === 'deposit' && $request->status === 'pending') {
+                    $request->qr_required = true;
+                }
+            });
     }
 
     private function decodeImage(mixed $value): array

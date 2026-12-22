@@ -515,7 +515,7 @@ final class FleetLedger
                         ];
                     }
                 } elseif ($request->kind === 'deposit') {
-                    if ($approve && $request->qr_required) {
+                    if ($approve) {
                         self::check((bool) $request->qr_image, 'The admin QR code has not been uploaded yet.', 409);
                     }
                     if ($approve) {
@@ -533,7 +533,7 @@ final class FleetLedger
                 break;
             case 'confirm_topup':
                 self::check($request && $request->member === $memberId && $request->kind === 'deposit'
-                    && $request->status === 'pending' && $request->qr_required, 'Top-up request is unavailable.', 409);
+                    && $request->status === 'pending', 'Top-up request is unavailable.', 409);
                 self::check((bool) $request->qr_image, 'The admin QR code is still loading.', 409);
                 self::check(! (bool) $request->confirmed, 'This top-up was already confirmed.', 409);
                 $confirmation = true;
@@ -543,7 +543,7 @@ final class FleetLedger
                 break;
             case 'cancel_topup':
                 self::check($request && $request->member === $memberId && $request->kind === 'deposit'
-                    && $request->status === 'pending' && $request->qr_required, 'Top-up request is unavailable.', 409);
+                    && $request->status === 'pending', 'Top-up request is unavailable.', 409);
                 self::check(! (bool) $request->confirmed, 'A confirmed top-up cannot be edited.', 409);
                 $cancellation = true;
                 $ref = $request->id;

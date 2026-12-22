@@ -139,7 +139,7 @@ export default function Dashboard(){
  const sorted=(rows:Row[])=>[...rows].sort((a,b)=>a.created-b.created)
  const title=pages.find(p=>p[0]===view)?.[1]
  const account=open?.accounts?.find((m:Row)=>m.id===selected),sheet=open?.type
- const qrPayment=sheet==='receipt'&&Boolean(open?.request?.qr_required)&&['deposit','subscription'].includes(open?.request?.kind)
+ const qrPayment=sheet==='receipt'&&(Boolean(open?.request?.qr_required)||(open?.request?.kind==='deposit'&&open?.request?.status==='pending'))&&['deposit','subscription'].includes(open?.request?.kind)
  const subscriptionProofReady=open?.request?.kind!=='subscription'||(open?.request?.confirmed&&open?.request?.attached)
  function go(key:string,k='all',filter='pending'){
   if(key==='wallet'){setKind(k);setStatus(filter)}
@@ -331,7 +331,7 @@ export default function Dashboard(){
     <section className="box"><div className="heading between"><h2>Recent activity</h2><button className="text" onClick={()=>go('audit')}>View log <ArrowRight/></button></div>{events(d.events.slice(0,5))}</section>
    </div></>}
   {view==='wallet'&&<section className="box">
-   <div className="heading between"><h2>Wallet requests</h2>{newAdjustment}</div>
+   <div className="heading between"><h2>Wallet requests</h2><div className="cluster"><button type="button" onClick={()=>go('qrs')}><QrCode/>Manage QR codes</button>{newAdjustment}</div></div>
    <div className="filters">{filterBar}
     <select aria-label="Request type" value={kind} onChange={e=>setKind(e.target.value)}><option value="all">All requests</option><option value="deposit">Deposits</option><option value="withdrawal">Withdrawals</option><option value="subscription">Premium subscriptions</option></select>
     <select aria-label="Request status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select>
@@ -369,7 +369,7 @@ export default function Dashboard(){
      <label>Option label<input required name="name" maxLength={80} placeholder="e.g. InstaPay · Main account"/></label>
      <label>QR image<input required type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{setQrOptionFile(e.target.files?.[0]||null);setFormError('')}}/></label>
      <small>PNG, JPG or WebP up to 2 MB. Use a clear QR image and a label that helps you identify its payment destination.</small>
-     <button className="primary" type="submit" disabled={busy||!qrOptionFile}>{busy?'Saving…':'Save QR option'}</button>
+     <button className="primary" type="submit" disabled={busy||!qrOptionFile}>{busy?'Saving…':'Add saved QR code'}</button>
     </form>
     {formError&&<p className="warning" role="alert">{formError}</p>}
     <div className="qr-library-list">{d.paymentQrs.length?d.paymentQrs.map((qr:Row)=><article className="box qr-library-card" key={qr.id}>
@@ -410,16 +410,17 @@ export default function Dashboard(){
      {open.request.reviewed&&<p>Reviewed {date(open.request.reviewed)}<br/>{open.request.reason}</p>}
      {open.request.attached?<a target="_blank" rel="noreferrer" href={'/api/fleet?view=receipt&id='+open.request.id}><img alt={open.request.kind==='subscription'?'Open payment proof':'Open attached receipt'} src={'/api/fleet?view=receipt&id='+open.request.id}/>Open {open.request.kind==='subscription'?'payment proof':'full receipt'}</a>:<small>No attachment</small>}
      {open.request.kind==='subscription'&&<small>{open.request.confirmed?'Member submitted payment proof.':'Awaiting member payment proof.'} · {open.request.subscription_days} days · {open.request.subscription_capacity}% CPU capacity</small>}
-     {open.request.qr_required&&['deposit','subscription'].includes(open.request.kind)&&<div className="qr-admin">
+     {qrPayment&&<div className="qr-admin">
       {open.request.qr_uploaded
        ?<><img src={'/api/fleet?view=qr&id='+open.request.id} alt="Uploaded payment QR preview"/><small>QR uploaded · {open.request.kind==='subscription'?'Waiting for payment proof':'Ready for admin approval'}</small></>
        :open.request.status==='pending'
-        ?<><label>Upload QR preview<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{setQrFile(e.target.files?.[0]||null);setFormError('')}}/></label>
+        ?<><label>Upload a QR for this request<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{setQrFile(e.target.files?.[0]||null);setFormError('')}}/></label>
          <small>PNG, JPG or WebP up to 2 MB. QR preview only; payment is handled outside this app.</small>
          {qrFile&&<button type="button" className="primary" disabled={busy} onClick={()=>void uploadQr()}>{busy?'Uploading…':'Upload QR to user'}</button>}
          {activePaymentQrs.length>0&&<><label>Saved QR option<select aria-label="Saved payment QR option" value={activePaymentQrs.find((qr:Row)=>qr.id===selectedQr)?.id||activePaymentQrs[0].id} disabled={busy} onChange={e=>setSelectedQr(e.target.value)}>
           {activePaymentQrs.map((qr:Row)=><option key={qr.id} value={qr.id}>{qr.name}</option>)}
          </select></label><button type="button" className="qr-default" disabled={busy} onClick={()=>void uploadQr(false,activePaymentQrs.find((qr:Row)=>qr.id===selectedQr)?.id||activePaymentQrs[0].id)}>{busy?'Sending…':'Send selected QR to user'}</button></>}
+         <button type="button" className="qr-default" disabled={busy} onClick={()=>go('qrs')}><QrCode/>Add or manage saved QR codes</button>
          {open.request.channel==='InstaPay'&&<button type="button" className="qr-default" disabled={busy} onClick={()=>void uploadQr(true)}>{busy?'Sending…':'Use my InstaPay QR'}</button>}</>
         :<small>No QR upload is needed for this closed request.</small>}
      </div>}
