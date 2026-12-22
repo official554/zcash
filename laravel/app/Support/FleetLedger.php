@@ -207,6 +207,7 @@ final class FleetLedger
             for ($cycle = 1; $cycle <= $credited; $cycle++) {
                 $at = self::creditAt($bot, $cycle);
                 $entries[] = [
+                    'id' => 'credit:'.self::botUnit($bot, $slot).':'.$cycle,
                     'label' => self::NAMES[$bot['i']].' output',
                     'amount' => 100 * self::dailyRate($bot['i'])
                         * (self::subscribedAt($bot, $slot, $at, $subscriptions) ? 2 : 1),

@@ -241,7 +241,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 function go(i){
  tabScroll.set(page+':'+selected,scrollY)
- const hash=i===0?'':i===1?'#bots':i===2?'#team':'#me'
+ const hash=i===0?'':i===1?'#bots':i===2?'#team':i===4?'#activity':'#me'
  if(location.hash!==hash){
   history.pushState({page:i,selected:-1},'',location.pathname+hash)
  }else{
@@ -268,11 +268,212 @@ function historyList(filter='',limit=9999){
    <b class="${n>0?'green':''}">${n>0?'+':n<0?'−':''}${money(Math.abs(n))}</b></div>`
  }).join('')||'<p>No transactions yet.</p>'
 }
+const activityState={
+ category:'all',range:'all',from:'',to:'',search:'',rows:[],summary:{credits:0,count:0},
+ nextOffset:0,hasMore:false,loading:false,error:'',request:0,loaded:false,searchTimer:0
+}
+const activityEscape=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+function activityDay(value){
+ const date=new Date(value)
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date)
+ return parts.reduce((result,part)=>part.type==='literal'?result:result.replace('{'+part.type+'}',part.value),'{year}-{month}-{day}')
+}
+function activityDateLabel(key){
+ const [year,month,date]=key.split('-').map(Number)
+ return new Date(Date.UTC(year,month-1,date,4)).toLocaleDateString('en-PH',{timeZone:'Asia/Manila',weekday:'long',month:'long',day:'numeric',year:'numeric'})
+}
+function activityLabel(label){
+ const name=simulator.activityName(String(label||''))
+ return simulator.isOutput(name)?name.replace(/ output$/,' · Daily interest')
+ :name.replace(/^Top-up · (InstaPay|GCash|Maya)(?: simulation)?$/,'Top-up · $1')
+  .replace(/^Withdrawal · (GCash|Maya)(?: simulation)?$/,'Withdrawal · $1')
+  .replace(/\s+simulation$/,'')
+}
+function activityType(entry){
+ const label=String(entry.label||'')
+ if(label.startsWith('Top-up'))return 'topups'
+ if(label.startsWith('Withdrawal'))return 'withdrawals'
+ if(Number(entry.amount)>0)return 'credits'
+ return 'all'
+}
+function activityBotIndex(label){
+ return bots.findIndex(name=>new RegExp('(^|[^a-z])'+name+'([^a-z]|$)','i').test(String(label||'')))
+}
+function activityDateRange(){
+ const today=activityDay(Date.now())
+ const shift=(key,days)=>{
+ const [year,month,date]=key.split('-').map(Number)
+ const moved=new Date(Date.UTC(year,month-1,date+days))
+ return [moved.getUTCFullYear(),String(moved.getUTCMonth()+1).padStart(2,'0'),String(moved.getUTCDate()).padStart(2,'0')].join('-')
+ }
+ if(activityState.range==='today')return {from:today,to:today}
+ if(activityState.range==='7days')return {from:shift(today,-6),to:today}
+ if(activityState.range==='30days')return {from:shift(today,-29),to:today}
+ if(activityState.range==='custom')return {from:activityState.from,to:activityState.to}
+ return {from:'',to:''}
+}
+function activityMatches(entry,range){
+ const label=String(entry.label||''),amount=Number(entry.amount)||0,type=activityType(entry)
+ if(activityState.category==='credits'&&type!=='credits'
+ ||activityState.category==='topups'&&type!=='topups'
+ ||activityState.category==='withdrawals'&&type!=='withdrawals')return false
+ const at=Number(entry.at)||0,key=activityDay(at)
+ if(range.from&&key<range.from||range.to&&key>range.to)return false
+ const query=activityState.search.trim().toLowerCase()
+ return !query||label.toLowerCase().includes(query)||String(entry.ref||'').toLowerCase().includes(query)
+}
+function activityPageMarkup(){
+ const range=activityDateRange()
+ const filters=[['all','All'],['credits','Credits'],['topups','Top ups'],['withdrawals','Withdrawals']]
+ const controls=filters.map(([key,label])=>`<button type="button" class="activity-filter${activityState.category===key?' is-active':''}" aria-pressed="${activityState.category===key}" onclick="setActivityCategory('${key}')">${label}</button>`).join('')
+ const rows=activityState.rows.map((entry,index)=>{
+ const label=activityLabel(entry.label),amount=Number(entry.amount)||0,bot=activityBotIndex(entry.label)
+ const detailIndex=index
+ const icon=bot>=0?`<span class="activity-avatar" style="--activity-accent:${artwork[bot].tone}">${botAvatar(bot)}</span>`:
+  `<span class="activity-icon${amount>0?' is-credit':' is-debit'}"><svg viewBox="0 0 24 24" aria-hidden="true">${amount>0?'<path d="M12 19V5m-6 6 6-6 6 6"/>':'<path d="M12 5v14m6-6-6 6-6-6"/>'}</svg></span>`
+ const supporting=bot>=0?'Bot · '+bots[bot]:String(entry.label||'').startsWith('Top-up')?'Wallet top up':String(entry.label||'').startsWith('Withdrawal')?'Wallet withdrawal':activityType(entry)==='credits'?'Wallet credit':'Wallet activity'
+ const id=activityEscape(entry.id??('activity-'+index))
+ return {key:activityDay(Number(entry.at)||0),html:`<button type="button" class="activity-row" data-activity-id="${id}" onclick="openActivityTransaction(${detailIndex})">
+  ${icon}<span class="activity-row-copy"><strong>${activityEscape(label)}</strong><small>${activityEscape(supporting)}</small></span>
+  <strong class="activity-amount${amount>0?' is-incoming':' is-outgoing'}">${amount>0?'+':amount<0?'−':''}${money(Math.abs(amount)/100)}</strong>
+ </button>`}
+ })
+ const groups=[]
+ for(const row of rows){
+ let group=groups[groups.length-1]
+ if(!group||group.key!==row.key){group={key:row.key,rows:[]};groups.push(group)}
+ group.rows.push(row.html)
+ }
+ const content=activityState.loading&&!activityState.rows.length
+ ?'<div class="activity-skeleton-list" aria-label="Loading transactions">'+Array.from({length:4},()=>'<div class="activity-skeleton"></div>').join('')+'</div>'
+ :activityState.error&&!activityState.rows.length?`<div class="activity-empty" role="alert"><p>${activityEscape(activityState.error)}</p><button type="button" class="activity-retry" onclick="loadActivity(true)">Try again</button></div>`
+ :groups.length ?groups.map(group=>`<div class="activity-date-group"><h2>${activityEscape(activityDateLabel(group.key))}</h2><div class="activity-card">${group.rows.join('')}</div></div>`).join('')
+  :'<div class="activity-empty"><strong>No transactions found</strong><span>Try changing your filters.</span></div>'
+ const errorBanner=activityState.error&&activityState.rows.length?`<div class="activity-error" role="alert"><span>${activityEscape(activityState.error)}</span><button type="button" onclick="loadActivity(false)">Retry</button></div>`:''
+ const custom=activityState.range==='custom'?`<div class="activity-custom-range"><label>From<input type="date" value="${activityEscape(activityState.from)}" onchange="setActivityDate('from',this.value)"></label><label>To<input type="date" value="${activityEscape(activityState.to)}" onchange="setActivityDate('to',this.value)"></label></div>`:''
+ return `<div class="activity-page">
+ <div class="activity-summary"><div class="activity-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4z"/><path d="M8 9h8M8 13h4m-4 3h7"/></svg></div><div class="activity-summary-label">Total credits</div><strong>${money((Number(activityState.summary.credits)||0)/100)}</strong><small>${Number(activityState.summary.count)||0} transactions</small></div>
+ <div class="activity-tools">
+  <div class="activity-filters" role="group" aria-label="Transaction category">${controls}</div>
+  <div class="activity-search-tools"><label class="activity-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" value="${activityEscape(activityState.search)}" placeholder="Search transactions" aria-label="Search transaction descriptions and references" oninput="searchActivity(this.value)"></label>
+   <select class="activity-range" aria-label="Filter by date" onchange="setActivityRange(this.value)"><option value="all"${activityState.range==='all'?' selected':''}>All dates</option><option value="today"${activityState.range==='today'?' selected':''}>Today</option><option value="7days"${activityState.range==='7days'?' selected':''}>Last 7 days</option><option value="30days"${activityState.range==='30days'?' selected':''}>Last 30 days</option><option value="custom"${activityState.range==='custom'?' selected':''}>Custom range</option></select>
+   <button type="button" class="activity-reset" onclick="resetActivityFilters()">Reset</button>
+  </div>${custom}
+ </div>
+ <div class="activity-list" aria-live="polite">${errorBanner}${content}</div>
+ ${activityState.hasMore&&!activityState.error?'<button type="button" class="activity-load-more" onclick="loadActivity(false)" '+(activityState.loading?'disabled':'')+'>'+(activityState.loading?'Loading…':'Load more')+'</button>':''}
+ </div>`
+}
+function renderActivityPage(){
+ if(page!==4)return
+ $('main').className='activity-main'
+ $('main').innerHTML=activityPageMarkup()
+}
+async function loadActivity(reset=true){
+ if(page!==4||(!reset&&activityState.loading))return
+ const request=++activityState.request,range=activityDateRange()
+ if(reset){
+ activityState.rows=[];activityState.nextOffset=0;activityState.hasMore=false
+ activityState.summary={credits:0,count:0}
+ }
+ activityState.error=''
+ activityState.loading=true
+ renderActivityPage()
+ try{
+ if(synced.active){
+  const result=await synced.transactions({offset:reset?0:activityState.nextOffset,category:activityState.category,search:activityState.search,from:range.from,to:range.to})
+  if(request!==activityState.request)return
+  const seen=new Set(activityState.rows.map(entry=>String(entry.id)))
+  const additions=(Array.isArray(result.transactions)?result.transactions:[]).filter(entry=>!seen.has(String(entry.id)))
+  activityState.rows=reset?additions:activityState.rows.concat(additions)
+  activityState.summary=result.summary||{credits:0,count:0}
+  activityState.nextOffset=Number(result.nextOffset)||0
+  activityState.hasMore=!!result.hasMore
+ }else{
+  const local=(Array.isArray(s?.log)?s.log:[]).map(([label,amount,date],index)=>({
+   id:'local-'+index,label:activityLabel(label),amount:Math.round(Number(amount)*100),
+   at:Number(date)*86400000-28_800_000,dateOnly:true
+  })).filter(entry=>activityMatches(entry,range)).sort((a,b)=>b.at-a.at||String(b.id).localeCompare(String(a.id)))
+  const offset=reset?0:activityState.nextOffset,additions=local.slice(offset,offset+40)
+  activityState.rows=reset?additions:activityState.rows.concat(additions)
+  activityState.summary={credits:local.reduce((sum,entry)=>sum+Math.max(0,entry.amount),0),count:local.length}
+  activityState.nextOffset=offset+additions.length
+  activityState.hasMore=activityState.nextOffset<local.length
+ }
+ activityState.loaded=true
+ }catch(error){
+ if(request===activityState.request)activityState.error=error instanceof Error?error.message:'Could not load transactions.'
+ }finally{
+ if(request===activityState.request){activityState.loading=false;renderActivityPage()}
+ }
+}
+function setActivityCategory(category){
+ if(!['all','credits','topups','withdrawals'].includes(category))return
+ activityState.category=category
+ void loadActivity(true)
+}
+function setActivityRange(range){
+ if(!['all','today','7days','30days','custom'].includes(range))return
+ activityState.range=range
+ void loadActivity(true)
+}
+function setActivityDate(which,value){
+ if(which==='from')activityState.from=value
+ else activityState.to=value
+ void loadActivity(true)
+}
+function searchActivity(value){
+ activityState.search=value
+ clearTimeout(activityState.searchTimer)
+ activityState.searchTimer=setTimeout(()=>void loadActivity(true),250)
+}
+function resetActivityFilters(){
+ clearTimeout(activityState.searchTimer)
+ Object.assign(activityState,{category:'all',range:'all',from:'',to:'',search:''})
+ void loadActivity(true)
+}
+function openActivityTransaction(index){
+ const entry=activityState.rows[index]
+ if(!entry)return
+ const label=activityLabel(entry.label),amount=Number(entry.amount)||0,bot=activityBotIndex(entry.label)
+ const kind=activityType(entry)==='credits'?'Credit':activityType(entry)==='topups'?'Top up':activityType(entry)==='withdrawals'?'Withdrawal':amount<0?'Debit':'Transaction'
+ const when=entry.dateOnly?activityDateLabel(activityDay(entry.at)):new Date(Number(entry.at)||0).toLocaleString('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'})
+ const ref=String(entry.ref||'')
+ const botInfo=bot>=0?`<div class="activity-detail-line"><span>Bot</span><strong>${activityEscape(bots[bot])} · L${bot+1}</strong></div>`:''
+ const reference=ref?`<div class="activity-detail-reference"><span>Reference</span><div><code>${activityEscape(ref)}</code><button type="button" onclick="copyActivityReference(this)" data-reference="${activityEscape(ref)}">Copy</button></div></div>`:''
+ pop('Transaction details',`<div class="activity-detail-content">
+ <strong class="activity-detail-amount${amount>0?' is-incoming':' is-outgoing'}">${amount>0?'+':amount<0?'−':''}${money(Math.abs(amount)/100)}</strong>
+ <div class="activity-detail-line"><span>Description</span><strong>${activityEscape(label)}</strong></div>
+ <div class="activity-detail-line"><span>Type</span><strong>${kind}</strong></div>
+ <div class="activity-detail-line"><span>Date</span><strong>${activityEscape(when)}${entry.dateOnly?' · Manila time':''}</strong></div>
+ ${botInfo}${reference}
+ </div>`)
+ modal.className='activity-detail'
+ modal.querySelector('.row button')?.setAttribute('aria-label','Close transaction details')
+}
+async function copyActivityReference(button){
+ const value=button?.dataset.reference
+ if(!value)return
+ try{
+ await navigator.clipboard.writeText(value)
+ }catch{
+ const input=document.createElement('textarea')
+ input.value=value;input.style.position='fixed';input.style.opacity='0'
+ document.body.append(input);input.select()
+ const copied=document.execCommand('copy');input.remove()
+ if(!copied){button.textContent='Copy unavailable';return}
+ }
+ button.textContent='Copied'
+}
 function activity(f=''){
- const title=f==='Interest'?'Daily interest':f?f+' history':'Activity'
- pop(title,`<p>Credits · Manila time</p><div class="stack">${historyList(f)}</div>`)
- modal.className='activity-view'
- modal.dataset.filter=f
+ if(f==='Interest'){activityState.category='credits';activityState.search='output'}
+ else if(f==='Referral'){activityState.category='credits';activityState.search='Referral commission'}
+ else if(f==='Top-up')activityState.category='topups'
+ else if(f==='Withdrawal')activityState.category='withdrawals'
+ activityState.loaded=false
+ if(location.hash!=='#activity')history.pushState({page:4,selected:-1},'',location.pathname+'#activity')
+ else history.replaceState({page:4,selected:-1},'',location.pathname+'#activity')
+ routeBot()
 }
 const miner='<span class="miner-art dash-miner"><img src="icons/cash-miner.webp" width="2048" height="2048" alt=""></span>'
 const wordmark='<div class="brand fleet-brand"><img src="ZECLogo.png?v=logo-1" alt="ZEC" height="44"></div>'
@@ -985,7 +1186,7 @@ function scrollPerks(){
  })
 }
 function dashboardHeader(){
- const title=page?'<h1>'+['','Miner Station','My team','My Account'][page]+'</h1>':wordmark
+ const title=page===4?'<div class="activity-page-heading"><div><h1>Activity</h1><small>Manila time</small></div><span class="activity-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4z"/><path d="M8 9h8M8 13h4m-4 3h7"/></svg></span></div>':page?'<h1>'+['','Miner Station','My team','My Account'][page]+'</h1>':wordmark
  const primary=page===3?'<button class="me-helper" type="button" aria-label="Open Zcash help" onclick="fleetProfile.support()"><img src="pilot.svg" alt=""></button>':page===1?btn(icon(1)+'My Crew · '+s.fleet.length,'fleet()','show-fleet'):btn(icon(4)+(s.hideBalance?'••••••':money(s.balance)),'wallet()','wallet')
  const bell=btn('<img class="header-notification-icon" src="notification.png?v=bell-1" alt="">'+(s.read?'':'<span class="badge unread-dot" aria-hidden="true"></span>'),'messages()','round')
   .replace('<button','<button aria-label="'+(s.read?'Messages':'Unread messages')+'"')
@@ -994,7 +1195,7 @@ function dashboardHeader(){
   ['Home','home.png?v=nav-1','go(0)',page===0],
   ['Miners','miners.png?v=nav-1','go(1)',page===1],
   ['QR','QR.png?v=nav-2','qr()',false],
-  ['Activity','activity.png?v=nav-1','activity()',false],
+  ['Activity','activity.png?v=nav-1','activity()',page===4],
   ['Me','me.png?v=nav-1','go(3)',page===3],
  ]
  $('nav').innerHTML=links.map(([label,image,action,active])=>
@@ -1290,18 +1491,23 @@ function render(){
  const me=page===3&&selected<0
  const homeDashboard=page===0&&selected<0
  const minerStation=page===1&&selected<0
+ const activityDashboard=page===4&&selected<0
+ if(!activityDashboard)activityState.loaded=false
  document.documentElement.classList.toggle('home-dashboard',homeDashboard)
  document.body.classList.toggle('home-dashboard',homeDashboard)
  document.documentElement.classList.toggle('miner-dashboard',minerStation)
  document.body.classList.toggle('miner-dashboard',minerStation)
  $('header').classList.toggle('home-header',homeDashboard)
  document.body.classList.toggle('profile-view',me)
- document.title=me?'My Account · ZEC worker':'ZEC worker'
+ document.body.classList.toggle('activity-page',activityDashboard)
+ document.title=activityDashboard?'Activity · ZEC worker':me?'My Account · ZEC worker':'ZEC worker'
  setupBottomNavScroll()
  if(viewChanged)resetBottomNav()
  if(selected>=0){stopCurrentEarned();return details(selected)}
  dashboardHeader()
- $('main').innerHTML=me?window.fleetProfile.view():'<div class="grid '+['home-grid','bot-grid','team-grid'][page]+'">'+[home,catalog,team][page]()+'</div>'
+ if(activityDashboard)$('main').className='activity-main'
+ $('main').innerHTML=activityDashboard?activityPageMarkup():me?window.fleetProfile.view():'<div class="grid '+['home-grid','bot-grid','team-grid'][page]+'">'+[home,catalog,team][page]()+'</div>'
+ if(activityDashboard&&(!activityState.loaded||activityState.error))void loadActivity(true)
  if(homeDashboard)startWorkerCarousel()
  const currentEarned=$('#home-current-earned')
  if(currentEarned)watchCurrentEarned(Number(currentEarned.dataset.slot))
@@ -1392,7 +1598,8 @@ function routeBot(){
   if(selected>=0)history.replaceState(history.state,'',botHash(bots[selected]))
  }
  document.body.classList.toggle('detail',selected>=0)
- if(location.hash==='#me')page=3
+ if(location.hash==='#activity')page=4
+ else if(location.hash==='#me')page=3
  else if(location.hash==='#team')page=2
  else if(location.hash==='#bots'||selected>=0)page=1
  else if(location.hash==='')page=0

@@ -116,6 +116,92 @@ final class FleetController
             return response()->json(['earned_cents' => FleetLedger::previewEarnings($bot, $slot, $now, $subscriptions)]);
         }
 
+        if ($view === 'transactions') {
+            FleetLedger::check(! (bool) $user->is_admin, 'Member account access required.', 403);
+            $member = DB::table('members')->where('user_id', $user->id)->first();
+            FleetLedger::check((bool) $member, 'Your account profile is not ready yet.', 404);
+
+            $offset = filter_var($request->query('offset', 0), FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 0, 'max_range' => 100000],
+            ]);
+            FleetLedger::check($offset !== false, 'Choose a valid transaction page.', 400);
+            $category = $request->query('category', 'all');
+            FleetLedger::check(is_string($category) && in_array($category, ['all', 'credits', 'topups', 'withdrawals'], true),
+                'Choose a valid transaction category.', 400);
+            $search = $request->query('search', '');
+            FleetLedger::check(is_string($search) && mb_strlen($search) <= 100, 'Search text is too long.', 400);
+
+            $dateBoundary = static function (mixed $value, bool $exclusiveEnd = false): ?int {
+                if ($value === null || $value === '') {
+                    return null;
+                }
+                FleetLedger::check(is_string($value) && preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $value),
+                    'Choose a valid transaction date.', 400);
+                $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, new \DateTimeZone('Asia/Manila'));
+                FleetLedger::check($date !== false && $date->format('Y-m-d') === $value,
+                    'Choose a valid transaction date.', 400);
+
+                return (int) $date->modify($exclusiveEnd ? '+1 day' : '0 day')->format('U') * 1000;
+            };
+            $from = $dateBoundary($request->query('from'));
+            $to = $dateBoundary($request->query('to'), true);
+            FleetLedger::check($from === null || $to === null || $from < $to,
+                'The transaction date range is invalid.', 400);
+
+            $member = $this->normalizeExpiredPremium($member, $now);
+            $state = FleetLedger::decodeState($member->portfolio);
+            $moves = DB::table('movements')
+                ->leftJoin('audit', 'audit.operation', '=', 'movements.operation')
+                ->where('movements.member', $member->id)
+                ->orderByDesc('movements.id')
+                ->get([
+                    'movements.id',
+                    'movements.label',
+                    'movements.amount',
+                    'movements.at',
+                    'audit.ref',
+                ])->all();
+            $subscriptions = DB::table('bot_subscriptions')->where('member', $member->id)->get()->all();
+            $entries = FleetLedger::transactions($state, $moves, $now, $subscriptions);
+            $needle = mb_strtolower(trim($search));
+            $filtered = array_values(array_filter($entries, static function (array $entry) use ($category, $needle, $from, $to): bool {
+                $label = (string) ($entry['label'] ?? '');
+                $amount = (int) ($entry['amount'] ?? 0);
+                $at = (int) ($entry['at'] ?? 0);
+                $ref = (string) ($entry['ref'] ?? '');
+
+                if ($category === 'credits' && ($amount <= 0 || str_starts_with($label, 'Top-up'))
+                    || $category === 'topups' && ! str_starts_with($label, 'Top-up')
+                    || $category === 'withdrawals' && ! str_starts_with($label, 'Withdrawal')) {
+                    return false;
+                }
+                if (($from !== null && $at < $from) || ($to !== null && $at >= $to)) {
+                    return false;
+                }
+
+                return $needle === '' || str_contains(mb_strtolower($label), $needle)
+                    || str_contains(mb_strtolower($ref), $needle);
+            }));
+            usort($filtered, static fn (array $left, array $right): int =>
+                ((int) ($right['at'] ?? 0) <=> (int) ($left['at'] ?? 0))
+                ?: strcmp((string) ($right['id'] ?? ''), (string) ($left['id'] ?? ''))
+            );
+            $totalCredits = array_sum(array_map(
+                static fn (array $entry): int => max(0, (int) ($entry['amount'] ?? 0)),
+                $filtered,
+            ));
+            $pageSize = 40;
+            $transactions = array_slice($filtered, $offset, $pageSize);
+            $nextOffset = $offset + count($transactions);
+
+            return response()->json([
+                'transactions' => $transactions,
+                'summary' => ['credits' => $totalCredits, 'count' => count($filtered)],
+                'nextOffset' => $nextOffset,
+                'hasMore' => $nextOffset < count($filtered),
+            ]);
+        }
+
         if ($view === 'mine') {
             FleetLedger::check(! (bool) $user->is_admin, 'Member account access required.', 403);
             $member = DB::table('members')->where('user_id', $user->id)->first();

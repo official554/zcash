@@ -53,6 +53,13 @@ const synced=(()=>{
   if(!Number.isSafeInteger(slot)||slot<0)throw Error('Choose a bot.')
   return api('?view=preview&slot='+encodeURIComponent(slot))
  }
+ async function transactions(filters={}){
+  const query=new URLSearchParams({view:'transactions'})
+  for(const [key,value] of Object.entries(filters)){
+   if(value!==undefined&&value!==null&&value!=='')query.set(key,String(value))
+  }
+  return api('?'+query.toString())
+ }
  async function load(force){
   const stamp=++counter
   const latest=await api('?view=mine'+(!force&&data?'&revision='+encodeURIComponent(data.revision||''):''))
@@ -1131,5 +1138,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,confirmTopupRequest,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,updatePremiumPlan,buyBotSubscription,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,offerLegacyImport,showLegacyImportChoices,reviewLegacyImport,importLegacyProfile,dismissLegacyImport,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,confirmTopupRequest,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,updatePremiumPlan,buyBotSubscription,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,transactions,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,offerLegacyImport,showLegacyImportChoices,reviewLegacyImport,importLegacyProfile,dismissLegacyImport,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

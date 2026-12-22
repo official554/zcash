@@ -16,6 +16,37 @@ final class FleetFlowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_member_activity_api_returns_paginated_transactions_with_full_times_and_filters(): void
+    {
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'claim',
+            'account' => $member['id'],
+            'version' => $member['version'],
+        ])->assertOk();
+
+        $page = $this->getJson('/api/fleet?view=transactions&category=credits')
+            ->assertOk()
+            ->assertJsonPath('summary.count', 2)
+            ->assertJsonPath('transactions.0.label', 'Check-in reward')
+            ->assertJsonPath('hasMore', false)
+            ->json();
+        $this->assertGreaterThan(0, $page['transactions'][0]['amount']);
+        $this->assertGreaterThan(0, $page['transactions'][0]['at']);
+        $ids = array_map('strval', array_column($page['transactions'], 'id'));
+        $this->assertCount(count(array_unique($ids)), $ids);
+        $this->getJson('/api/fleet?view=transactions&category=topups')
+            ->assertOk()
+            ->assertJsonPath('summary.count', 0);
+
+        $this->getJson('/api/fleet?view=transactions&category=unsupported')->assertStatus(400);
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $this->getJson('/api/fleet?view=transactions')->assertForbidden();
+    }
+
     public function test_referral_registration_page_has_social_share_metadata(): void
     {
         $invite = 'AB12CD34EF56';
