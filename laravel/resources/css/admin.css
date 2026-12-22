@@ -145,3 +145,34 @@ button.mobile{display:none}
 
 button.metric:nth-child(4){border-color:#705737}
 dialog{background:var(--panel)}
+nav a.admin-promotions-link{width:100%;justify-content:flex-start;gap:13px;min-height:48px;border:0;color:#c8c8cd}
+.promotion-manager{max-width:980px;margin:0 auto;padding:32px clamp(16px,4vw,36px) 60px}
+.promotion-toolbar{align-items:flex-start;margin-bottom:24px}
+.promotion-toolbar h1{margin-top:12px}
+.promotion-toolbar p{margin-top:6px;color:var(--muted)}
+.promotion-back{background:transparent;border:0;padding:4px 0;color:var(--blue)}
+.promotion-editor,.promotion-list{margin-top:18px}
+.promotion-editor form{padding:0 20px 20px}
+.promotion-editor textarea{resize:vertical}
+.promotion-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.promotion-publish{display:flex;align-items:center;gap:10px}
+.promotion-publish input{width:18px;height:18px;min-height:0;accent-color:var(--blue)}
+.promotion-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 22px}
+.promotion-row+.promotion-row{border-top:1px solid var(--line)}
+.promotion-row-copy{display:grid;gap:5px;flex:1}
+.promotion-row-copy .between{align-items:center}
+.promotion-row-copy p{white-space:pre-wrap}
+.promotion-row-actions{display:flex;flex-wrap:wrap;gap:8px}
+.promotion-row-actions form{margin:0}
+.promotion-edit{position:relative}
+.promotion-edit summary{cursor:pointer;display:inline-flex;align-items:center;min-height:43px;padding:10px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:14px;font-weight:700}
+.promotion-edit[open]{position:absolute;z-index:3;inset:auto 14px 14px 14px;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--surf);box-shadow:0 12px 36px #0009}
+.promotion-edit[open] summary{margin-bottom:12px}
+.promotion-edit form{margin:0}
+.promotion-edit textarea{resize:vertical}
+@media(max-width:600px){
+ .promotion-manager{padding:18px 14px 36px}
+ .promotion-dates{grid-template-columns:1fr}
+ .promotion-row{align-items:flex-start;flex-direction:column;padding:15px}
+ .promotion-row-actions{width:100%}
+}

@@ -893,7 +893,7 @@ function scrollPerks(){
  })
 }
 function dashboardHeader(){
- const title=page?'<h1>'+['','Miner Station','My team','Me'][page]+'</h1>':wordmark
+ const title=page?'<h1>'+['','Miner Station','My team','My Account'][page]+'</h1>':wordmark
  const primary=page===3?'<button class="me-helper" type="button" aria-label="Open Zcash help" onclick="fleetProfile.support()"><img src="pilot.svg" alt=""></button>':page===1?btn(icon(1)+'My Crew · '+s.fleet.length,'fleet()','show-fleet'):btn(icon(4)+(s.hideBalance?'••••••':money(s.balance)),'wallet()','wallet')
  const bell=btn('<img class="header-notification-icon" src="notification.png?v=bell-1" alt="">'+(s.read?'':'<span class="badge unread-dot" aria-hidden="true"></span>'),'messages()','round')
   .replace('<button','<button aria-label="'+(s.read?'Messages':'Unread messages')+'"')
@@ -1113,7 +1113,7 @@ async function copyLink(el){
 }
 function edit(){pop('Edit profile','<input aria-label="Display name" maxlength="18" value="'+s.name+'">'+btn('Save','renamePilot()','primary'))}
 function renamePilot(){if(synced.active)return synced.act('rename',{name:$('dialog input').value});s.name=$('dialog input').value.replace(/[^a-zA-Z0-9 _-]/g,'').trim()||'Pilot';save();modal.close();render()}
-function messages(){s.read=true;save();render();pop('Messages','<h3>Welcome to Zcash</h3><p>Use gift code ZCASH for ₱300 in credits.</p><h3>Fleet guide</h3><p>Each bot posts loutput every 24 hours after activation for up to 60 cycles. Your profile saves your fleet and credits.</p>')}
+function messages(){s.read=true;save();render();pop('Messages','<h3>Welcome to Zcash</h3><p>Your wallet figures and bot activity are app-generated estimates.</p><h3>Fleet guide</h3><p>Each active bot can add an estimated daily credit for up to 60 cycles. These credits are not mining output or earnings.</p>')}
 
 var lastView, pageMotion
 let navScrollTarget=null,navScrollCleanup=null,navLastTop=0,navDirectionDistance=0
@@ -1190,7 +1190,7 @@ function render(){
  document.body.classList.toggle('miner-dashboard',minerStation)
  $('header').classList.toggle('home-header',homeDashboard)
  document.body.classList.toggle('profile-view',me)
- document.title=me?'Me · ZEC worker':'ZEC worker'
+ document.title=me?'My Account · ZEC worker':'ZEC worker'
  setupBottomNavScroll()
  if(viewChanged)resetBottomNav()
  if(selected>=0){stopCurrentEarned();return details(selected)}

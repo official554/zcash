@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FleetController;
+use App\Http\Controllers\PromotionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -72,5 +73,23 @@ Route::get('/admin', function () {
 
     return view('admin');
 })->middleware('auth');
+Route::get('/admin/promotions', [PromotionController::class, 'index'])
+    ->middleware('auth')
+    ->name('admin.promotions');
+Route::post('/admin/promotions', [PromotionController::class, 'store'])
+    ->middleware('auth')
+    ->name('admin.promotions.store');
+Route::put('/admin/promotions/{promotion}', [PromotionController::class, 'update'])
+    ->middleware('auth')
+    ->whereUuid('promotion')
+    ->name('admin.promotions.update');
+Route::post('/admin/promotions/{promotion}/toggle', [PromotionController::class, 'toggle'])
+    ->middleware('auth')
+    ->whereUuid('promotion')
+    ->name('admin.promotions.toggle');
+Route::delete('/admin/promotions/{promotion}', [PromotionController::class, 'destroy'])
+    ->middleware('auth')
+    ->whereUuid('promotion')
+    ->name('admin.promotions.destroy');
 
 require __DIR__.'/gridbot-web.php';

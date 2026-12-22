@@ -129,6 +129,22 @@ final class FleetController
                 ->orderBy('starts_at')
                 ->get()
                 ->all();
+            $promotionNow = now('UTC');
+            $promotions = DB::table('promotions')
+                ->where('active', true)
+                ->where(static fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', $promotionNow))
+                ->where(static fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', $promotionNow))
+                ->orderBy('created_at')
+                ->get(['id', 'title', 'message', 'kind', 'updated_at']);
+            $promotionRevision = hash('sha256', $promotions
+                ->map(static fn ($promotion) => $promotion->id.':'.$promotion->updated_at)
+                ->implode('|'));
+            $promotionItems = $promotions->map(static fn ($promotion) => [
+                'id' => $promotion->id,
+                'title' => $promotion->title,
+                'message' => $promotion->message,
+                'kind' => $promotion->kind,
+            ])->values()->all();
 
             $referralCount = DB::table('users')->where('referred_by_id', $user->id)->count();
             $requestRevision = DB::table('requests')->where('member', $member->id)
@@ -153,6 +169,7 @@ final class FleetController
                 $movementRevision->total.'-'.$movementRevision->latest,
                 $applicationRevision->total.'-'.$applicationRevision->latest,
                 $auditRevision->total.'-'.$auditRevision->latest,
+                $promotionRevision,
                 hash('sha256', implode('|', array_map(
                     static fn ($subscription) => $subscription->id.':'.(
                         (int) $subscription->starts_at <= $now && (int) $subscription->expires_at > $now ? '1' : '0'
@@ -166,7 +183,11 @@ final class FleetController
 
             $detail = $this->memberDetail($member, $now, $user, $referralCount, $botSubscriptions);
 
-            return response()->json($detail + ['revision' => $revision, 'admin' => (bool) $user->is_admin]);
+            return response()->json($detail + [
+                'revision' => $revision,
+                'admin' => (bool) $user->is_admin,
+                'promotions' => $promotionItems,
+            ]);
         }
 
         if ($view === 'qr') {

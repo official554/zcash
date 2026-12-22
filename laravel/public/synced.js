@@ -61,6 +61,7 @@ const synced=(()=>{
   data=latest
   put(flag,data.id)
   s=data.pilot
+  s.promotions=Array.isArray(data.promotions)?data.promotions:[]
   try{const prefs=JSON.parse(get('fleet.ui.'+data.id));s.read=!!prefs?.read;s.hideBalance=!!prefs?.hideBalance}catch{}
   return true
  }
@@ -520,7 +521,6 @@ const synced=(()=>{
    plan+
    '<div class="premium-wallet-balance"><span>Available wallet balance</span><strong>'+money(balance)+'</strong></div>'+
    (bots.length?'<button type="button" class="link" onclick="synced.topupForm()">Top up wallet</button>':'')+
-   '<small>Hash rate and credits shown are estimates, not actual mining output or earnings. Subscriptions do not guarantee income. The CPU slider is not increased automatically.</small>'+
    '</div>')
   if(selected)updatePremiumPlan(selected.unit)
  }

@@ -6,20 +6,31 @@ const profile=(()=>{
   eye:'M2 12Q6 5 12 5t10 7q-4 7-10 7T2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
   hidden:'m3 3 18 18M8 6q2-1 4-1 6 0 10 7l-3 4M5 8l-3 4q4 7 10 7l4-1m-6-8q-2 5 4 4',
   topup:'M12 3v17m-7-7 7 7 7-7', withdraw:'M12 21V4m-7 7 7-7 7 7',
-  next:'m9 5 7 7-7 7',exit:'M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5',
+  next:'m9 5 7 7-7 7',prev:'m15 5-7 7 7 7',exit:'M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5',
   home:'M12 2v3M9 8h6a7 7 0 1 1 0 14H9A7 7 0 1 1 9 8Zm0 4h6a3 3 0 1 1 0 6H9a3 3 0 1 1 0-6Zm1 3h.1m3.8 0h.1',
   bots:'M10 8V6a2 2 0 0 1 4 0v2M6 10a6 6 0 0 1 12 0v9H6ZM6 11a3 3 0 0 0-4 3v3a3 3 0 0 0 4 2m12-8a3 3 0 0 1 4 3v3a3 3 0 0 1-4 2m-8-6h.1m3.8 0h.1M3 22h18',
-  team:'M12 2a4 4 0 1 1 0 8 4 4 0 1 1 0-8ZM5 14a4 4 0 1 1 0 8 4 4 0 1 1 0-8Zm14 0a4 4 0 1 1 0 8 4 4 0 1 1 0-8ZM7 14l3-5m7 5-3-5m-5 9h6'
+  team:'M12 2a4 4 0 1 1 0 8 4 4 0 1 1 0-8ZM5 14a4 4 0 1 1 0 8 4 4 0 1 1 0-8Zm14 0a4 4 0 1 1 0 8 4 4 0 1 1 0-8ZM7 14l3-5m7 5-3-5m-5 9h6',
+  receipt:'M5 3h14v18l-3-2-4 2-4-2-3 2V3Zm3 5h8m-8 4h8m-8 4h5',
+  payout:'M3 6h18v13H3zM3 10h18m-14 5h5',
+  mail:'M3 5h18v14H3zM3 7l9 6 9-6',
+  support:'M4 13v-2a8 8 0 0 1 16 0v2M4 13H3v5h4v-5H4Zm16 0h1v5h-4v-5h3Zm-8 5h3',
+  privacy:'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-3-11 2 2 4-4',
+  about:'M12 8h.1M11 12h1v4h1m-1 6a10 10 0 1 0 0-20 10 10 0 1 0 0 20Z',
+  settings:'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8Zm0-6v3m0 14v3m10-10h-3M5 12H2m17.1-7.1-2.1 2.1M7 17l-2.1 2.1M19.1 19.1 17 17M7 7 4.9 4.9',
+  bell:'M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4',
+  subscription:'M12 3v18m-6-6 6 6 6-6M5 4h14',
+  upgrade:'M4 19V5m0 14h16M7 15l4-5 3 2 5-7m-4 0h4v4',
+  announcement:'M4 12V8l14-4v16L4 16v-4m0 0h4l2 8h4l-2-8m8-3h2v6h-2'
  }
  const line=name=>`<svg viewBox="0 0 24 24" class="me-line" aria-hidden="true"><path d="${glyphs[name]}"/></svg>`
- const picture=name=>name==='checkin'?art('checkin',32):name==='gift'?art('gift-code',32):name==='lottery'?art('lottery',32):name==='team'?`<svg class="me-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs.team}"/></svg>`:name==='bell'?`<img class="me-art me-notification-icon" src="notification.png?v=bell-1" alt="" aria-hidden="true">`:`<svg class="me-art" viewBox="0 0 48 48" aria-hidden="true"><use href="icons/profile.svg#${name}"/></svg>`
+ const picture=name=>`<svg viewBox="0 0 24 24" class="me-menu-icon" aria-hidden="true"><path d="${glyphs[name]}"/></svg>`
  const menu=[
-  ['History',[['receipt','Top-up history',"activity('Top-up')"],['paper','Withdrawal history',"activity('Withdrawal')"]]],
-   ['Account',[['payout','Payout wallet','fleetProfile.payout()'],['mail','Messages','messages()']]],
-  ['Activities',[['checkin','Daily check-in','checkin()'],['lottery','Lucky capsules','spin()'],['gift','Gift code','gift()'],['team','My team','go(2)']]],
-  ['Services',[['support','Support','fleetProfile.support()'],['about','About Zcash','fleetProfile.about()']]],
-  ['Settings',[['key','Change password','account.changePassword()'],['bell','Browser notifications','fleetProfile.notifications()'],['edit','Edit profile','edit()'],['app','Get the app','fleetProfile.install()']]]
+  ['Transactions',[['receipt','Top-up History',"activity('Top-up')"],['withdraw','Withdrawal History',"activity('Withdrawal')"]]],
+  ['Account Management',[['payout','Payout Wallet','fleetProfile.payout()'],['mail','Messages','messages()'],['team','My Team','go(2)']]],
+  ['Support & Information',[['support','Customer Support','fleetProfile.support()'],['privacy','Security & Privacy','fleetProfile.securityPrivacy()'],['about','About Zcash','fleetProfile.about()']]],
+  ['Settings',[['settings','Account Settings','edit()'],['bell','Notifications','fleetProfile.notifications()'],['exit','Sign Out','account.leave()']]]
  ]
+ let promotionIndex=0
  function navigation(){
   const card='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="22" height="18" rx="4" fill="currentColor"/><circle cx="8" cy="10" r="3" fill="var(--blue)"/><path d="M14 9h5m-5 3h4M6 16h12" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"/></svg>'
   return ['Home','Bots','Team','Me'].map((title,i)=>`<button type="button" onclick="go(${i})" ${i===3?'class="active" aria-current="page"':''}>${i===3?card:line(title.toLowerCase())}${title}</button>`).join('')
@@ -44,6 +55,38 @@ const profile=(()=>{
   const digits=(Math.abs(hash)%100000000).toString().padStart(8,'0')
   return digits.slice(0,4)+' '+digits.slice(4)
  }
+ function escapeHtml(value){
+  return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+ }
+ function promotionKind(kind){
+  if(kind==='subscription')return {title:'SUBSCRIPTION OFFER',icon:'subscription',action:'Explore subscription'}
+  if(kind==='worker_upgrade')return {title:'WORKER UPGRADE',icon:'upgrade',action:'Browse workers'}
+  return {title:'ANNOUNCEMENT',icon:'announcement',action:'Read announcement'}
+ }
+ function promotionAction(index){
+  const promotion=s?.promotions?.[index]
+  if(!promotion)return
+  if(modal.open)modal.close()
+  if(promotion.kind==='subscription')return synced.openPremium()
+  if(promotion.kind==='worker_upgrade')return go(1)
+  pop(escapeHtml(promotion.title),'<p>'+escapeHtml(promotion.message)+'</p>')
+ }
+ function viewOffers(){
+  const promotions=Array.isArray(s?.promotions)?s.promotions:[]
+  if(!promotions.length)return
+  const items=promotions.map((promotion,index)=>{
+   const kind=promotionKind(promotion.kind)
+   return '<article class="me-offer-detail"><small>'+kind.title+'</small><h3>'+escapeHtml(promotion.title)+'</h3><p>'+escapeHtml(promotion.message)+'</p>'+
+    btn(kind.action,'fleetProfile.promotionAction('+index+')','primary')+'</article>'
+  }).join('')
+  pop('Available offers','<div class="me-offer-details">'+items+'</div>')
+ }
+ function stepPromotions(step){
+  const promotions=Array.isArray(s?.promotions)?s.promotions:[]
+  if(promotions.length<2)return
+  promotionIndex=(promotionIndex+step+promotions.length)%promotions.length
+  $('main').innerHTML=view()
+ }
  function zecBalance(){return window.fleetZecRate.format(s.balance)}
  function refresh(){
   if(synced.active)return synced.refresh(true)
@@ -60,13 +103,35 @@ const profile=(()=>{
  }
  function view(){
   const name=s.name.replace(/[^a-zA-Z0-9 _-]/g,'').trim()||'Pilot'
+  const promotions=Array.isArray(s.promotions)?s.promotions:[]
+  promotionIndex=promotions.length?promotionIndex%promotions.length:0
   const groups=menu.map(([title,items])=>`<div class="me-group">
     <h2 class="me-kicker">${title}</h2>
     <div class="me-list">${items.map(([image,label,action])=>btn(picture(image)+'<span>'+label+'</span>'+line('next'),action,'me-row')).join('')}</div>
    </div>`).join('')
+  const promotionSection=promotions.length?(()=>{
+   const slides=promotions.map((promotion,index)=>{
+    const kind=promotionKind(promotion.kind)
+    return `<article class="me-promo-slide" aria-hidden="${index!==promotionIndex}" ${index!==promotionIndex?'inert':''}>
+     <div class="me-promo-icon">${line(kind.icon)}</div>
+     <div class="me-promo-copy"><small>${kind.title}</small><h2>${escapeHtml(promotion.title)}</h2><p>${escapeHtml(promotion.message)}</p>
+      ${btn(kind.action,'fleetProfile.promotionAction('+index+')','me-promo-action')}
+     </div>
+    </article>`
+   }).join('')
+   const carousel=promotions.length>1?`<div class="me-promo-controls">
+    <div class="me-promo-dots">${promotions.map((_,index)=>`<button type="button" aria-label="Show promotion ${index+1}" aria-current="${index===promotionIndex?'true':'false'}" onclick="fleetProfile.stepPromotions(${index-promotionIndex})"></button>`).join('')}</div>
+    <div><button type="button" aria-label="Previous promotion" onclick="fleetProfile.stepPromotions(-1)">${line('prev')}</button><button type="button" aria-label="Next promotion" onclick="fleetProfile.stepPromotions(1)">${line('next')}</button></div>
+   </div>`:''
+   return `<section class="me-promotions" aria-label="Promotions and offers">
+    <div class="me-promo-heading"><div><small>CURATED FOR YOU</small><h2>Promotions &amp; Offers</h2></div><button type="button" class="me-view-offers" onclick="fleetProfile.viewOffers()">View Offers</button></div>
+    <div class="me-promo-viewport"><div class="me-promo-track" style="transform:translateX(-${promotionIndex*100}%)">${slides}</div></div>
+    ${carousel}
+   </section>`
+  })():''
   window.fleetZecRate.refresh()
   return `<div class="me-dashboard">
-   <section class="licence-card" aria-label="Pilot profile">
+   <section class="licence-card" aria-label="Estimated simulation wallet">
      <img class="card-art" src="card%20wallet.png" alt="" aria-hidden="true">
      <div class="pilot-card-balance">
       <span>ESTIMATED ZEC VALUE</span>
@@ -78,9 +143,10 @@ const profile=(()=>{
       <div><span>ACCOUNT ID</span><strong>${accountId()}</strong></div>
      </div>
     </section>
+   <p class="me-wallet-disclaimer">Simulation wallet · Estimated values only; not a payment card or Mastercard-issued product.</p>
+   ${promotionSection}
    <div class="me-groups">
     ${groups}
-    ${btn(line('exit')+'Log out','account.leave()','me-logout')}
    </div>
   </div>`
  }
@@ -170,15 +236,19 @@ const profile=(()=>{
    </div>`+btn('View my fleet','fleet()','primary'))
  }
  function about(){
-  pop('About Us',`<div class="me-about">
-   <aside><img src="pilot.svg" alt=""><p><strong>Zcash · Crypto mining bots</strong>
-    Credits have real ZEC value. Bot activity and ZEC rewards are real time mining data.</p></aside>
-   <p><strong>Zcash</strong> brings intelligent-bot concepts and Zcash (ZEC) together in one interactive experience.</p>
-   <p>Explore a fleet of specialized bots, each with distinct capabilities and performance levels. Their mining activity and ZEC rewards can be monitored on a personalized dashboard. This is live data.</p>
-   <p>Our mission is to make cryptocurrency automation simple, accessible, and transparent, allowing everyone to explore the digital economy through innovative technology.</p>
-   <p class="me-tagline"><strong>Zcash — <span>Intelligent Automation.</span> <span>Digital Possibilities.</span></strong></p>
+  pop('About Zcash',`<div class="me-about">
+   <aside><img src="pilot.svg" alt=""><p><strong>Zcash Fleet · Account center</strong>
+    This interface presents simulated wallet values and estimated activity.</p></aside>
+   <p>ZEC and PHP figures in this account center are estimates for the app experience. They do not represent on-chain funds or guaranteed earnings.</p>
+   <p>The wallet artwork is a visual account card only. It is not a payment card or a Mastercard-issued product.</p>
+   <p class="me-tagline"><strong>Explore the simulation and manage your account.</strong></p>
   </div>`+btn('Browse bots','go(1)','primary'))
   modal.scrollTop=0
+ }
+ function accountSettings(){edit()}
+ function securityPrivacy(){
+  pop('Security & Privacy','<p>Keep your password and PIN private. Sign out on shared devices. Wallet values shown here are simulated estimates, not payment-card funds.</p>'+
+   btn('Manage notifications','fleetProfile.notifications()','primary'))
  }
  let installRequest
  function isInstalledApp(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
@@ -210,6 +280,6 @@ const profile=(()=>{
   try{await navigator.clipboard.writeText(url);button.textContent='Link copied'}
   catch{pop('Zcash link','<input aria-label="App link" readonly>');$('dialog input').value=url;$('dialog input').select()}
  }
- return {view,navigation,refresh,payout,notifications,promptAfterLogin,promptInstalledNotifications,enableNotifications,disableNotifications,support,about,install,copyApp}
+ return {view,navigation,refresh,payout,notifications,promptAfterLogin,promptInstalledNotifications,enableNotifications,disableNotifications,support,about,accountSettings,securityPrivacy,viewOffers,promotionAction,stepPromotions,install,copyApp}
 })()
 window.fleetProfile=profile

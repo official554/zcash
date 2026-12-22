@@ -1266,3 +1266,130 @@ body:not(.account-page).miner-dashboard .bot-grid .info .primary:active{
  body:not(.account-page).miner-dashboard .bot-grid .catalog article,
  body:not(.account-page).miner-dashboard .bot-grid .info .primary{transition:none}
 }
+
+body.profile-view{
+ --ink:#f5f5f5;--muted:#92959b;--edge:#303238;--panel:#1c1f23;--raised:#25282d;
+ --blue:#ebc36b;--gold:#ebc36b;--tint:#302a1e;--surf:#111315;
+ background:#111315;color:#f5f5f5
+}
+body.profile-view>header{
+ position:sticky;top:0;z-index:20;height:auto;min-height:64px;
+ padding:env(safe-area-inset-top) 16px 0;background:#111315f5;
+ border-bottom:1px solid #303238;backdrop-filter:blur(14px)
+}
+body.profile-view>header h1{font:650 1.25rem/1.2 Sora,sans-serif;letter-spacing:-.03em}
+body.profile-view>header .header-tools{display:flex;align-items:center;gap:8px}
+body.profile-view>header .header-tools>button{
+ width:42px;height:42px;min-height:42px;padding:0;border:1px solid #303238;
+ border-radius:14px;background:#1c1f23;color:#ebc36b;box-shadow:none
+}
+body.profile-view>header .header-tools .me-helper{overflow:hidden}
+body.profile-view>header .me-helper img{width:36px;height:39px;transform:translateY(2px)}
+body.profile-view>main{
+ width:min(calc(100% - 32px),920px);max-width:920px;margin:20px auto 0;padding:0 0 calc(136px + env(safe-area-inset-bottom))
+}
+body.profile-view>nav{
+ position:fixed;top:auto;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ border:1px solid #303238;background:#1c1f23f5;color:#f5f5f5;
+ box-shadow:0 6px 20px #0005;backdrop-filter:blur(14px)
+}
+body.profile-view>nav button:not(.active){color:#92959b}
+body.profile-view>nav button.active{color:#ebc36b}
+.me-dashboard{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+body.profile-view .licence-card{border:0;border-radius:0;background:none;box-shadow:none}
+.licence-card{
+ width:100%;max-width:620px;margin:0 auto;padding:0;aspect-ratio:2548 / 1600;
+ overflow:hidden;border:0;border-radius:0;background:none;color:white;box-shadow:none
+}
+.card-art{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;filter:none}
+.pilot-card-balance{left:9.5%;top:47%}
+.pilot-card-details{left:9.5%;right:8.5%;bottom:11%;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pilot-card-details div:nth-child(2){margin-left:16%}
+.me-wallet-disclaimer{
+ width:min(100%,620px);margin:-10px auto 0;color:#92959b;font-size:.74rem;line-height:1.45;text-align:center
+}
+.me-promotions{
+ width:min(100%,620px);margin:0 auto;padding:16px;border:1px solid #39352c;border-radius:20px;
+ background:#1c1f23;color:#f5f5f5
+}
+.me-promo-heading,.me-promo-controls,.me-promo-controls>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.me-promo-heading>div>small,.me-promo-copy>small,.me-offer-detail>small{
+ color:#ebc36b;font-size:.67rem;font-weight:750;letter-spacing:.1em
+}
+.me-promo-heading h2{margin-top:3px;font:650 1rem/1.3 Sora,sans-serif}
+.me-view-offers{min-height:36px;padding:5px 10px;border:1px solid #5b4c2b;border-radius:12px;background:#25282d;color:#ebc36b;font-size:.78rem}
+.me-promo-viewport{overflow:hidden;margin-top:12px}
+.me-promo-track{display:flex;transition:transform .28s ease}
+.me-promo-slide{display:flex;flex:0 0 100%;gap:13px;align-items:flex-start;min-width:0}
+.me-promo-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid #574a2e;border-radius:13px;color:#ebc36b;background:#25282d}
+.me-promo-icon .me-line{width:20px;height:20px}
+.me-promo-copy{min-width:0;flex:1}
+.me-promo-copy h2{margin:2px 0 3px;font:650 1rem/1.35 Sora,sans-serif}
+.me-promo-copy p,.me-offer-detail p{color:#92959b;font-size:.84rem;line-height:1.45;white-space:pre-line}
+.me-promo-action{min-height:34px;margin-top:9px;padding:5px 10px;border:1px solid #5b4c2b;border-radius:11px;background:transparent;color:#ebc36b;font-size:.78rem}
+.me-promo-controls{margin-top:8px}
+.me-promo-controls>div:last-child{gap:6px}
+.me-promo-controls button{display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0;border:1px solid #303238;border-radius:11px;background:#25282d;color:#ebc36b}
+.me-promo-controls button .me-line{width:17px;height:17px}
+.me-promo-dots{justify-content:flex-start!important}
+.me-promo-dots button{width:7px;height:7px;min-height:7px;padding:0;border:0;border-radius:99px;background:#55585e}
+.me-promo-dots button[aria-current=true]{width:19px;background:#ebc36b}
+.me-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.me-group .me-kicker{margin:0 0 8px 4px;color:#92959b;font-size:.7rem;letter-spacing:.12em}
+.me-list{
+ overflow:hidden;border:1px solid #303238;border-radius:20px;background:#1c1f23;box-shadow:none
+}
+.me-list .me-row{
+ display:flex;width:100%;min-height:60px;align-items:center;justify-content:flex-start;gap:13px;
+ padding:0 16px;border:0;border-radius:0;background:transparent;color:#f5f5f5;box-shadow:none;
+ text-align:left;font-size:.9rem;font-weight:600;letter-spacing:0
+}
+.me-list .me-row+.me-row{border-top:1px solid #303238}
+body.profile-view .me-list .me-row:first-child,
+body.profile-view .me-list .me-row:last-child{border-radius:0}
+.me-list .me-row:hover,.me-list .me-row:focus-visible{background:#25282d}
+body.profile-view .me-list .me-row:active{transform:none;background:#25282d;box-shadow:none}
+.me-list .me-row .me-menu-icon{width:20px;height:20px;flex:none;fill:none;stroke:#ebc36b;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.me-list .me-row .me-line{width:16px;height:16px;margin-left:auto;color:#92959b}
+.me-line{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.me-offer-details{display:grid;gap:12px;margin:12px 0}
+.me-offer-detail{padding:14px;border:1px solid #303238;border-radius:16px;background:#25282d}
+.me-offer-detail h3{margin:4px 0;font:650 1rem/1.35 Sora,sans-serif}
+.me-offer-detail .primary{margin-top:10px}
+body.profile-view dialog{
+ border:1px solid #303238;border-radius:20px;background:#1c1f23;color:#f5f5f5;
+ box-shadow:0 16px 40px #0007
+}
+body.profile-view dialog>div.row:first-child>.link{background:#25282d;color:#f5f5f5}
+body.profile-view dialog:has(> .me-about)>.row{background:#1c1f23}
+body.profile-view .me-help details{border-color:#303238}
+body.profile-view .me-about aside{background:#25282d}
+body.profile-view .me-about aside strong,body.profile-view .me-about .me-tagline{color:#ebc36b}
+@media(min-width:941px){
+ body.profile-view>header{padding-left:max(16px,calc((100% - 920px)/2));padding-right:max(16px,calc((100% - 920px)/2))}
+ body.profile-view .me-dashboard{gap:18px}
+}
+@media(max-width:940px){
+ body.profile-view>header{min-height:calc(60px + env(safe-area-inset-top));padding-right:max(16px,calc((100% - 620px)/2));padding-left:max(16px,calc((100% - 620px)/2))}
+ body.profile-view>main{width:min(calc(100% - 32px),620px);margin-top:14px;padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+ body.profile-view>nav{
+  width:min(calc(100% - 32px),495px);bottom:calc(18px + env(safe-area-inset-bottom));gap:0;padding:5px
+ }
+ body.profile-view>nav button{height:56px;min-height:56px}
+ .me-groups{grid-template-columns:1fr}
+}
+@media(max-width:395px){
+ body.profile-view>header{padding-right:16px;padding-left:16px}
+ body.profile-view>main{width:calc(100% - 32px)}
+ body.profile-view>nav{width:calc(100% - 22px);bottom:calc(10px + env(safe-area-inset-bottom))}
+ .me-promotions{padding:14px}
+ .me-promo-slide{gap:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .licence-card{animation:wallet-card-enter .42s cubic-bezier(.2,.8,.25,1) both}
+ @keyframes wallet-card-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(prefers-reduced-motion:reduce){
+ .me-promo-track{transition:none}
+ .licence-card{animation:none}
+}

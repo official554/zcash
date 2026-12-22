@@ -1,7 +1,7 @@
 'use client'
 import {useCallback,useEffect,useRef,useState, type ReactNode, type FormEvent} from 'react'
 import {LayoutDashboard, Wallet, Users, Bot, Activity, Bell, ArrowDownLeft, ArrowUpRight,
- LockKeyhole, Layers, RefreshCw, Menu, X, Search, ArrowRight, ChevronRight, Paperclip, LogOut, Plus,
+ LockKeyhole, Layers, RefreshCw, Menu, X, Search, ArrowRight, ChevronRight, Paperclip, LogOut, Plus, Megaphone,
  CheckCheck, ShieldCheck, Inbox, ArrowUpRightSquare, BadgeCheck, CircleAlert} from 'lucide-react'
 type Row=Record<string,any>
 const pages=[
@@ -277,7 +277,8 @@ export default function Dashboard(){
    <div className="between"><div className="logo"><span>Z</span>cash</div><button className="square mobile" aria-label="Close navigation" onClick={()=>setMenu(false)}><X/></button></div>
    <div className="eyebrow">Administration</div>
    <nav>{pages.map(([key,label,Icon])=><button key={key} aria-current={key===view?'page':undefined} onClick={()=>go(key)}><Icon/>{label}
-    {key==='alerts'&&d.unread>0?<em>{d.unread}</em>:key==='wallet'&&pending.length>0?<em>{pending.length}</em>:null}</button>)}</nav>
+    {key==='alerts'&&d.unread>0?<em>{d.unread}</em>:key==='wallet'&&pending.length>0?<em>{pending.length}</em>:null}</button>)}
+    <a className="admin-promotions-link" href="/admin/promotions"><Megaphone/>Promotions</a></nav>
    <footer><a href="/"><ArrowUpRightSquare/>Open simulator</a><a href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut/>Sign out</a>
     <div className="owner"><ShieldCheck/><div><b>Site owner</b><small>Administrator</small></div></div></footer>
   </aside>
