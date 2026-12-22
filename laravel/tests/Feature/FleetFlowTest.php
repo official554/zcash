@@ -799,6 +799,86 @@ final class FleetFlowTest extends TestCase
         Storage::disk('local')->assertExists('topup-qr/'.$request['id'].'.png');
     }
 
+    public function test_admin_can_manage_multiple_payment_qr_options_and_select_one_for_a_request(): void
+    {
+        Storage::fake('local');
+        $image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+Xyhk/wAAAABJRU5ErkJggg==';
+        $pilot = User::factory()->create();
+        $this->actingAs($pilot);
+        $this->postFleet(['action' => 'signin'])->assertOk();
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'kind' => 'deposit',
+            'amount' => '300.00',
+            'channel' => 'InstaPay',
+        ])->assertOk();
+        $request = $this->getJson('/api/fleet?view=mine')->assertOk()->json()['requests'][0];
+
+        $this->postFleet(['action' => 'create_payment_qr', 'name' => 'Unauthorized QR', 'image' => $image])
+            ->assertForbidden();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+        $this->postFleet(['action' => 'create_payment_qr', 'name' => 'Main InstaPay', 'image' => $image])
+            ->assertOk()->assertJsonPath('action', 'Payment QR saved');
+        $this->postFleet(['action' => 'create_payment_qr', 'name' => 'Backup wallet', 'image' => $image])
+            ->assertOk()->assertJsonPath('action', 'Payment QR saved');
+        $options = $this->getJson('/api/fleet?view=summary')->assertOk()->json()['paymentQrs'];
+        $this->assertCount(2, $options);
+        $selected = collect($options)->firstWhere('name', 'Backup wallet');
+        $this->assertNotNull($selected);
+
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $this->postFleet([
+            'action' => 'use_payment_qr',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $request['id'],
+            'payment_qr_id' => $selected['id'],
+        ])->assertOk()->assertJsonPath('action', 'Saved payment QR sent');
+
+        $this->actingAs($pilot);
+        $qrResponse = $this->get('/api/fleet?view=qr&id='.$request['id'])
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+        $this->assertSame(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+Xyhk/wAAAABJRU5ErkJggg=='), $qrResponse->getContent());
+        $this->get('/api/fleet?view=payment-qr&id='.$selected['id'])->assertForbidden();
+        Storage::disk('local')->assertExists('payment-qr-library/'.$selected['id'].'.png');
+        Storage::disk('local')->assertExists('topup-qr/'.$request['id'].'.png');
+
+        $this->actingAs($admin);
+        $this->postFleet([
+            'action' => 'set_payment_qr_active',
+            'id' => $selected['id'],
+            'active' => false,
+        ])->assertOk()->assertJsonPath('action', 'Payment QR paused');
+        $this->assertFalse((bool) collect($this->getJson('/api/fleet?view=summary')->assertOk()->json()['paymentQrs'])
+            ->firstWhere('id', $selected['id'])['active']);
+
+        $this->actingAs($pilot);
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->postFleet([
+            'action' => 'request',
+            'account' => $member['id'],
+            'version' => $member['version'],
+            'kind' => 'deposit',
+            'amount' => '300.00',
+            'channel' => 'InstaPay',
+        ])->assertOk();
+        $secondRequest = $this->getJson('/api/fleet?view=mine')->assertOk()->json()['requests'][0];
+        $this->actingAs($admin);
+        $adminMember = $this->getJson('/api/fleet?view=member&id='.$member['id'])->assertOk()->json();
+        $this->postFleet([
+            'action' => 'use_payment_qr',
+            'member' => $member['id'],
+            'version' => $adminMember['version'],
+            'request' => $secondRequest['id'],
+            'payment_qr_id' => $selected['id'],
+        ])->assertStatus(409)->assertJsonPath('error', 'This payment QR option is no longer available.');
+    }
+
     public function test_saved_instapay_qr_cannot_be_used_for_other_payment_channels(): void
     {
         Storage::fake('local');

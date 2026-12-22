@@ -213,6 +213,22 @@ final class FleetController
 
         FleetLedger::check((bool) $user->is_admin, 'Admin access required.', 403);
 
+        if ($view === 'payment-qr') {
+            $id = $request->query('id');
+            FleetLedger::check(is_string($id) && Str::isUuid($id), 'Choose a saved payment QR.', 400);
+            $option = DB::table('payment_qr_codes')->where('id', $id)->first();
+            FleetLedger::check((bool) $option, 'Saved payment QR was not found.', 404);
+
+            $disk = Storage::disk(config('fleet.receipts_disk'));
+            FleetLedger::check($disk->exists($option->image), 'Saved payment QR file is unavailable.', 404);
+
+            return response($disk->get($option->image))
+                ->header('Content-Type', $disk->mimeType($option->image) ?: 'application/octet-stream')
+                ->header('Cache-Control', 'private, no-store')
+                ->header('Content-Security-Policy', "default-src 'none'; sandbox")
+                ->header('Content-Disposition', 'inline');
+        }
+
         if ($view === 'summary') {
             return response()->json($this->overview($user->id, $now));
         }
@@ -285,7 +301,10 @@ final class FleetController
         FleetLedger::check(is_string($body['key'] ?? null) && Str::isUuid($body['key']), 'A unique operation ID is required.');
 
         $user = $request->user();
-        $adminActions = ['adjust', 'grant', 'review', 'upload_qr', 'upload_default_qr'];
+        $adminActions = [
+            'adjust', 'grant', 'review', 'upload_qr', 'upload_default_qr', 'use_payment_qr',
+            'create_payment_qr', 'set_payment_qr_active',
+        ];
         $adminActions[] = 'configure_premium';
         $userActions = [
             'signin', 'rename', 'payout', 'claim', 'spin', 'gift', 'activate', 'request', 'transfer',
@@ -301,6 +320,10 @@ final class FleetController
 
         if ($body['action'] === 'configure_premium') {
             return $this->configurePremium($user->id, $body);
+        }
+
+        if (in_array($body['action'], ['create_payment_qr', 'set_payment_qr_active'], true)) {
+            return $this->managePaymentQr($user, $body, $user->id.':'.$body['key']);
         }
 
         if ($setting) {
@@ -376,7 +399,7 @@ final class FleetController
                         $reviewRequest = DB::table('requests')->where('id', $body['request'])->where('member', $member->id)->lockForUpdate()->first();
                     }
 
-                    if (in_array($body['action'], ['upload_qr', 'upload_default_qr'], true)) {
+                    if (in_array($body['action'], ['upload_qr', 'upload_default_qr', 'use_payment_qr'], true)) {
                         return $this->uploadTopupQr(
                             $member,
                             $user,
@@ -385,6 +408,7 @@ final class FleetController
                             $now,
                             $qrPath,
                             $body['action'] === 'upload_default_qr',
+                            $body['action'] === 'use_payment_qr' ? ($body['payment_qr_id'] ?? null) : null,
                         );
                     }
 
@@ -717,6 +741,64 @@ final class FleetController
         return response()->json(['action' => 'Premium settings saved']);
     }
 
+    private function managePaymentQr(object $user, array $body, string $operation): JsonResponse
+    {
+        if ($body['action'] === 'set_payment_qr_active') {
+            $id = $body['id'] ?? null;
+            FleetLedger::check(is_string($id) && Str::isUuid($id), 'Choose a saved payment QR.');
+            FleetLedger::check(is_bool($body['active'] ?? null), 'Choose whether the QR option is active.');
+            $option = DB::table('payment_qr_codes')->where('id', $id)->first();
+            FleetLedger::check((bool) $option, 'Saved payment QR was not found.', 404);
+            $updated = DB::table('payment_qr_codes')->where('id', $id)->update([
+                'active' => $body['active'],
+                'updated_by' => $user->id,
+                'updated_at' => now(),
+            ]);
+            FleetLedger::check($updated === 1, 'Payment QR option could not be updated.', 503);
+
+            return response()->json(['action' => $body['active'] ? 'Payment QR enabled' : 'Payment QR paused']);
+        }
+
+        $existing = DB::table('payment_qr_codes')->where('operation', $operation)->first();
+        if ($existing) {
+            return response()->json(['duplicate' => true, 'id' => $existing->id]);
+        }
+
+        $name = FleetLedger::field($body['name'] ?? null, 2, 80, 'QR label');
+        [$bytes, $mime] = $this->decodeImage($body['image'] ?? null);
+        $extension = match ($mime) {
+            'image/png' => 'png',
+            'image/jpeg' => 'jpg',
+            'image/webp' => 'webp',
+            default => '',
+        };
+        FleetLedger::check($extension !== '', 'Use a PNG, JPG or WebP QR image.');
+
+        $id = (string) Str::uuid();
+        $imagePath = 'payment-qr-library/'.$id.'.'.$extension;
+        $disk = Storage::disk(config('fleet.receipts_disk'));
+        FleetLedger::check($disk->put($imagePath, $bytes, ['visibility' => 'private']), 'Could not store the QR image.', 503);
+
+        try {
+            DB::table('payment_qr_codes')->insert([
+                'id' => $id,
+                'name' => $name,
+                'image' => $imagePath,
+                'active' => true,
+                'operation' => $operation,
+                'created_by' => $user->id,
+                'updated_by' => $user->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (Throwable $error) {
+            $disk->delete($imagePath);
+            throw $error;
+        }
+
+        return response()->json(['action' => 'Payment QR saved', 'id' => $id]);
+    }
+
     private function premiumSettings(): object
     {
         $settings = DB::table('premium_settings')->where('id', 1)->first();
@@ -784,6 +866,9 @@ final class FleetController
             'names' => FleetLedger::NAMES,
             'costs' => FleetLedger::COSTS,
             'premiumSettings' => $this->premiumSettings(),
+            'paymentQrs' => DB::table('payment_qr_codes')
+                ->orderByDesc('created_at')
+                ->get(['id', 'name', 'active', 'created_at']),
             'day' => FleetLedger::day($now),
             'key' => app(FleetPushNotifier::class)->publicKey(),
         ];
@@ -907,6 +992,7 @@ final class FleetController
         int $now,
         ?string &$qrPath,
         bool $useSavedQr = false,
+        mixed $paymentQrId = null,
     ): array
     {
         FleetLedger::check(is_string($body['request'] ?? null) && Str::isUuid($body['request']), 'Choose a payment request.');
@@ -922,7 +1008,22 @@ final class FleetController
         FleetLedger::check(! $request->qr_image, 'A QR code is already attached to this request.', 409);
 
         $image = $body['image'] ?? null;
-        if ($useSavedQr) {
+        $selectedQrName = '';
+        if ($paymentQrId !== null) {
+            FleetLedger::check(is_string($paymentQrId) && Str::isUuid($paymentQrId), 'Choose a saved payment QR.');
+            $savedOption = DB::table('payment_qr_codes')
+                ->where('id', $paymentQrId)
+                ->where('active', true)
+                ->first();
+            FleetLedger::check((bool) $savedOption, 'This payment QR option is no longer available.', 409);
+            $disk = Storage::disk(config('fleet.receipts_disk'));
+            FleetLedger::check($disk->exists($savedOption->image), 'Saved payment QR file is unavailable.', 404);
+            $mime = $disk->mimeType($savedOption->image);
+            $savedImage = $disk->get($savedOption->image);
+            FleetLedger::check(is_string($mime) && is_string($savedImage), 'Could not read the saved payment QR image.', 503);
+            $image = 'data:'.$mime.';base64,'.base64_encode($savedImage);
+            $selectedQrName = $savedOption->name;
+        } elseif ($useSavedQr) {
             FleetLedger::check($request->channel === 'InstaPay', 'The saved QR code is only available for InstaPay requests.', 409);
             $savedQrPath = resource_path('images/instapay-qr.png');
             FleetLedger::check(is_file($savedQrPath) && is_readable($savedQrPath), 'The saved InstaPay QR image is unavailable.', 503);
@@ -958,8 +1059,12 @@ final class FleetController
             'role' => 'Admin',
             'member' => $member->id,
             'version' => $version,
-            'action' => $request->kind === 'subscription' ? 'Premium payment QR uploaded' : 'Top-up QR uploaded',
-            'description' => 'Admin uploaded a QR image for the pending payment request',
+            'action' => $paymentQrId !== null
+                ? 'Saved payment QR sent'
+                : ($request->kind === 'subscription' ? 'Premium payment QR uploaded' : 'Top-up QR uploaded'),
+            'description' => $selectedQrName !== ''
+                ? 'Admin sent saved QR option: '.$selectedQrName
+                : 'Admin uploaded a QR image for the pending payment request',
             'amount' => 0,
             'ref' => $request->id,
             'at' => $now,
@@ -972,7 +1077,9 @@ final class FleetController
         FleetLedger::check($updatedMember === 1, 'Member record changed. Refresh and try again.', 409);
 
         return [
-            'action' => $request->kind === 'subscription' ? 'Payment QR uploaded' : 'QR uploaded',
+            'action' => $paymentQrId !== null
+                ? 'Saved payment QR sent'
+                : ($request->kind === 'subscription' ? 'Payment QR uploaded' : 'QR uploaded'),
             'value' => 0,
             'ref' => $request->id,
         ];

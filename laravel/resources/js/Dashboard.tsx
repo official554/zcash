@@ -2,11 +2,11 @@
 import {useCallback,useEffect,useRef,useState, type ReactNode, type FormEvent} from 'react'
 import {LayoutDashboard, Wallet, Users, Bot, Activity, Bell, ArrowDownLeft, ArrowUpRight,
  LockKeyhole, Layers, RefreshCw, Menu, X, Search, ArrowRight, ChevronRight, Paperclip, LogOut, Plus, Megaphone,
- CheckCheck, ShieldCheck, Inbox, ArrowUpRightSquare, BadgeCheck, CircleAlert} from 'lucide-react'
+ CheckCheck, ShieldCheck, Inbox, ArrowUpRightSquare, BadgeCheck, CircleAlert, QrCode} from 'lucide-react'
 type Row=Record<string,any>
 const pages=[
  ['overview','Dashboard',LayoutDashboard],['wallet','Wallet',Wallet],['bots','Bot activations',Bot],
- ['members','Members',Users],['audit','Audit log',Activity],['alerts','Notifications',Bell]
+ ['members','Members',Users],['audit','Audit log',Activity],['alerts','Notifications',Bell],['qrs','Payment QR codes',QrCode]
 ] as const
 const photos=['sprout','scout','spark','bolt','mechanic','navigator','guardian','captain']
 const format=new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',minimumFractionDigits:2})
@@ -74,7 +74,7 @@ export default function Dashboard(){
  const [busy,setBusy]=useState(false),[refreshing,setRefreshing]=useState(false),[formError,setFormError]=useState('')
  const [more,setMore]=useState<Row[]>([]),[end,setEnd]=useState(false),[older,setOlder]=useState(false)
  const [selected,setSelected]=useState(''),[choice,setChoice]=useState(0),[funding,setFunding]=useState('free')
- const [qrFile,setQrFile]=useState<File|null>(null)
+ const [qrFile,setQrFile]=useState<File|null>(null),[qrOptionFile,setQrOptionFile]=useState<File|null>(null),[selectedQr,setSelectedQr]=useState('')
  const [direction,setDirection]=useState('credit')
  const stamp=useRef(0),detailStamp=useRef(0)
  const knownRequests=useRef<Set<string>|null>(null)
@@ -131,6 +131,7 @@ export default function Dashboard(){
  },[data])
  if(!data)return <main className="denied">{error?<><h2>Couldn’t load administration</h2><p role="alert">{error}</p><a href="/admin">Sign in again</a></>:<p role="status">Loading fleet records…</p>}</main>
  const d=data,members:Row[]=d.members,requests:Row[]=d.requests
+ const activePaymentQrs:Row[]=d.paymentQrs.filter((qr:Row)=>qr.active)
  const index=new Map(members.map(m=>[m.id,m]))
  const pending=requests.filter(r=>r.status==='pending'),deposits=pending.filter(r=>r.kind==='deposit'),withdrawals=pending.filter(r=>r.kind==='withdrawal')
  const match=(...fields:unknown[])=>fields.join(' ').toLowerCase().includes(search.trim().toLowerCase())
@@ -157,13 +158,14 @@ export default function Dashboard(){
   catch(e){if(detailStamp.current===idStamp)setFormError(problem(e))}
  }
  function receipt(r:Row){show('receipt',r.member,0,r)}
- async function uploadQr(useSaved=false){
-  if(!open?.request||!account||(!useSaved&&!qrFile)||busy)return
-  if(!useSaved&&qrFile&&qrFile.size>2*1024*1024){setFormError('Use a QR image up to 2 MB.');return}
+ async function uploadQr(useSaved=false,paymentQrId=''){
+  if(!open?.request||!account||(!useSaved&&!paymentQrId&&!qrFile)||busy)return
+  if(!useSaved&&!paymentQrId&&qrFile&&qrFile.size>2*1024*1024){setFormError('Use a QR image up to 2 MB.');return}
   setFormError('');setBusy(true)
   try{
-   const payload:Row={action:useSaved?'upload_default_qr':'upload_qr',member:account.id,version:account.version,request:open.request.id}
-   if(qrFile&&!useSaved){
+   const payload:Row={action:paymentQrId?'use_payment_qr':useSaved?'upload_default_qr':'upload_qr',member:account.id,version:account.version,request:open.request.id}
+   if(paymentQrId)payload.payment_qr_id=paymentQrId
+   if(qrFile&&!useSaved&&!paymentQrId){
     payload.image=await new Promise<string>((resolve,reject)=>{
      const reader=new FileReader()
      reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(Error('Could not read the QR image.'))
@@ -176,6 +178,34 @@ export default function Dashboard(){
    setQrFile(null)
    await reload()
   }catch(e){setFormError(problem(e));await reload()}
+  finally{setBusy(false)}
+ }
+ async function savePaymentQr(e:FormEvent<HTMLFormElement>){
+  e.preventDefault()
+  const form=e.currentTarget,fields=new FormData(form),name=String(fields.get('name')||'').trim()
+  if(!qrOptionFile){setFormError('Choose a QR image to save.');return}
+  if(qrOptionFile.size>2*1024*1024){setFormError('Use a QR image up to 2 MB.');return}
+  setFormError('');setBusy(true)
+  try{
+   const image=await new Promise<string>((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(Error('Could not read the QR image.'))
+    reader.onerror=()=>reject(Error('Could not read the QR image.'))
+    reader.readAsDataURL(qrOptionFile)
+   })
+   const response=await api('',{action:'create_payment_qr',name,image})
+   setNotice(response.action)
+   setQrOptionFile(null);form.reset();await reload()
+  }catch(e){setFormError(problem(e))}
+  finally{setBusy(false)}
+ }
+ async function setPaymentQrActive(qr:Row){
+  if(busy)return
+  setFormError('');setBusy(true)
+  try{
+   const response=await api('',{action:'set_payment_qr_active',id:qr.id,active:!qr.active})
+   setNotice(response.action);await reload()
+  }catch(e){setFormError(problem(e))}
   finally{setBusy(false)}
  }
  async function savePremiumSettings(e:FormEvent<HTMLFormElement>){
@@ -332,6 +362,22 @@ export default function Dashboard(){
     <small>{d.counts[i]} active</small>
     <button disabled={!members.length} onClick={()=>show('grant','',i)}>Grant or activate<ArrowRight/></button>
    </article>)}</div></>}
+  {view==='qrs'&&<section className="box">
+    <div className="heading"><h2>Saved payment QR options</h2></div>
+    <div className="qr-library-intro"><small>Save labeled QR codes here, then select one when responding to a pending payment request. QR images are stored privately and are only visible to administrators and the member receiving a request.</small></div>
+    <form className="qr-library-form" onSubmit={savePaymentQr}>
+     <label>Option label<input required name="name" maxLength={80} placeholder="e.g. InstaPay · Main account"/></label>
+     <label>QR image<input required type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{setQrOptionFile(e.target.files?.[0]||null);setFormError('')}}/></label>
+     <small>PNG, JPG or WebP up to 2 MB. Use a clear QR image and a label that helps you identify its payment destination.</small>
+     <button className="primary" type="submit" disabled={busy||!qrOptionFile}>{busy?'Saving…':'Save QR option'}</button>
+    </form>
+    {formError&&<p className="warning" role="alert">{formError}</p>}
+    <div className="qr-library-list">{d.paymentQrs.length?d.paymentQrs.map((qr:Row)=><article className="box qr-library-card" key={qr.id}>
+     <img src={'/api/fleet?view=payment-qr&id='+encodeURIComponent(qr.id)} alt={qr.name+' QR code'}/>
+     <div className="grow"><b>{qr.name}</b><small>{date(new Date(qr.created_at).getTime())}</small><Status state={qr.active?'active':'cancelled'}/></div>
+     <button disabled={busy} onClick={()=>void setPaymentQrActive(qr)}>{qr.active?'Pause option':'Enable option'}</button>
+    </article>):<Empty>No saved QR options yet. Add one above.</Empty>}</div>
+  </section>}
   {(view==='audit'||alerts)&&<>
    {alerts&&<DevicePush k={d.key}/>}
    <section className="box"><div className="heading between"><h2>{alerts?'Inbox · '+d.unread+' unread':'Account activity'}</h2>{alerts?<button disabled={!d.unread} onClick={markRead}><CheckCheck/>Mark all read</button>:null}</div>
@@ -371,6 +417,9 @@ export default function Dashboard(){
         ?<><label>Upload QR preview<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{setQrFile(e.target.files?.[0]||null);setFormError('')}}/></label>
          <small>PNG, JPG or WebP up to 2 MB. QR preview only; payment is handled outside this app.</small>
          {qrFile&&<button type="button" className="primary" disabled={busy} onClick={()=>void uploadQr()}>{busy?'Uploading…':'Upload QR to user'}</button>}
+         {activePaymentQrs.length>0&&<><label>Saved QR option<select aria-label="Saved payment QR option" value={activePaymentQrs.find((qr:Row)=>qr.id===selectedQr)?.id||activePaymentQrs[0].id} disabled={busy} onChange={e=>setSelectedQr(e.target.value)}>
+          {activePaymentQrs.map((qr:Row)=><option key={qr.id} value={qr.id}>{qr.name}</option>)}
+         </select></label><button type="button" className="qr-default" disabled={busy} onClick={()=>void uploadQr(false,activePaymentQrs.find((qr:Row)=>qr.id===selectedQr)?.id||activePaymentQrs[0].id)}>{busy?'Sending…':'Send selected QR to user'}</button></>}
          {open.request.channel==='InstaPay'&&<button type="button" className="qr-default" disabled={busy} onClick={()=>void uploadQr(true)}>{busy?'Sending…':'Use my InstaPay QR'}</button>}</>
         :<small>No QR upload is needed for this closed request.</small>}
      </div>}
