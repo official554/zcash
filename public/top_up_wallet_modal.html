@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZEC Credits - Top Up Modal</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        gold: {
+                            300: '#f7dfa4',
+                            400: '#f2c14e',
+                            500: '#eab949',
+                            600: '#d4a132',
+                        },
+                        dark: {
+                            950: '#0b0c0e',
+                            900: '#14161a',
+                            850: '#181a1f',
+                            800: '#1b1d23',
+                            700: '#262930',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Modal & Backdrop Transitions */
+        .modal-backdrop {
+            transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s ease;
+        }
+        .modal-card {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 28px 65px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.03);
+        }
+        .modal-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .modal-hidden .modal-card {
+            transform: scale(0.95) translateY(16px);
+            opacity: 0;
+        }
+
+        /* Warm Dark Bronze-Gold Preset Buttons */
+        .preset-bronze {
+            background: linear-gradient(180deg, rgba(186, 139, 48, 0.24) 0%, rgba(130, 96, 30, 0.20) 100%);
+            background-color: #292216;
+            border: 1px solid rgba(235, 185, 73, 0.28);
+            color: #f7dfa4;
+            border-radius: 13px;
+            transition: all 0.16s ease;
+        }
+        .preset-bronze:hover {
+            background: linear-gradient(180deg, rgba(205, 155, 56, 0.32) 0%, rgba(145, 108, 35, 0.26) 100%);
+            border-color: rgba(240, 193, 75, 0.52);
+        }
+        .preset-bronze:active {
+            transform: scale(0.97);
+        }
+        .preset-bronze.preset-active {
+            background: linear-gradient(180deg, rgba(224, 171, 64, 0.38) 0%, rgba(154, 113, 35, 0.30) 100%);
+            border: 1.5px solid #f0c14b;
+            color: #fff3d1;
+            box-shadow: 0 0 14px rgba(240, 193, 75, 0.22);
+        }
+
+        /* 6-Tile White Payment Method Buttons */
+        .pay-tile {
+            background: #ffffff;
+            border-radius: 11px;
+            border: 2.5px solid transparent;
+            transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+            user-select: none;
+        }
+        .pay-tile:hover {
+            transform: translateY(-1px);
+        }
+        .pay-tile:active {
+            transform: scale(0.96);
+        }
+        .pay-tile.tile-selected {
+            border-color: #f0c14b;
+            box-shadow: 0 0 0 1px rgba(240, 193, 75, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45);
+        }
+
+        /* On-Screen Numeric Keypad Buttons */
+        .keypad-btn {
+            background: #1b1d23;
+            border: 1px solid #2a2d36;
+            border-radius: 13px;
+            height: 44px;
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 500;
+            transition: background-color 0.12s ease, transform 0.08s ease, border-color 0.12s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .keypad-btn:hover {
+            background: #23262e;
+            border-color: #363a45;
+        }
+        .keypad-btn:active,
+        .keypad-btn.key-pressed {
+            background: #2c303a;
+            border-color: rgba(240, 193, 75, 0.45);
+            transform: scale(0.96);
+        }
+
+        /* Animated Gold Success Checkmark */
+        @keyframes drawCheck {
+            0% { stroke-dashoffset: 48; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .animate-check {
+            stroke-dasharray: 48;
+            stroke-dashoffset: 48;
+            animation: drawCheck 0.45s cubic-bezier(0.65, 0, 0.45, 1) 0.12s forwards;
+        }
+
+        /* Subtle shake when trying to review out-of-range amount */
+        @keyframes subtleShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-3px); }
+        }
+        .shake-feedback {
+            animation: subtleShake 0.32s ease-in-out;
+        }
+
+        /* Custom subtle dark scrollbar for history view */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #14161a;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #2b2e37;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-[#0b0c0e] text-white font-sans antialiased min-h-screen flex flex-col relative overflow-x-hidden selection:bg-[#f2c14e]/25 selection:text-[#f7dfa4]">
+
+    <!-- Ambient Warm Gold Background Glow -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[540px] h-[340px] rounded-full bg-[#eab949]/[0.07] blur-[110px]"></div>
+        <div class="absolute bottom-0 right-1/4 w-[420px] h-[280px] rounded-full bg-[#b88628]/[0.05] blur-[120px]"></div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- UNDERLYING DARK WALLET DASHBOARD           -->
+    <!-- ========================================== -->
+    <header class="relative z-10 border-b border-[#1d2026] bg-[#0b0c0e]/85 backdrop-blur-md sticky top-0">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-b from-[#f5c857] to-[#d69f2a] flex items-center justify-center text-[#111215] font-extrabold text-sm shadow-sm shadow-[#eab949]/20">
+                    Z
+                </div>
+                <span class="font-bold text-white tracking-tight">ZEC Wallet</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#1a1d24] border border-[#2a2e38] text-[#9499a3]">Credits</span>
+            </div>
+
+            <button onclick="openTopUpModal('main')" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#111215] bg-[#f2c14e] hover:bg-[#f7ca5f] active:scale-[0.98] px-3.5 py-2 rounded-xl transition-all shadow-sm shadow-[#f2c14e]/15 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Top up</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="relative z-10 flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 flex flex-col items-center justify-center">
+        <!-- Dark Wallet Balance Card -->
+        <div class="w-full max-w-md bg-[#14161a] rounded-[24px] border border-[#262930] p-6 sm:p-7 shadow-2xl">
+            <div class="flex items-start justify-between mb-6">
+                <div>
+                    <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9499a3]">Available ZEC Credits</span>
+                    <div id="dashboardBalanceDisplay" class="text-3xl sm:text-4xl font-bold text-white mt-1.5 tracking-tight">
+                        ₱2,450.00
+                    </div>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-[#1b1e25] border border-[#2c303b] flex items-center justify-center text-[#eab949]">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
+                    </svg>
+                </div>
+            </div>
+
+            <div class="flex gap-3 pt-1">
+                <button onclick="openTopUpModal('main')" class="flex-1 h-12 inline-flex items-center justify-center gap-2 bg-[#f2c14e] hover:bg-[#f7ca5f] active:scale-[0.99] text-[#111215] font-bold rounded-[13px] transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5" />
+                    </svg>
+                    <span>Top up</span>
+                </button>
+                <button onclick="openTopUpModal('history')" class="px-4 h-12 inline-flex items-center justify-center gap-1.5 bg-[#1b1d23] hover:bg-[#23262e] border border-[#2a2d36] text-[#eab949] text-sm font-semibold rounded-[13px] transition-all cursor-pointer">
+                    <span>History</span>
+                </button>
+            </div>
+
+            <!-- Dashboard Recent Activity Preview -->
+            <div class="mt-6 pt-5 border-t border-[#22252c]">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8f949e]">Recent Top-ups</h3>
+                    <button onclick="openTopUpModal('history')" class="text-xs font-semibold text-[#eab949] hover:underline cursor-pointer">View all</button>
+                </div>
+                <div id="dashboardRecentList" class="space-y-2.5 text-sm"></div>
+            </div>
+        </div>
+
+        <p class="text-xs text-[#6f7480] mt-5 text-center">
+            Use the on-screen keypad, preset chips, or your physical keyboard. Press <kbd class="px-1.5 py-0.5 bg-[#181a1f] border border-[#282b33] rounded text-[#adb2bd] font-sans">Esc</kbd> to dismiss.
+        </p>
+    </main>
+
+
+    <!-- ===================================================== -->
+    <!-- ZEC CREDITS TOP-UP POP-CARD MODAL (Open by Default)   -->
+    <!-- ===================================================== -->
+    <div id="topUpModalBackdrop"
+         class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm overflow-y-auto"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modalHeaderTitle">
+
+        <!-- Centered Mobile-Proportioned Pop-Up Sheet -->
+        <div id="topUpModalCard"
+             class="modal-card relative w-full max-w-[410px] bg-[#14161a] border border-[#262930] rounded-[26px] px-4 pt-2.5 pb-4 my-auto select-none">
+
+            <!-- Top Drag Handle Pill -->
+            <div class="w-[38px] h-[4px] rounded-full bg-[#5b606d] mx-auto mb-3"></div>
+
+            <!-- Shared Modal Top Header Bar -->
+            <div class="flex items-center justify-between mb-3.5">
+                <!-- Left Rounded Square Gold-Bordered Back Button -->
+                <button type="button"
+                        id="modalBackBtn"
+                        onclick="handleModalBack()"
+                        aria-label="Go back"
+                        class="w-[38px] h-[38px] rounded-[11px] bg-[#1e2026] hover:bg-[#262932] active:scale-95 border-[1.5px] border-[#e8b949] flex items-center justify-center text-[#c9cdd6] transition-all cursor-pointer focus:outline-none">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+
+                <!-- Center Bold White Title -->
+                <h2 id="modalHeaderTitle" class="text-[19px] font-bold text-white tracking-tight">
+                    Top up
+                </h2>
+
+                <!-- Right Gold Close Button -->
+                <button type="button"
+                        onclick="closeTopUpModal()"
+                        aria-label="Close modal"
+                        class="w-[38px] h-[38px] rounded-[11px] hover:bg-[#1e2026] active:scale-95 flex items-center justify-center text-[#e8b949] transition-all cursor-pointer focus:outline-none">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- ====================================== -->
+            <!-- VIEW 1: MAIN TOP-UP ENTRY & KEYPAD     -->
+            <!-- ====================================== -->
+            <div id="viewMainTopUp">
+                <!-- Sub-header Row: Balance & Top-up History Link -->
+                <div class="flex items-center justify-between px-0.5 mb-3 text-[13.5px]">
+                    <span class="text-[#9499a3] font-medium">
+                        Balance <span id="modalSubheaderBalance" class="text-[#a5aab5]">₱2,450.00</span>
+                    </span>
+                    <button type="button"
+                            onclick="switchModalView('history')"
+                            class="text-[#eab949] hover:text-[#f5ca63] font-semibold transition-colors cursor-pointer focus:outline-none">
+                        Top-up history
+                    </button>
+                </div>
+
+                <!-- Inner ZEC Credits Card -->
+                <div id="zecCreditsCard" class="bg-[#181a1f] border border-[#282b33] rounded-[18px] px-[16px] py-[17px]">
+                    <!-- Centered Uppercase Label -->
+                    <div class="text-center">
+                        <span class="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9499a3]">
+                            ZEC CREDITS
+                        </span>
+
+                        <!-- Large Live Amount Display -->
+                        <div class="mt-1.5 flex items-baseline justify-center gap-0.5 overflow-hidden">
+                            <span class="text-[36px] sm:text-[40px] leading-none font-semibold text-[#787d87] select-none">₱</span>
+                            <span id="liveAmountDisplay" class="text-[40px] sm:text-[44px] leading-none font-extrabold text-white tracking-tight truncate">300</span>
+                        </div>
+
+                        <!-- Subtitle Range Indicator / Live Helper -->
+                        <p id="rangeIndicatorText" class="text-[12.5px] text-[#8f949e] mt-2 font-medium transition-colors">
+                            ₱300 to ₱50,000
+                        </p>
+                    </div>
+
+                    <!-- 3x2 Bronze-Gold Preset Amount Grid -->
+                    <div class="grid grid-cols-3 gap-2.5 mt-4">
+                        <button type="button" data-preset="300" onclick="selectPreset(300)" class="preset-bronze h-[42px] text-[13.5px] font-bold cursor-pointer focus:outline-none">
+                            ₱300
+                        </button>
+                        <button type="button" data-preset="800" onclick="selectPreset(800)" class="preset-bronze h-[42px] text-[13.5px] font-bold cursor-pointer focus:outline-none">
+                            ₱800
+                        </button>
+                        <button type="button" data-preset="1500" onclick="selectPreset(1500)" class="preset-bronze h-[42px] text-[13.5px] font-bold cursor-pointer focus:outline-none">
+                            ₱1,500
+                        </button>
+                        <button type="button" data-preset="3000" onclick="selectPreset(3000)" class="preset-bronze h-[42px] text-[13.5px] font-bold cursor-pointer focus:outline-none">
+                            ₱3,000
+                        </button>
+                        <button type="button" data-preset="5000" onclick="selectPreset(5000)" class="preset-bronze h-[42px] text-[13.5px] font-bold cursor-pointer focus:outline-none">
+                            ₱5,000
+                        </button>
+                        <button type="button" data-preset="8000" onclick="selectPreset(8000)" class="preset-bronze h-[42px] text-[13.5px] font-bold cursor-pointer focus:outline-none">
+                            ₱8,000
+                        </button>
+                    </div>
+
+                    <!-- 6-Tile Payment Method Selector Row -->
+                    <div class="mt-4 bg-[#131519] border border-[#282b33] rounded-[14px] p-[8px]">
+                        <div class="grid grid-cols-6 gap-1.5" role="radiogroup" aria-label="Select payment method">
+                            <!-- 1. InstaPay (Selected by default) -->
+                            <button type="button"
+                                    data-method-id="instapay"
+                                    data-method-name="InstaPay"
+                                    onclick="selectPaymentTile(this)"
+                                    title="InstaPay"
+                                    class="pay-tile tile-selected h-[46px] flex items-center justify-center px-1 cursor-pointer focus:outline-none">
+                                <span class="text-[10px] font-extrabold tracking-tight leading-none flex items-center">
+                                    <span class="text-[#182b59]">insta</span><span class="text-[#e1251b] italic">Pay</span>
+                                </span>
+                            </button>
+
+                            <!-- 2. VISA -->
+                            <button type="button"
+                                    data-method-id="visa"
+                                    data-method-name="VISA"
+                                    onclick="selectPaymentTile(this)"
+                                    title="VISA"
+                                    class="pay-tile h-[46px] flex items-center justify-center px-1 cursor-pointer focus:outline-none">
+                                <span class="text-[13px] font-extrabold italic tracking-tighter text-[#1a1f71] leading-none">
+                                    VISA
+                                </span>
+                            </button>
+
+                            <!-- 3. PayPal -->
+                            <button type="button"
+                                    data-method-id="paypal"
+                                    data-method-name="PayPal"
+                                    onclick="selectPaymentTile(this)"
+                                    title="PayPal"
+                                    class="pay-tile h-[46px] flex items-center justify-center px-1 cursor-pointer focus:outline-none">
+                                <div class="flex items-center gap-0.5">
+                                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none">
+                                        <path d="M7.2 3h6.6c3.1 0 5.1 1.6 4.7 4.6-.4 3.4-2.8 5.2-6.1 5.2H9.8L8.6 20H4.8L7.2 3z" fill="#003087"/>
+                                        <path d="M9.6 6.5h5.5c2.5 0 4.1 1.3 3.8 3.8-.3 2.8-2.3 4.3-5 4.3h-2.1l-1 6.4H7.6l2-14.5z" fill="#0079C1" fill-opacity="0.85"/>
+                                    </svg>
+                                    <span class="text-[9.5px] font-extrabold italic tracking-tight leading-none">
+                                        <span class="text-[#003087]">Pay</span><span class="text-[#0079c1]">Pal</span>
+                                    </span>
+                                </div>
+                            </button>
+
+                            <!-- 4. Apple Pay -->
+                            <button type="button"
+                                    data-method-id="applepay"
+                                    data-method-name="Apple Pay"
+                                    onclick="selectPaymentTile(this)"
+                                    title="Apple Pay"
+                                    class="pay-tile h-[46px] flex items-center justify-center px-1 cursor-pointer focus:outline-none">
+                                <div class="flex items-center gap-0.5 text-black">
+                                    <svg class="w-3 h-3 fill-current shrink-0 -mt-0.5" viewBox="0 0 170 170">
+                                        <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.13-1.9-14.34-6.08-3.69-3.03-7.61-7.81-11.77-14.34-5.16-8.08-9.36-17.42-12.59-28.01-3.23-10.59-4.85-20.55-4.85-29.88 0-11.49 2.87-20.99 8.61-28.49 5.74-7.5 13.06-11.38 21.97-11.63 4.48 0 9.69 1.38 15.63 4.12 5.94 2.75 9.77 4.16 11.49 4.24 1.35 0 5.56-1.64 12.63-4.92 7.07-3.28 13.03-4.68 17.88-4.2 13.32 1.08 23.34 6.33 30.06 15.75-11.97 7.26-17.85 17.42-17.64 30.48.21 10.17 4.02 18.63 11.43 25.38 5.1 4.65 11.12 7.53 18.06 8.64-1.45 4.54-3.14 8.94-5.07 13.2zM119.22 31.01c0 7.97-2.91 15.42-8.73 22.34-7.01 8.21-15.49 12.95-24.71 12.2-.17-.97-.26-2-.26-3.09 0-7.66 3.33-15.86 9.25-22.58 2.96-3.4 6.72-6.22 11.28-8.46 4.55-2.23 8.87-3.47 12.95-3.71.15 1.15.22 2.25.22 3.3z"/>
+                                    </svg>
+                                    <span class="text-[11px] font-bold tracking-tight leading-none">Pay</span>
+                                </div>
+                            </button>
+
+                            <!-- 5. Google Pay -->
+                            <button type="button"
+                                    data-method-id="gpay"
+                                    data-method-name="Google Pay"
+                                    onclick="selectPaymentTile(this)"
+                                    title="Google Pay"
+                                    class="pay-tile h-[46px] flex items-center justify-center px-1 cursor-pointer focus:outline-none">
+                                <div class="flex items-center gap-0.5">
+                                    <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24">
+                                        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.54-5.17 3.54-8.97z"/>
+                                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                                    </svg>
+                                    <span class="text-[11px] font-semibold text-[#5f6368] tracking-tight leading-none">Pay</span>
+                                </div>
+                            </button>
+
+                            <!-- 6. Venmo -->
+                            <button type="button"
+                                    data-method-id="venmo"
+                                    data-method-name="Venmo"
+                                    onclick="selectPaymentTile(this)"
+                                    title="Venmo"
+                                    class="pay-tile h-[46px] flex items-center justify-center px-1 cursor-pointer focus:outline-none">
+                                <span class="text-[10.5px] font-extrabold italic text-[#008cff] tracking-tight leading-none">
+                                    venmo
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom On-Screen Numeric Keypad (3x4 Grid) -->
+                <div class="grid grid-cols-3 gap-2.5 mt-3.5" aria-label="Numeric keypad">
+                    <button type="button" data-key="1" onclick="pressKeypad('1')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">1</button>
+                    <button type="button" data-key="2" onclick="pressKeypad('2')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">2</button>
+                    <button type="button" data-key="3" onclick="pressKeypad('3')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">3</button>
+
+                    <button type="button" data-key="4" onclick="pressKeypad('4')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">4</button>
+                    <button type="button" data-key="5" onclick="pressKeypad('5')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">5</button>
+                    <button type="button" data-key="6" onclick="pressKeypad('6')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">6</button>
+
+                    <button type="button" data-key="7" onclick="pressKeypad('7')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">7</button>
+                    <button type="button" data-key="8" onclick="pressKeypad('8')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">8</button>
+                    <button type="button" data-key="9" onclick="pressKeypad('9')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">9</button>
+
+                    <button type="button" data-key="." onclick="pressKeypad('.')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none pb-1">.</button>
+                    <button type="button" data-key="0" onclick="pressKeypad('0')" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">0</button>
+                    <button type="button" data-key="Backspace" onclick="pressKeypad('BACKSPACE')" aria-label="Backspace" class="keypad-btn flex items-center justify-center cursor-pointer focus:outline-none">
+                        <!-- Crisp Backspace Outline Icon matching screenshot -->
+                        <svg class="w-[22px] h-[18px] text-white" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M8.5 2H22C23.1046 2 24 2.89543 24 4V16C24 17.1046 23.1046 18 22 18H8.5L2 10L8.5 2Z" stroke-linejoin="round"/>
+                            <path d="M12.5 6.5L18.5 13.5M18.5 6.5L12.5 13.5" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Bottom Full-Width Warm Gold Primary CTA -->
+                <button type="button"
+                        id="reviewTopUpBtn"
+                        onclick="handleReviewTopUp()"
+                        class="mt-4 w-full h-[50px] rounded-[13px] bg-[#f2c14e] hover:bg-[#f7ca5f] active:scale-[0.99] text-[#111215] text-[15.5px] font-bold tracking-tight transition-all shadow-md shadow-[#f2c14e]/10 cursor-pointer focus:outline-none">
+                    Review top-up
+                </button>
+            </div>
+
+
+            <!-- ====================================== -->
+            <!-- VIEW 2: REVIEW TOP-UP CONFIRMATION     -->
+            <!-- ====================================== -->
+            <div id="viewReviewTopUp" class="hidden pt-1">
+                <div class="bg-[#181a1f] border border-[#282b33] rounded-[18px] p-5 text-center">
+                    <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9499a3]">
+                        YOU ARE TOPPING UP
+                    </span>
+                    <div class="mt-2 flex items-baseline justify-center gap-0.5">
+                        <span class="text-3xl font-semibold text-[#787d87]">₱</span>
+                        <span id="reviewAmountBig" class="text-4xl font-extrabold text-white tracking-tight">300.00</span>
+                    </div>
+                    <span class="inline-block mt-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#292216] border border-[#eab949]/30 text-[#f7dfa4]">
+                        + ZEC Credits Instant Deposit
+                    </span>
+
+                    <!-- Breakdown List -->
+                    <div class="mt-5 pt-4 border-t border-[#262932] space-y-3 text-[13.5px] text-left">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[#9499a3]">Payment method</span>
+                            <span id="reviewMethodBadge" class="font-semibold text-white px-2.5 py-0.5 rounded-md bg-[#22252e] border border-[#303440]">
+                                InstaPay
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[#9499a3]">Top-up amount</span>
+                            <span id="reviewAmountRow" class="font-semibold text-white">₱300.00</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[#9499a3]">Processing fee</span>
+                            <span class="font-semibold text-emerald-400">₱0.00</span>
+                        </div>
+                        <div class="pt-3 border-t border-[#262932] flex items-center justify-between">
+                            <span class="text-[#c5c9d1] font-medium">Balance after top-up</span>
+                            <span id="reviewNewBalanceRow" class="font-bold text-[#f2c14e] text-[15px]">₱2,750.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-[11.5px] text-[#787d87] text-center mt-3.5 px-2">
+                    Credits will be added immediately to your ZEC balance with zero transaction fees.
+                </p>
+
+                <div class="mt-4 space-y-2.5">
+                    <button type="button"
+                            id="confirmTopUpActionBtn"
+                            onclick="confirmAndExecuteTopUp()"
+                            class="w-full h-[50px] rounded-[13px] bg-[#f2c14e] hover:bg-[#f7ca5f] active:scale-[0.99] text-[#111215] text-[15.5px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer focus:outline-none">
+                        <span>Confirm top-up</span>
+                    </button>
+                    <button type="button"
+                            onclick="switchModalView('main')"
+                            class="w-full h-[44px] rounded-[13px] bg-[#1b1d23] hover:bg-[#23262e] border border-[#2a2d36] text-[#c9cdd6] text-sm font-semibold transition-all cursor-pointer focus:outline-none">
+                        Edit amount
+                    </button>
+                </div>
+            </div>
+
+
+            <!-- ====================================== -->
+            <!-- VIEW 3: SUCCESS CONFIRMATION SCREEN    -->
+            <!-- ====================================== -->
+            <div id="viewSuccessTopUp" class="hidden pt-2 pb-1 text-center">
+                <div class="bg-[#181a1f] border border-[#282b33] rounded-[18px] p-6">
+                    <div class="w-16 h-16 rounded-full bg-[#292216] border-2 border-[#f2c14e] text-[#f2c14e] flex items-center justify-center mx-auto mb-4 shadow-lg shadow-[#f2c14e]/15">
+                        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+                            <path id="goldSuccessCheck" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+
+                    <h3 class="text-xl font-bold text-white">Top-up Completed!</h3>
+                    <p class="text-[13px] text-[#9499a3] mt-1">
+                        Added <span id="successAmountLabel" class="text-[#f7dfa4] font-semibold">₱300.00</span> via <span id="successMethodLabel" class="text-white font-medium">InstaPay</span>
+                    </p>
+
+                    <div class="mt-5 p-3.5 rounded-[13px] bg-[#131519] border border-[#262932] flex items-center justify-between text-sm">
+                        <span class="text-[#9499a3]">Updated Balance</span>
+                        <span id="successUpdatedBalanceLabel" class="font-bold text-[#f2c14e] text-base">₱2,750.00</span>
+                    </div>
+                </div>
+
+                <div class="mt-4 grid grid-cols-2 gap-2.5">
+                    <button type="button"
+                            onclick="switchModalView('history')"
+                            class="h-[48px] rounded-[13px] bg-[#1b1d23] hover:bg-[#23262e] border border-[#2a2d36] text-[#eab949] text-sm font-semibold transition-all cursor-pointer focus:outline-none">
+                        View history
+                    </button>
+                    <button type="button"
+                            onclick="closeTopUpModal()"
+                            class="h-[48px] rounded-[13px] bg-[#f2c14e] hover:bg-[#f7ca5f] text-[#111215] text-sm font-bold transition-all cursor-pointer focus:outline-none">
+                        Done
+                    </button>
+                </div>
+            </div>
+
+
+            <!-- ====================================== -->
+            <!-- VIEW 4: IN-MODAL TOP-UP HISTORY VIEW   -->
+            <!-- ====================================== -->
+            <div id="viewHistoryTopUp" class="hidden pt-1">
+                <div class="flex items-center justify-between px-0.5 mb-3 text-xs">
+                    <span class="text-[#9499a3] font-medium uppercase tracking-wider">Recent PHP Transactions</span>
+                    <span id="historyCountBadge" class="px-2 py-0.5 rounded-full bg-[#1e2026] border border-[#2c303a] text-[#f7dfa4] font-semibold">3 records</span>
+                </div>
+
+                <div id="modalHistoryList" class="bg-[#181a1f] border border-[#282b33] rounded-[18px] p-3 max-h-[340px] overflow-y-auto custom-scroll divide-y divide-[#242730]">
+                    <!-- Dynamically populated PHP history items -->
+                </div>
+
+                <button type="button"
+                        onclick="switchModalView('main')"
+                        class="mt-4 w-full h-[48px] rounded-[13px] bg-[#f2c14e] hover:bg-[#f7ca5f] text-[#111215] text-[15px] font-bold transition-all cursor-pointer focus:outline-none">
+                    New top-up
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- APPLICATION LOGIC & STATE                  -->
+    <!-- ========================================== -->
+    <script>
+        // --- Central ZEC Wallet State ---
+        const zecState = {
+            balance: 2450.00,
+            amountRaw: '300',         // String representation for clean keypad editing
+            minAmount: 300,
+            maxAmount: 50000,
+            paymentId: 'instapay',
+            paymentName: 'InstaPay',
+            currentView: 'main',      // 'main' | 'review' | 'success' | 'history'
+            isProcessing: false,
+            history: [
+                { id: 'TX-9042', amount: 1500.00, method: 'InstaPay', timestamp: 'Dec 20, 2026 • 4:18 PM' },
+                { id: 'TX-8981', amount: 650.00,  method: 'GCash / Visa', timestamp: 'Dec 14, 2026 • 11:05 AM' },
+                { id: 'TX-8894', amount: 300.00,  method: 'PayPal', timestamp: 'Dec 06, 2026 • 8:42 PM' }
+            ]
+        };
+
+        // --- DOM Elements ---
+        const backdropEl = document.getElementById('topUpModalBackdrop');
+        const headerTitleEl = document.getElementById('modalHeaderTitle');
+        const liveAmountEl = document.getElementById('liveAmountDisplay');
+        const rangeIndicatorEl = document.getElementById('rangeIndicatorText');
+        const zecCardEl = document.getElementById('zecCreditsCard');
+
+        const viewMainEl = document.getElementById('viewMainTopUp');
+        const viewReviewEl = document.getElementById('viewReviewTopUp');
+        const viewSuccessEl = document.getElementById('viewSuccessTopUp');
+        const viewHistoryEl = document.getElementById('viewHistoryTopUp');
+
+        // --- Formatting Helpers ---
+        function formatPHP(num, decimals = 2) {
+            return '₱' + Number(num || 0).toLocaleString('en-PH', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        // Format raw string with commas while preserving trailing dot or decimal digits during typing
+        function formatLiveKeypadString(rawStr) {
+            if (!rawStr || rawStr === '') return '0';
+            const parts = rawStr.split('.');
+            const intPart = parts[0] === '' ? '0' : parseInt(parts[0], 10).toLocaleString('en-PH');
+            if (parts.length > 1) {
+                return `${intPart}.${parts[1]}`;
+            }
+            return intPart;
+        }
+
+        function getNumericAmount() {
+            const parsed = parseFloat(zecState.amountRaw);
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        // --- Sync Amount Display, Range Validation & Bronze Presets ---
+        function renderAmountAndPresets() {
+            const numericVal = getNumericAmount();
+            liveAmountEl.textContent = formatLiveKeypadString(zecState.amountRaw);
+
+            // Responsive font scaling for longer digits (e.g. 50,000.00)
+            const displayLen = liveAmountEl.textContent.length;
+            if (displayLen >= 8) {
+                liveAmountEl.className = 'text-[32px] sm:text-[36px] leading-none font-extrabold text-white tracking-tight truncate';
+            } else {
+                liveAmountEl.className = 'text-[40px] sm:text-[44px] leading-none font-extrabold text-white tracking-tight truncate';
+            }
+
+            // Range feedback (₱300 to ₱50,000)
+            if (zecState.amountRaw === '' || numericVal === 0) {
+                rangeIndicatorEl.textContent = '₱300 to ₱50,000';
+                rangeIndicatorEl.className = 'text-[12.5px] text-[#8f949e] mt-2 font-medium transition-colors';
+            } else if (numericVal < zecState.minAmount) {
+                rangeIndicatorEl.textContent = 'Minimum top-up is ₱300';
+                rangeIndicatorEl.className = 'text-[12.5px] text-[#f87171] mt-2 font-medium transition-colors';
+            } else if (numericVal > zecState.maxAmount) {
+                rangeIndicatorEl.textContent = 'Maximum top-up is ₱50,000';
+                rangeIndicatorEl.className = 'text-[12.5px] text-[#f87171] mt-2 font-medium transition-colors';
+            } else {
+                rangeIndicatorEl.textContent = '₱300 to ₱50,000';
+                rangeIndicatorEl.className = 'text-[12.5px] text-[#8f949e] mt-2 font-medium transition-colors';
+            }
+
+            // Highlight matching bronze preset button
+            document.querySelectorAll('[data-preset]').forEach(btn => {
+                const presetVal = parseFloat(btn.getAttribute('data-preset'));
+                const isExactMatch = numericVal === presetVal && !zecState.amountRaw.endsWith('.');
+                btn.classList.toggle('preset-active', isExactMatch);
+            });
+        }
+
+        // --- Update Balances & History Lists ---
+        function renderWalletBalancesAndHistory() {
+            const formattedBal = formatPHP(zecState.balance, 2);
+            document.getElementById('modalSubheaderBalance').textContent = formattedBal;
+            document.getElementById('dashboardBalanceDisplay').textContent = formattedBal;
+
+            // Populate in-modal history list
+            const historyListEl = document.getElementById('modalHistoryList');
+            const countBadgeEl = document.getElementById('historyCountBadge');
+            countBadgeEl.textContent = `${zecState.history.length} ${zecState.history.length === 1 ? 'record' : 'records'}`;
+
+            historyListEl.innerHTML = zecState.history.map(item => `
+                <div class="py-3 px-2 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-[#292216] border border-[#eab949]/30 text-[#f2c14e] flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[13.5px] font-semibold text-white truncate">ZEC Credits • ${item.method}</p>
+                            <p class="text-[11.5px] text-[#8f949e] truncate">${item.timestamp}</p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="text-[14px] font-bold text-[#f7dfa4]">+${formatPHP(item.amount, 2)}</span>
+                        <span class="block text-[10.5px] text-emerald-400 font-medium">Completed</span>
+                    </div>
+                </div>
+            `).join('');
+
+            // Populate underlying dashboard recent preview (top 3)
+            const dashListEl = document.getElementById('dashboardRecentList');
+            dashListEl.innerHTML = zecState.history.slice(0, 3).map(item => `
+                <div class="flex items-center justify-between py-1.5">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-[#1d2028] border border-[#2b2f3a] text-[#eab949] flex items-center justify-center">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-[13px] font-semibold text-white">${item.method}</p>
+                            <p class="text-[11px] text-[#7c818c]">${item.timestamp}</p>
+                        </div>
+                    </div>
+                    <span class="text-[13.5px] font-bold text-[#f7dfa4]">+${formatPHP(item.amount, 2)}</span>
+                </div>
+            `).join('');
+        }
+
+        // --- Preset Selection ---
+        function selectPreset(val) {
+            if (zecState.isProcessing) return;
+            zecState.amountRaw = String(val);
+            renderAmountAndPresets();
+        }
+
+        // --- Payment Tile Selection ---
+        function selectPaymentTile(tileBtn) {
+            if (zecState.isProcessing) return;
+            zecState.paymentId = tileBtn.getAttribute('data-method-id');
+            zecState.paymentName = tileBtn.getAttribute('data-method-name');
+
+            document.querySelectorAll('.pay-tile').forEach(btn => {
+                btn.classList.toggle('tile-selected', btn === tileBtn);
+            });
+        }
+
+        // --- On-Screen Keypad & Physical Keyboard Handler ---
+        function pressKeypad(key) {
+            if (zecState.isProcessing || zecState.currentView !== 'main') return;
+
+            let raw = zecState.amountRaw;
+
+            if (key === 'BACKSPACE') {
+                raw = raw.slice(0, -1);
+                zecState.amountRaw = raw === '' ? '0' : raw;
+                renderAmountAndPresets();
+                return;
+            }
+
+            if (key === '.') {
+                if (raw.includes('.')) return; // Only one decimal point allowed
+                zecState.amountRaw = (raw === '' ? '0' : raw) + '.';
+                renderAmountAndPresets();
+                return;
+            }
+
+            // Digit '0' - '9'
+            if (/^[0-9]$/.test(key)) {
+                // Prevent more than 2 decimal places
+                if (raw.includes('.')) {
+                    const decimals = raw.split('.')[1];
+                    if (decimals && decimals.length >= 2) return;
+                }
+
+                // Prevent invalid leading zeros
+                const candidate = (raw === '0') ? key : raw + key;
+
+                // Cap total character digits so layout stays clean (up to 99,999.99 input check)
+                const numericCandidate = parseFloat(candidate);
+                if (numericCandidate > 99999.99) return;
+
+                zecState.amountRaw = candidate;
+                renderAmountAndPresets();
+            }
+        }
+
+        // Visual press highlight when typing on physical keyboard
+        function flashKeypadButton(selectorKey) {
+            const btn = document.querySelector(`[data-key="${selectorKey}"]`);
+            if (!btn) return;
+            btn.classList.add('key-pressed');
+            setTimeout(() => btn.classList.remove('key-pressed'), 110);
+        }
+
+        // --- Modal View Switching ---
+        function switchModalView(targetView) {
+            zecState.currentView = targetView;
+
+            viewMainEl.classList.toggle('hidden', targetView !== 'main');
+            viewReviewEl.classList.toggle('hidden', targetView !== 'review');
+            viewSuccessEl.classList.toggle('hidden', targetView !== 'success');
+            viewHistoryEl.classList.toggle('hidden', targetView !== 'history');
+
+            const titles = {
+                main: 'Top up',
+                review: 'Review top-up',
+                success: 'Top up',
+                history: 'Top-up history'
+            };
+            headerTitleEl.textContent = titles[targetView] || 'Top up';
+        }
+
+        // --- Back Button Behavior ---
+        function handleModalBack() {
+            if (zecState.isProcessing) return;
+            if (zecState.currentView === 'review' || zecState.currentView === 'history' || zecState.currentView === 'success') {
+                switchModalView('main');
+            } else {
+                closeTopUpModal();
+            }
+        }
+
+        // --- Validate & Open Review Step ---
+        function handleReviewTopUp() {
+            const amount = getNumericAmount();
+
+            if (amount < zecState.minAmount || amount > zecState.maxAmount) {
+                // Trigger subtle shake feedback & highlight range warning
+                zecCardEl.classList.remove('shake-feedback');
+                void zecCardEl.offsetWidth;
+                zecCardEl.classList.add('shake-feedback');
+
+                rangeIndicatorEl.textContent = amount < zecState.minAmount
+                    ? 'Please enter at least ₱300 to continue'
+                    : 'Maximum allowed top-up is ₱50,000';
+                rangeIndicatorEl.className = 'text-[12.5px] text-[#f87171] mt-2 font-semibold transition-colors';
+                return;
+            }
+
+            // Populate Review Step Details
+            const formattedAmt = amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('reviewAmountBig').textContent = formattedAmt;
+            document.getElementById('reviewMethodBadge').textContent = zecState.paymentName;
+            document.getElementById('reviewAmountRow').textContent = '₱' + formattedAmt;
+            document.getElementById('reviewNewBalanceRow').textContent = formatPHP(zecState.balance + amount, 2);
+
+            switchModalView('review');
+        }
+
+        // --- Confirm & Complete Top-Up ---
+        function confirmAndExecuteTopUp() {
+            if (zecState.isProcessing) return;
+            const amount = getNumericAmount();
+            const confirmBtn = document.getElementById('confirmTopUpActionBtn');
+
+            zecState.isProcessing = true;
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = `
+                <svg class="animate-spin h-5 w-5 text-[#111215]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Processing...</span>
+            `;
+
+            setTimeout(() => {
+                // Update Balance
+                zecState.balance += amount;
+                zecState.isProcessing = false;
+
+                // Record in Top-Up History
+                const nowStr = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+                zecState.history.unshift({
+                    id: 'TX-' + Math.floor(1000 + Math.random() * 9000),
+                    amount: amount,
+                    method: zecState.paymentName,
+                    timestamp: `Just now • ${nowStr}`
+                });
+
+                renderWalletBalancesAndHistory();
+
+                // Populate Success Screen
+                document.getElementById('successAmountLabel').textContent = formatPHP(amount, 2);
+                document.getElementById('successMethodLabel').textContent = zecState.paymentName;
+                document.getElementById('successUpdatedBalanceLabel').textContent = formatPHP(zecState.balance, 2);
+
+                // Reset Confirm Button state
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = `<span>Confirm top-up</span>`;
+
+                // Show Success View & Animate Gold Checkmark
+                switchModalView('success');
+                const checkPath = document.getElementById('goldSuccessCheck');
+                checkPath.classList.remove('animate-check');
+                void checkPath.offsetWidth;
+                checkPath.classList.add('animate-check');
+            }, 550);
+        }
+
+        // --- Open & Close Modal ---
+        function openTopUpModal(initialView = 'main') {
+            switchModalView(initialView);
+            renderAmountAndPresets();
+            backdropEl.classList.remove('modal-hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeTopUpModal() {
+            if (zecState.isProcessing) return;
+            backdropEl.classList.add('modal-hidden');
+            document.body.style.overflow = '';
+        }
+
+        // Backdrop Click Dismiss
+        backdropEl.addEventListener('click', (e) => {
+            if (e.target === backdropEl) {
+                closeTopUpModal();
+            }
+        });
+
+        // Physical Keyboard Synchronization (Digits, Decimal, Backspace, Enter, Escape)
+        document.addEventListener('keydown', (e) => {
+            if (backdropEl.classList.contains('modal-hidden')) return;
+
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeTopUpModal();
+                return;
+            }
+
+            if (zecState.currentView === 'main') {
+                if (/^[0-9]$/.test(e.key)) {
+                    e.preventDefault();
+                    flashKeypadButton(e.key);
+                    pressKeypad(e.key);
+                } else if (e.key === '.') {
+                    e.preventDefault();
+                    flashKeypadButton('.');
+                    pressKeypad('.');
+                } else if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    flashKeypadButton('Backspace');
+                    pressKeypad('BACKSPACE');
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleReviewTopUp();
+                }
+            }
+        });
+
+        // --- Initialize Default State on Load ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderWalletBalancesAndHistory();
+            renderAmountAndPresets();
+            document.body.style.overflow = 'hidden'; // Open by default
+        });
+    </script>
+</body>
+</html>

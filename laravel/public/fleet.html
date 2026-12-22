@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="auth-loading.css?v=7">
   <script src="auth-loading.js?v=8" defer></script>
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
-  <link rel="preload" href="dashboard.css?v=60" as="style">
+  <link rel="preload" href="dashboard.css?v=61" as="style">
   <link rel="preload" href="style.css?v=pick-15" as="style">
   <link rel="preload" href="zec-rate.js?v=1" as="script">
   <link rel="preload" href="synced.js?v=dash-57" as="script">
@@ -41,7 +41,7 @@
   <link rel="preload" href="live-stats.js?v=3" as="script">
   <link rel="preload" href="worker-performance.js?v=5" as="script">
   <link rel="preload" href="vendor/qrcode-2.0.4.js?v=2" as="script">
-  <link rel="preload" href="app.js?v=dash-83" as="script">
+  <link rel="preload" href="app.js?v=dash-84" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
@@ -168,7 +168,7 @@
       style.onload = () => {
         if (bootFailed) return
         const scripts = ['zec-rate.js?v=1','synced.js?v=dash-57','account.js?v=dash-7','profile.js?v=dash-24',
-            'simulator.js?v=dash-12','live-stats.js?v=3','worker-performance.js?v=5','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-83']
+            'simulator.js?v=dash-12','live-stats.js?v=3','worker-performance.js?v=5','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-84']
         const loadNext = (index) => {
           if (bootFailed) return
           if (index >= scripts.length) {
@@ -192,7 +192,7 @@
       }
       const dashboard = document.createElement('link')
       dashboard.rel = 'stylesheet'
-      dashboard.href = 'dashboard.css?v=60'
+      dashboard.href = 'dashboard.css?v=61'
       dashboard.onerror = assetFailed
       document.head.append(style,dashboard)
     })()

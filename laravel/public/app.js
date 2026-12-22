@@ -1043,7 +1043,7 @@ function catalog(){
    const picture=`<div class="robot" style="--tone:${artwork[i].tone}"><label>L${i+1}</label>${botImage(i)}</div>`
    const title=row('<h2>'+bots[i]+'</h2>','<b>'+money(cost[i])+'</b>')
    const stats=stat('Daily output',money(rate[i]))+stat('Works','60 days')
-   return `<article onclick="if(!event.target.closest(&quot;button&quot;))openBot(${i})">${picture}<div class="info">${title}<div class="two">${stats}</div>${btn('View details','openBot('+i+')','primary')}</div></article>`
+   return `<article style="--bot-accent:${artwork[i].tone}" onclick="if(!event.target.closest(&quot;button&quot;))openBot(${i})">${picture}<div class="info">${title}<div class="two">${stats}</div>${btn('View details','openBot('+i+')','primary')}</div></article>`
   }).join('')
   const active=k===activeTier
   return `<div class="wide tier-group${active?' active-tier':''}" id="tier-${k}" data-tier="${k}" aria-hidden="${!active}"${active?'':' hidden'}><h3>${tiers[k]} bots</h3><div class="catalog">${cards}</div></div>`

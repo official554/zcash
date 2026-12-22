@@ -1236,10 +1236,17 @@ body:not(.account-page).miner-dashboard .tier-group h3{
  margin:12px 0 14px;color:#f4f2ed;font-size:18px;font-weight:650
 }
 body:not(.account-page).miner-dashboard .bot-grid .catalog article{
- overflow:hidden;border:1px solid #6b5934;border-radius:20px;
+ position:relative;isolation:isolate;overflow:hidden;border:1px solid #6b5934;border-radius:20px;
  background:linear-gradient(180deg,#1d1e23,#191a1f);
  box-shadow:inset 0 0 0 1px #f1c87312,0 6px 20px #0004;
  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease
+}
+body:not(.account-page).miner-dashboard .bot-grid .catalog article::before{
+ position:absolute;inset:0;z-index:2;padding:1.5px;border-radius:inherit;
+ background:conic-gradient(from var(--bot-energy-angle,0deg),transparent 0deg 292deg,var(--bot-accent) 310deg,#fff 319deg,var(--bot-accent) 328deg,transparent 347deg 360deg);
+ content:"";opacity:.24;pointer-events:none;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude
 }
 body:not(.account-page).miner-dashboard .bot-grid .robot{
  background-color:#202126
@@ -1308,11 +1315,17 @@ body:not(.account-page).miner-dashboard .bot-grid .info .primary:active{
 @media(min-width:541px) and (max-width:760px){
  body:not(.account-page).miner-dashboard .bot-grid .catalog{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@property --bot-energy-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
 @media(prefers-reduced-motion:no-preference){
  body:not(.account-page).miner-dashboard .tier-group.tier-enter{animation:miner-tier-enter .24s ease-out both}
  body:not(.account-page).miner-dashboard .bot-grid .catalog article:hover{
   border-color:#947743;box-shadow:inset 0 0 0 1px #f1c87320,0 8px 22px #0005
  }
+ body:not(.account-page).miner-dashboard .bot-grid .catalog article::before{
+  animation:bot-outline-energy 4.8s linear infinite;opacity:.92;
+  filter:drop-shadow(0 0 5px var(--bot-accent))
+ }
+ @keyframes bot-outline-energy{to{--bot-energy-angle:360deg}}
  @keyframes miner-tier-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 }
 @media(prefers-reduced-motion:reduce){
