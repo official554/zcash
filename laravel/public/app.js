@@ -363,7 +363,7 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
  const pagination=ownedBots.map((bot,index)=>`<button type="button" class="worker-page-dot${index===0?' is-current':''}" data-worker-dot="${index}" aria-label="Show worker ${index+1}: ${bots[bot.i]}" aria-current="${index===0?'true':'false'}" onclick="selectWorkerSlide(${index})"></button>`).join('')
  return `<section class="home-performance-console" aria-label="Mining performance">
   <div class="home-performance-head">
-   <div><span class="home-performance-kicker">USER DASHBOARD</span><h2>Mining performance</h2></div>
+   <div><h2>Mining performance</h2></div>
    <span class="home-performance-state"><i class="home-live-dot${activeBots.length?'':' is-idle'}"></i>${activeBots.length?'ACTIVE':'IDLE'}</span>
   </div>
   <div class="home-capacity">
