@@ -1,6 +1,6 @@
 @font-face{font-family:Jakarta;src:url('/plus-jakarta-sans.woff2') format('woff2');font-weight:100 800;font-display:swap}
 @font-face{font-family:Sora;src:url('/sora.woff2') format('woff2');font-weight:100 800;font-display:swap}
-:root{--ink:#f9f9f7;--muted:#b6b6be;--line:#3b3c42;--blue:#ffc34e;--gold:linear-gradient(110deg,#ffd263,#ffb52d);--wash:#453826;--panel:#222327;color-scheme:dark;--surf:#16171a}
+:root{--ink:#f9f9f7;--muted:#b6b6be;--line:#3b3c42;--blue:#ffc34e;--gold:linear-gradient(110deg,#ffd263,#ffb52d);--wash:#453826;--panel:#222327;--motion-premium:cubic-bezier(.16,1,.3,1);--motion-standard:cubic-bezier(.2,.8,.2,1);--motion-exit:cubic-bezier(.4,0,1,1);color-scheme:dark;--surf:#16171a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;font:500 15px/1.5 Jakarta,system-ui,sans-serif;color:var(--ink);background:var(--surf);font-variant-numeric:tabular-nums}
 h1,h2,h3,p{margin:0}
@@ -10,7 +10,7 @@ p,span,b{overflow-wrap:anywhere}b{font-weight:730}svg{width:19px;height:19px;str
 button,a,input,textarea,select{font:inherit;color:inherit}
 button,a{cursor:pointer;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:9px;background:var(--panel);padding:10px 15px;min-height:43px;border:1px solid var(--line);border-radius:12px;text-decoration:none;transition:background .15s,border-color .15s,color .15s,transform .15s}
 button:enabled:hover,a:hover{background:#2a2b30;color:#ffcc60;border-color:#af9051}
-button:enabled:active{transform:scale(.985)}
+button:enabled:active{scale:.98;transform:none}
 button:disabled{cursor:default;opacity:.56}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffbd40;outline-offset:2px}
 button.primary{background:var(--gold);border-color:var(--blue);color:#211904;box-shadow:0 4px 9px #0002}button.primary:enabled:hover{background:#ffd276;color:#211904}
@@ -151,7 +151,8 @@ button.mobile{display:none}
  input,select,textarea,.search{font-size:16px}.sheet-body{padding:16px}.ledger{font-size:13px;padding:12px}.ledger small{font-size:12px}
  dialog header{padding:12px 16px}.filters select{font-size:14px}.tabs{gap:5px}.tabs button{padding:5px 9px}
 }
-@media(prefers-reduced-motion:no-preference){.turn{animation:turn .7s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}dialog[open]{animation:up .18s ease-out}@keyframes up{from{opacity:.3;transform:translateY(10px)}}}
+@media(prefers-reduced-motion:no-preference){.turn{animation:turn .7s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}dialog[open]{animation:up .28s var(--motion-premium)}@keyframes up{from{opacity:.3;transform:translateY(10px)}}}
+@media(prefers-reduced-motion:reduce){button,a{transition:none!important}dialog[open]{animation:none!important}}
 
 button.metric:nth-child(4){border-color:#705737}
 dialog{background:var(--panel)}

@@ -1,5 +1,9 @@
 /* Shared dark dashboard surfaces with gold actions and navigation. */
 body:not(.account-page){
+  --motion-premium:cubic-bezier(.16,1,.3,1);
+  --motion-standard:cubic-bezier(.2,.8,.2,1);
+  --motion-exit:cubic-bezier(.4,0,1,1);
+  --motion-fast:130ms;
   --blue:#f2bd4b;--ink:#f4f2ed;--muted:#a2a3aa;--edge:#34353b;--panel:#1b1c21;
   --raised:#292a30;--tint:#302a1d;--gold:linear-gradient(110deg,#fbd56a,#e7a92f);
   --dots:radial-gradient(#d2b36718 .85px,transparent 1.1px) 0 0/16px 16px;
@@ -14,7 +18,7 @@ body:not(.account-page) :is(h1,h2,h3,.big){font-family:Sora,sans-serif;letter-sp
 body:not(.account-page) h2{font-weight:620;font-size:1.12rem}
 body:not(.account-page) button{border-radius:13px}
 body:not(.account-page) button:where(:not([class]),[class=""],.round,.wallet,.show-fleet,.daily-actions button,.keys button,.credit-header button){background:var(--raised);color:var(--ink)}
-body:not(.account-page) button:enabled:active{transform:scale(.975)}
+body:not(.account-page) button:enabled:active{scale:.98;transform:none;filter:brightness(.98)}
 body:not(.account-page) button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 body:not(.account-page) button:disabled{cursor:default}
 body:not(.account-page) :is(button.primary,.daily-actions button.active,dialog button.active,dialog .fleet-list .op-action,.me-wallet .me-topup){
@@ -1358,8 +1362,7 @@ body:not(.account-page).miner-dashboard .bot-grid .info .primary:active{
 }
 @media(prefers-reduced-motion:reduce){
  body:not(.account-page).miner-dashboard .bot-grid .tabs button,
- body:not(.account-page).miner-dashboard .bot-grid .catalog article,
- body:not(.account-page).miner-dashboard .bot-grid .info .primary{transition:none}
+ body:not(.account-page).miner-dashboard .bot-grid .catalog article{transition:none}
 }
 
 body.profile-view{
@@ -1480,13 +1483,8 @@ body.profile-view .me-about aside strong,body.profile-view .me-about .me-tagline
  .me-promotions{padding:14px}
  .me-promo-slide{gap:10px}
 }
-@media(prefers-reduced-motion:no-preference){
- .licence-card{animation:wallet-card-enter .42s cubic-bezier(.2,.8,.25,1) both}
- @keyframes wallet-card-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-}
 @media(prefers-reduced-motion:reduce){
  .me-promo-track{transition:none}
- .licence-card{animation:none}
 }
 
 /* My Fleet modal */
@@ -1502,7 +1500,7 @@ body:not(.account-page) dialog.fleet-view[open]{
 }
 body:not(.account-page) dialog.fleet-view{
  opacity:0;transform:translateY(9px) scale(.985);
- transition:opacity .22s ease,transform .22s cubic-bezier(.2,.8,.25,1),display .22s allow-discrete,overlay .22s allow-discrete
+ transition:opacity .18s var(--motion-exit),transform .28s var(--motion-premium),display .28s allow-discrete,overlay .28s allow-discrete
 }
 @starting-style{
  body:not(.account-page) dialog.fleet-view[open]{opacity:0;transform:translateY(9px) scale(.985)}
@@ -1753,4 +1751,75 @@ body:not(.account-page) .activity-detail-reference button{flex:none;min-height:3
 @media(prefers-reduced-motion:reduce){
  .activity-skeleton{animation:none}
  .activity-filter,.activity-row{transition:none}
+}
+
+@media(prefers-reduced-motion:no-preference){
+ body:not(.account-page) button{
+  transition:transform var(--motion-fast) var(--motion-standard),scale var(--motion-fast) var(--motion-standard),
+   filter var(--motion-fast) ease,border-color .16s ease,color .16s ease,background-color .16s ease,box-shadow .16s ease
+ }
+ body:not(.account-page) button.primary:hover:not(:disabled){
+  filter:brightness(1.035);box-shadow:0 5px 18px #f0b6362c,inset 0 1px #fff5
+ }
+ body:not(.account-page)>nav button{transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+ .worker-avatar{transition:box-shadow .35s ease,border-color .35s ease}
+ .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-avatar{
+  animation:worker-avatar-breathe 3.2s ease-in-out infinite
+ }
+ .worker-dashboard-card.is-omega .worker-avatar{animation-duration:3.6s}
+ .worker-dashboard-card.is-nexus .worker-avatar{border-color:#91dde566}
+ @keyframes worker-avatar-breathe{
+  0%,100%{box-shadow:0 0 5px color-mix(in srgb,var(--worker-accent) 15%,transparent)}
+  50%{box-shadow:0 0 13px color-mix(in srgb,var(--worker-accent) 48%,transparent)}
+ }
+ .worker-dashboard-card.is-omega .worker-avatar{
+  animation-name:worker-avatar-premium
+ }
+ @keyframes worker-avatar-premium{
+  0%,100%{box-shadow:0 0 7px color-mix(in srgb,var(--worker-accent) 25%,transparent)}
+  50%{box-shadow:0 0 18px color-mix(in srgb,var(--worker-accent) 64%,transparent)}
+ }
+ body:not(.account-page) dialog.botSheet{
+  opacity:0;translate:0 100%;scale:1;
+  transition:opacity .2s var(--motion-exit),translate .32s var(--motion-premium),
+   display .32s allow-discrete,overlay .32s allow-discrete
+ }
+ body:not(.account-page) dialog.botSheet[open]{opacity:1;translate:0 0;scale:1}
+ @starting-style{
+  body:not(.account-page) dialog.botSheet[open]{opacity:0;translate:0 100%;scale:1}
+ }
+ body:not(.account-page) details{interpolate-size:allow-keywords}
+ body:not(.account-page) details::details-content{
+  block-size:0;overflow-y:clip;
+  transition:block-size .22s var(--motion-standard),content-visibility .22s allow-discrete
+ }
+ body:not(.account-page) details[open]::details-content{block-size:auto}
+ body:not(.account-page) details>summary svg{transition:transform .22s var(--motion-standard)}
+ body:not(.account-page) details[open]>summary svg{transform:rotate(180deg)}
+ body:not(.account-page) :is(input,textarea,select)[aria-invalid="true"]{
+  border-color:#c76161;animation:motion-invalid .24s var(--motion-standard)
+ }
+ @keyframes motion-invalid{
+  25%{transform:translateX(-3px)}
+  75%{transform:translateX(3px)}
+ }
+ body:not(.account-page) dialog .success-mark{position:relative;isolation:isolate}
+ body:not(.account-page) dialog .success-mark::after{
+  position:absolute;inset:-5px;border:1px solid #55d9a5;border-radius:50%;content:"";
+  animation:motion-success-ring .42s var(--motion-premium) both;pointer-events:none
+ }
+ @keyframes motion-success-ring{from{opacity:.7;transform:scale(.72)}to{opacity:0;transform:scale(1.35)}}
+ #operations .op-note:not(:empty){animation:motion-toast-in .25s var(--motion-premium) both}
+ @keyframes motion-toast-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+}
+
+@media(prefers-reduced-motion:reduce){
+ body:not(.account-page) button{transition:none!important}
+ body:not(.account-page) dialog.botSheet{transition:none!important}
+ body:not(.account-page) details::details-content{transition:none!important}
+ body:not(.account-page) details>summary svg{transition:none!important}
+ body:not(.account-page) :is(input,textarea,select)[aria-invalid="true"]{animation:none!important}
+ body:not(.account-page) dialog .success-mark::after{animation:none!important}
+ #operations .op-note:not(:empty){animation:none!important}
+ .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-avatar{animation:none!important}
 }

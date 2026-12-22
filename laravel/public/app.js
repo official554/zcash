@@ -561,7 +561,7 @@ const premiumActive=!!initialBot?.subscriptionActive
   const paid=Math.max(legacyPaid,Number.isInteger(bot.paid)?bot.paid:0)
   const status=paid>=simulator.term?'offline':'active'
   return `<div class="worker-slide" role="group" aria-roledescription="slide" aria-label="${bots[bot.i]} worker ${slot+1}" data-worker-slot="${slot}">
-   <article class="worker-dashboard-card" style="--worker-accent:${artwork[bot.i].tone}">
+   <article class="worker-dashboard-card${bot.i===5?' is-nexus':''}${bot.i===7?' is-omega':''}" style="--worker-accent:${artwork[bot.i].tone}">
     <div class="worker-dashboard-top">
      <div class="worker-identification">
       <span class="worker-avatar">${botAvatar(bot.i)}</span>
@@ -1007,16 +1007,20 @@ function updateWorkerCarousel(now=Date.now()){
  const utilization=card.querySelector('[data-worker-cpu]')
  const chipLoad=card.querySelector('[data-worker-chip-load]')
  const selectedCapacityLabel=card.querySelector('[data-worker-capacity]')
- const setText=(element,value)=>{if(element&&element.textContent!==value)element.textContent=value}
+ const setText=(element,value,animate=false)=>{
+  if(!element||element.textContent===value)return
+  element.textContent=value
+  if(animate)animateConfirmedValue(element)
+ }
  setText(status,stats.status.toUpperCase())
  if(status)status.className='worker-status is-'+stats.status
- setText(hashrate,stats.hashrate===null?'—':stats.hashrate.toLocaleString('en-US'))
- setText(shares,stats.acceptedShares===null?'—':stats.acceptedShares.toLocaleString('en-US'))
+ setText(hashrate,stats.hashrate===null?'—':stats.hashrate.toLocaleString('en-US'),true)
+ setText(shares,stats.acceptedShares===null?'—':stats.acceptedShares.toLocaleString('en-US'),true)
  setText(streamCount,String(stats.activeStreams))
  setText(streamMax,String(stats.maxStreams))
  animateWorkerLoad(utilization,stats.utilization)
  animateWorkerLoad(chipLoad,stats.utilization)
- setText(selectedCapacityLabel,stats.selectedCapacity+'%')
+ setText(selectedCapacityLabel,stats.selectedCapacity+'%',true)
  card.classList.toggle('is-processing',stats.processing)
  card.style.setProperty('--worker-flow-duration',(2.4-stats.load*1.7).toFixed(2)+'s')
  card.style.setProperty('--worker-load',String(stats.load))
@@ -1484,7 +1488,14 @@ function render(){
  const viewChanged=view!==lastView
  if(view!==lastView && !matchMedia('(prefers-reduced-motion: reduce)').matches && $('main').animate){
   pageMotion?.cancel()
-  pageMotion=$('main').animate([{opacity:.35,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:245,easing:'cubic-bezier(.2,.8,.25,1)'})
+  const previousSelected=Number(String(lastView||'').split(':')[1])
+  const detailTransition=selected>=0||previousSelected>=0
+  const startX=detailTransition?(selected>=0?'12px':'-12px'):'0px'
+  const startY=detailTransition?'0px':'7px'
+  pageMotion=$('main').animate(
+   [{opacity:0,translate:startX+' '+startY},{opacity:1,translate:'0 0'}],
+   {duration:detailTransition?290:235,easing:'cubic-bezier(.2,.8,.2,1)'}
+  )
  }
  lastView=view
  settle()
@@ -1505,6 +1516,13 @@ function render(){
  if(viewChanged)resetBottomNav()
  if(selected>=0){stopCurrentEarned();return details(selected)}
  dashboardHeader()
+ if(viewChanged&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const activeTab=$('nav button.active')
+  if(activeTab)activeTab.animate(
+   [{scale:1},{scale:1.05,offset:.55},{scale:1}],
+   {duration:190,easing:'cubic-bezier(.2,.8,.2,1)'}
+  )
+ }
  if(activityDashboard)$('main').className='activity-main'
  $('main').innerHTML=activityDashboard?activityPageMarkup():me?window.fleetProfile.view():'<div class="grid '+['home-grid','bot-grid','team-grid'][page]+'">'+[home,catalog,team][page]()+'</div>'
  if(activityDashboard&&(!activityState.loaded||activityState.error))void loadActivity(true)
@@ -1515,6 +1533,17 @@ function render(){
 }
 let selected=-1,activeTier=0,previousScroll=0,days=7,currentEarnedTimer=0,currentEarnedSlot=-1,currentEarnedRequest=0,currentEarnedBusy=false,currentEarnedValue=null,currentEarnedChangeTimer=0
 const tabScroll=new Map()
+const confirmedValueAnimations=new WeakMap()
+function animateConfirmedValue(element){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||!element.animate)return
+ confirmedValueAnimations.get(element)?.cancel()
+ const animation=element.animate(
+  [{opacity:.58,translate:'0 2px'},{opacity:1,translate:'0 0'}],
+  {duration:480,easing:'cubic-bezier(.2,.8,.2,1)'}
+ )
+ confirmedValueAnimations.set(element,animation)
+ animation.onfinish=()=>{if(confirmedValueAnimations.get(element)===animation)confirmedValueAnimations.delete(element)}
+}
 function stopCurrentEarned(){
  clearInterval(currentEarnedTimer)
  clearTimeout(currentEarnedChangeTimer)
@@ -1538,6 +1567,7 @@ function showCurrentEarned(display,cents){
  plus.setAttribute('aria-hidden','true')
  plus.textContent='+'
  display.replaceChildren(plus,document.createTextNode(money(cents/100)))
+ animateConfirmedValue(display)
  currentEarnedChangeTimer=setTimeout(()=>{
   display.classList.remove('earned-increased')
   plus.remove()

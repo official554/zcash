@@ -212,11 +212,11 @@
       box-shadow:
         0 0 9px rgba(248, 206, 108, 0.9),
         0 0 18px rgba(224, 158, 52, 0.55);
-      transform: scale(1.12);
+      transform: scale(1.06);
     }
 
     .pin-dot.pop {
-      animation: dotPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: dotPop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .pin-dot.error {
@@ -233,11 +233,11 @@
       box-shadow:
         0 0 14px rgba(255, 224, 130, 1),
         0 0 26px rgba(232, 168, 58, 0.78);
-      transform: scale(1.22);
+      transform: scale(1.08);
     }
 
     .pin-dots.shake {
-      animation: shakeX 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      animation: shakeX 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
 
     /* Non-shifting inline status message below dots */
@@ -259,15 +259,13 @@
 
     @keyframes dotPop {
       0% { transform: scale(0.85); }
-      55% { transform: scale(1.32); }
-      100% { transform: scale(1.12); }
+      55% { transform: scale(1.04); }
+      100% { transform: scale(1.06); }
     }
 
     @keyframes shakeX {
-      10%, 90% { transform: translate3d(-2px, 0, 0); }
-      20%, 80% { transform: translate3d(5px, 0, 0); }
-      30%, 50%, 70% { transform: translate3d(-7px, 0, 0); }
-      40%, 60% { transform: translate3d(7px, 0, 0); }
+      25%, 75% { transform: translate3d(-3px, 0, 0); }
+      50% { transform: translate3d(3px, 0, 0); }
     }
 
     /* =====================================================================
@@ -357,7 +355,7 @@
 
     .key-btn:active,
     .key-btn.pressed {
-      transform: scale(0.94);
+      transform: scale(0.98);
       box-shadow:
         inset 0 0 14px rgba(248, 206, 108, 0.48),
         0 3px 8px rgba(0, 0, 0, 0.5);
@@ -390,7 +388,7 @@
     }
 
     .icon-btn:active {
-      transform: scale(0.91);
+      transform: scale(0.98);
     }
 
     .icon-btn svg {
@@ -406,11 +404,11 @@
 
     @keyframes faceScanPulse {
       from {
-        transform: scale(0.96);
+        transform: scale(0.99);
         filter: drop-shadow(0 0 4px rgba(245, 205, 116, 0.45));
       }
       to {
-        transform: scale(1.1);
+        transform: scale(1.04);
         filter: drop-shadow(0 0 14px rgba(255, 222, 132, 0.95));
       }
     }
@@ -463,7 +461,7 @@
       -webkit-backdrop-filter: blur(18px);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .overlay.active {
@@ -484,7 +482,7 @@
       );
       box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
       transform: translateY(12px) scale(0.96);
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .overlay.active .overlay-card {
@@ -646,6 +644,16 @@
       }
       .key-btn {
         font-size: 24px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        scroll-behavior: auto !important;
+        transition: none !important;
       }
     }
   </style>
