@@ -275,7 +275,7 @@ const synced=(()=>{
     <button type="button" role="tab" aria-selected="true" class="is-active" onclick="synced.leaveWallet();synced.topupForm()">Top up</button>
     <button type="button" role="tab" aria-selected="false" onclick="synced.leaveWallet();synced.wallet(-1)">Withdraw</button>
    </nav>
-   <section class="wallet-matched-card" aria-label="Estimated ZEC equivalent of PHP wallet balance">
+   <section class="wallet-matched-card" aria-label="ZEC equivalent of PHP wallet balance">
     <img src="card%20wallet.png?v=wallet-3" alt="" aria-hidden="true">
     <strong data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</strong>
     <div><span>ZEC</span><b data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</b></div>
@@ -536,7 +536,7 @@ const synced=(()=>{
   const baseRate=simulator.rate[bot.i]
   const basePercent=Number(simulator.percent(bot.i).replace('%',''))||0
   priceElement.textContent=money(price/100)
-  outputElement.textContent=percent+'% of '+money(basePrice)+' base price · '+basePercent+'% → '+(basePercent*2)+'% interest · '+money(baseRate)+' → '+money(baseRate*2)+' estimated credits/day · '+(Number(s.premiumDurationDays)||0)+' days'
+  outputElement.textContent=percent+'% of '+money(basePrice)+' base price · '+basePercent+'% → '+(basePercent*2)+'% interest · '+money(baseRate)+' → '+money(baseRate*2)+' credits/day · '+(Number(s.premiumDurationDays)||0)+' days'
   button.dataset.unit=unit
   button.disabled=bot.subscriptionActive||Math.round((Number(s.balance)||0)*100)<price
   button.textContent=bot.subscriptionActive?'Already subscribed'
@@ -584,7 +584,7 @@ const synced=(()=>{
    '<h2>Premium payment review</h2>'+
    '<div class="premium-plan"><strong>'+money(request.amount/100)+'</strong><span>'+request.subscription_days+' days · up to '+request.subscription_capacity+'% CPU capacity</span></div>'+
    qr+action+
-   '<small>Payment is handled outside this app and reviewed manually by an administrator. This app does not process payments. Performance figures and credits are estimates, not actual ZEC mining output or guaranteed earnings.</small>'+
+   '<small>Payment is handled outside this app and reviewed manually by an administrator. This app does not process payments. Performance figures and credits are not actual ZEC mining output or guaranteed earnings.</small>'+
    '</div>')
   modal.dataset.request=id
  }

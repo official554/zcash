@@ -331,30 +331,30 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
      <span class="worker-status is-${status}" data-worker-status>${status.toUpperCase()}</span>
     </div>
     <div class="worker-processing-grid">
-     <div class="worker-processor" role="img" aria-label="Estimated CPU activity visualization">
+     <div class="worker-processor" role="img" aria-label="CPU activity visualization">
       <canvas class="worker-board" data-worker-board role="img" aria-label="Animated processor circuitry"></canvas>
-      <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>CPU LOAD ESTIMATE</small><span data-worker-chip-load>0%</span></div>
+      <div class="worker-processor-core"><i aria-hidden="true"></i><strong>CPU</strong><small>CPU LOAD</small><span data-worker-chip-load>0%</span></div>
       <span class="worker-processor-label">PROCESSING CORE</span>
      </div>
      <div class="worker-stat-stack">
-      <div class="worker-stat"><span>Estimated hashrate</span><strong><b data-worker-hashrate>0</b><small>Sol/s</small></strong></div>
+      <div class="worker-stat"><span>Hashrate</span><strong><b data-worker-hashrate>0</b><small>Sol/s</small></strong></div>
       <div class="worker-stat"><span>Accepted shares</span><strong data-worker-shares>0</strong></div>
      </div>
     </div>
     <div class="worker-stream-panel">
      <div class="worker-stream-heading"><span>CPU streams used</span><strong><b data-worker-stream-count>0</b> / <span data-worker-stream-max>4</span> available</strong></div>
-     <div class="worker-stream-leds" role="img" aria-label="Estimated CPU stream indicators">
+     <div class="worker-stream-leds" role="img" aria-label="CPU stream indicators">
       ${Array.from({length:window.fleetWorkerPerformance.MAX_STREAMS},()=>'<i class="worker-stream is-locked" aria-hidden="true"></i>').join('')}
      </div>
      <div class="worker-stream-legend" aria-hidden="true">
       <span><i class="is-active"></i>Active</span><span><i class="is-idle"></i>Idle</span><span><i class="is-locked"></i>Locked</span>
      </div>
-     <div class="worker-utilization"><span>Estimated CPU load</span><strong data-worker-cpu>0%</strong></div>
+     <div class="worker-utilization"><span>CPU load</span><strong data-worker-cpu>0%</strong></div>
      <div class="worker-utilization"><span>Selected CPU capacity</span><strong data-worker-capacity>0%</strong></div>
     </div>
     <div class="worker-wave-panel">
-     <div class="worker-wave-heading"><span>CPU activity estimate · last 60 seconds</span><strong>ESTIMATE</strong></div>
-     <canvas class="worker-wave" data-worker-wave role="img" aria-label="Estimated CPU activity over the previous 60 seconds"></canvas>
+     <div class="worker-wave-heading"><span>CPU activity · last 60 seconds</span><strong>LIVE</strong></div>
+     <canvas class="worker-wave" data-worker-wave role="img" aria-label="CPU activity over the previous 60 seconds"></canvas>
     </div>
    </article>
   </div>`
@@ -391,7 +391,7 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
   </div>
   <div class="home-performance-footer">
    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
-   <div><strong>About these estimates</strong><small>Hashrate, CPU load, streams, shares, and credits are app-generated estimates—not device CPU readings, mining-pool submissions, or ZEC earnings. A subscription does not guarantee income.</small></div>
+   <div><strong>About this data</strong><small>Hashrate, CPU load, streams, shares, and credits are app-generated values—not device CPU readings, mining-pool submissions, or ZEC earnings. A subscription does not guarantee income.</small></div>
   </div>
  </section>`
 }
@@ -877,10 +877,10 @@ function home(){
   ${btn(mining.active?'View my crew':'Browse bots',mining.active?'fleet()':'go(1)','home-fleet-link')}
  </section>
  <section class="home-metrics" aria-label="Mining summary">
-  <div class="home-metric"><small>Today’s credit estimate</small><strong>${money(total)}</strong></div>
-  <div class="home-metric"><small>Total credit estimate</small><strong>${money(miningTotal)}</strong></div>
-  <div class="home-metric"><small>Hash rate estimate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
-  <div class="home-metric"><small>Daily output estimate</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
+  <div class="home-metric"><small>Today’s credits</small><strong>${money(total)}</strong></div>
+  <div class="home-metric"><small>Total credits</small><strong>${money(miningTotal)}</strong></div>
+  <div class="home-metric"><small>Hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
+  <div class="home-metric"><small>Daily output</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
  </section>
   ${homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity)}
  ${weekPanel()}
@@ -1027,7 +1027,7 @@ function fleet(){
   const left=Math.max(0,simulator.term-last+start)
   return `<button class="fleet-item op-link" onclick="openCenter(${slot})">
    ${botAvatar(i)}
-   <div><b>${bots[i]} · L${i+1}</b><span class="active op-action">View Bot Operations</span><small>${money(outputRate(bot))} estimated credits/day${bot.subscriptionActive?' · 2× subscription active':''}</small></div>
+   <div><b>${bots[i]} · L${i+1}</b><span class="active op-action">View Bot Operations</span><small>${money(outputRate(bot))} credits/day${bot.subscriptionActive?' · 2× subscription active':''}</small></div>
    <span>${left?left+'d left':'Finished'}</span>
   </button>`
  }).join('')
@@ -1113,7 +1113,7 @@ async function copyLink(el){
 }
 function edit(){pop('Edit profile','<input aria-label="Display name" maxlength="18" value="'+s.name+'">'+btn('Save','renamePilot()','primary'))}
 function renamePilot(){if(synced.active)return synced.act('rename',{name:$('dialog input').value});s.name=$('dialog input').value.replace(/[^a-zA-Z0-9 _-]/g,'').trim()||'Pilot';save();modal.close();render()}
-function messages(){s.read=true;save();render();pop('Messages','<h3>Welcome to Zcash</h3><p>Your wallet figures and bot activity are app-generated estimates.</p><h3>Fleet guide</h3><p>Each active bot can add an estimated daily credit for up to 60 cycles. These credits are not mining output or earnings.</p>')}
+function messages(){s.read=true;save();render();pop('Messages','<h3>Welcome to Zcash</h3><p>Your wallet figures and bot activity are app-generated values.</p><h3>Fleet guide</h3><p>Each active bot can add a daily credit for up to 60 cycles. These credits are not mining output or earnings.</p>')}
 
 var lastView, pageMotion
 let navScrollTarget=null,navScrollCleanup=null,navLastTop=0,navDirectionDistance=0

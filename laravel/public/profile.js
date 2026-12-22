@@ -131,10 +131,10 @@ const profile=(()=>{
   })():''
   window.fleetZecRate.refresh()
   return `<div class="me-dashboard">
-   <section class="licence-card" aria-label="Estimated simulation wallet">
+   <section class="licence-card" aria-label="Simulation wallet">
      <img class="card-art" src="card%20wallet.png" alt="" aria-hidden="true">
      <div class="pilot-card-balance">
-      <span>ESTIMATED ZEC VALUE</span>
+      <span>ZEC VALUE</span>
       <strong data-zec-php="${s.balance}" data-zec-balance>${zecBalance()}</strong>
       <small class="zec-rate-note" data-zec-rate>${window.fleetZecRate.rateLabel()}</small>
      </div>
@@ -143,7 +143,7 @@ const profile=(()=>{
       <div><span>ACCOUNT ID</span><strong>${accountId()}</strong></div>
      </div>
     </section>
-   <p class="me-wallet-disclaimer">Simulation wallet · Estimated values only; not a payment card or Mastercard-issued product.</p>
+   <p class="me-wallet-disclaimer">Simulation wallet · Virtual values only; not a payment card or Mastercard-issued product.</p>
    ${promotionSection}
    <div class="me-groups">
     ${groups}
@@ -249,7 +249,7 @@ const profile=(()=>{
  function support(){
   pop('Support',`<div class="me-help">
    <details open><summary>Where are my bots?</summary><p>Open My fleet to see active bots and their remaining days. Each bot runs for 60 days.</p></details>
-   <details><summary>When do credits appear?</summary><p>Each active bot adds an estimated daily interest credit at midnight in Manila for 60 days. If you close Zcash, it adds missed credits when you return. Open My fleet to see the next credit.</p></details>
+   <details><summary>When do credits appear?</summary><p>Each active bot adds a daily interest credit at midnight in Manila for 60 days. If you close Zcash, it adds missed credits when you return. Open My fleet to see the next credit.</p></details>
    <details><summary>How do top-ups work?</summary><p>Submit a top-up request from your account. The admin uploads the QR code and reviews the request. You can optionally review and import one old browser profile; only its reported balance and bot schedules are included, and those values are unverified.</p></details>
    <details><summary>How do withdrawals work?</summary><p>Choose a wallet under Payout wallet, then select Withdraw.</p></details>
    <details><summary>How do I reset my password?</summary><p>Password recovery is not configured yet. Contact the site administrator for help.</p></details>
@@ -258,8 +258,8 @@ const profile=(()=>{
  function about(){
   pop('About Zcash',`<div class="me-about">
    <aside><img src="pilot.svg" alt=""><p><strong>Zcash Fleet · Account center</strong>
-    This interface presents simulated wallet values and estimated activity.</p></aside>
-   <p>ZEC and PHP figures in this account center are estimates for the app experience. They do not represent on-chain funds or guaranteed earnings.</p>
+    This interface presents simulated wallet values and app activity.</p></aside>
+   <p>ZEC and PHP figures in this account center are for the app experience. They do not represent on-chain funds or guaranteed earnings.</p>
    <p>The wallet artwork is a visual account card only. It is not a payment card or a Mastercard-issued product.</p>
    <p class="me-tagline"><strong>Explore the simulation and manage your account.</strong></p>
   </div>`+btn('Browse bots','go(1)','primary'))
@@ -267,7 +267,7 @@ const profile=(()=>{
  }
  function accountSettings(){edit()}
  function securityPrivacy(){
-  pop('Security & Privacy','<p>Keep your password and PIN private. Sign out on shared devices. Wallet values shown here are simulated estimates, not payment-card funds.</p>'+
+  pop('Security & Privacy','<p>Keep your password and PIN private. Sign out on shared devices. Wallet values shown here are simulated values, not payment-card funds.</p>'+
    btn('Manage notifications','fleetProfile.notifications()','primary'))
  }
  let installRequest

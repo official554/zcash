@@ -322,7 +322,7 @@ export default function Dashboard(){
      <button className="primary" type="submit" disabled={busy}>{busy?'Saving…':'Save subscription settings'}</button>
     </form>
     {formError&&<p className="warning" role="alert">{formError}</p>}
-    <small>The 70% fee is calculated from each bot’s server-side base price. Performance and credits are estimates, not mining income or purchase guarantees.</small>
+    <small>The 70% fee is calculated from each bot’s server-side base price. Performance and credits are not mining income or purchase guarantees.</small>
    </section>
    <div className="box bot-info"><h2>{sum(members,'active')} active bots</h2><small>Grant a complimentary bot or activate one using the member’s virtual balance. Each activation runs for 60 days.</small>
    {!members.length&&<p>A synced member is required for activation.</p>}</div>
