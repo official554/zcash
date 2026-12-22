@@ -143,7 +143,6 @@ const profile=(()=>{
       <div><span>ACCOUNT ID</span><strong>${accountId()}</strong></div>
      </div>
     </section>
-   <p class="me-wallet-disclaimer">Simulation wallet · Virtual values only; not a payment card or Mastercard-issued product.</p>
    ${promotionSection}
    <div class="me-groups">
     ${groups}
