@@ -260,6 +260,7 @@ final class FleetFlowTest extends TestCase
         $this->assertSame(50, $active['pilot']['fleet'][0]['cpuCapacity']);
         $this->assertFalse($active['pilot']['fleet'][1]['subscriptionActive']);
         $this->assertSame(50, $active['pilot']['fleet'][1]['cpuCapacityLimit']);
+        $this->assertSame(3, $active['pilot']['fleet'][1]['dailyRate']);
         $this->assertSame(1200, $active['pilot']['fleet'][0]['dailyRate']);
         $this->assertSame(-1_400_000, (int) DB::table('movements')
             ->where('member', $active['id'])

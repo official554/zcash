@@ -536,7 +536,7 @@ const synced=(()=>{
    '<button type="button" class="link" aria-label="Close" onclick="modal.close()">Close</button>'+
    '<h2>'+(selected?.subscriptionActive?'Bot subscription details':'Subscribe to a bot')+'</h2>'+
    selectedStatus+
-   '<p>Each bot subscription costs '+percent+'% of that bot’s base price, doubles its displayed daily interest rate for '+days+' days, and unlocks CPU capacity up to '+(Number(s.premiumCapacityLimit)||100)+'% for that bot only.</p>'+
+   '<p>Each bot needs its own subscription for premium benefits. Subscribing to one bot does not upgrade the others; they continue at their standard rate and CPU limit until subscribed. A subscription costs '+percent+'% of that bot’s base price, doubles its displayed daily interest rate for '+days+' days, and unlocks CPU capacity up to '+(Number(s.premiumCapacityLimit)||100)+'% for that bot only.</p>'+
    plan+
    '<div class="premium-wallet-balance"><span>Available wallet balance</span><strong>'+money(balance)+'</strong></div>'+
    (bots.length?'<button type="button" class="link" onclick="synced.topupForm()">Top up wallet</button>':'')+
