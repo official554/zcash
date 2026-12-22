@@ -11,6 +11,35 @@ const artwork = [
  {tone:'#ffdfbd', src:'bots/guardian.webp', alt:'Orange robot giving a thumbs-up', face:'52% -10% / 175%'},
  {tone:'#ffe3a5', src:'bots/captain.webp?v=gold', alt:'Black and gold robot hovering on two glowing thrusters', face:'50% -4% / 199%'}
 ]
+const gpuHardwareProfiles=[
+ {model:'NVIDIA GeForce RTX 5060',tier:'Starter',memory:'8 GB GDDR7',cores:'3,840 CUDA cores',tops:'614 AI TOPS',bandwidth:'448 GB/s memory bandwidth'},
+ {model:'NVIDIA GeForce RTX 5070 Ti',tier:'Advanced',memory:'16 GB GDDR7',cores:'8,960 CUDA cores',tops:'1,406 AI TOPS',bandwidth:'896 GB/s memory bandwidth'},
+ {model:'NVIDIA GeForce RTX 5090',tier:'Premium',memory:'32 GB GDDR7',cores:'21,760 CUDA cores',tops:'3,352 AI TOPS',bandwidth:'1,792 GB/s memory bandwidth'}
+]
+function gpuHardwareProfile(workerIndex){
+ if(!Number.isInteger(workerIndex)||workerIndex<0||workerIndex>=bots.length)return null
+ return gpuHardwareProfiles[workerIndex<3?0:workerIndex<6?1:2]
+}
+function updateGpuHardwareProfile(workerIndex){
+ const profile=gpuHardwareProfile(workerIndex)
+ const model=$('[data-gpu-model]')
+ const worker=$('[data-gpu-worker]')
+ const tier=$('[data-gpu-tier]')
+ const specs=$('[data-gpu-specs]')
+ if(!model||!worker||!tier||!specs)return
+ const setText=(element,value)=>{if(element.textContent!==value)element.textContent=value}
+ setText(model,profile?.model||'No worker selected')
+ setText(worker,profile?`L${workerIndex+1} ${bots[workerIndex]}`:'')
+ setText(tier,profile?.tier||'')
+ specs.hidden=!profile
+ if(!profile)return
+ for(const [key,value] of Object.entries({
+  memory:profile.memory,cores:profile.cores,tops:profile.tops,bandwidth:profile.bandwidth
+ })){
+  const element=$(`[data-gpu-${key}]`)
+  if(element)setText(element,value)
+ }
+}
 function botImage(i){
  const {src,sprite}=artwork[i]
  const alt=bots[i]+' — '+artwork[i].alt
@@ -316,6 +345,7 @@ let workerBoardFrame=0,workerBoardCanvas=null
 let workerCapacityPreview=null,workerCapacityPreviewUnit=null,workerCarouselTimer=0,workerCarouselCleanup=null,workerCarouselScrollTimer=0,workerCarouselFrame=0
 function homePerformance(ownedBots,activeBots){
 const initialBot=ownedBots[0]
+const initialGpuProfile=gpuHardwareProfile(initialBot?.i)
 const cpuCapacity=initialBot?.cpuCapacity??50
 const premiumCapacity=initialBot?.cpuCapacityLimit??50
 const premiumActive=!!initialBot?.subscriptionActive
@@ -395,7 +425,19 @@ const premiumActive=!!initialBot?.subscriptionActive
   </div>
   <div class="home-performance-footer">
    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 2v5m8-5v5M12 25v5m8-5v5M2 12h5m-5 8h5m18-8h5m-5 8h5M12 12h8v8h-8z"/></svg>
-   <div><strong>About this data</strong><small>Hashrate, CPU load, streams, shares, and credits are app-generated values—not device CPU readings, mining-pool submissions, or ZEC earnings. A subscription does not guarantee income.</small></div>
+   <div class="home-performance-footer-content">
+    <div class="home-gpu-heading">
+    <strong>GPU Hardware Profile</strong>
+     <span class="home-gpu-model" data-gpu-model>${initialGpuProfile?.model||'No worker selected'}</span>
+    <small class="home-gpu-meta"><span data-gpu-worker>${initialBot?`L${initialBot.i+1} ${bots[initialBot.i]}`:''}</span><span data-gpu-tier>${initialGpuProfile?.tier||''}</span></small>
+    </div>
+    <div class="home-gpu-specs" data-gpu-specs${initialGpuProfile?'':' hidden'}>
+     <span data-gpu-memory>${initialGpuProfile?.memory||''}</span>
+     <span data-gpu-cores>${initialGpuProfile?.cores||''}</span>
+     <span data-gpu-tops>${initialGpuProfile?.tops||''}</span>
+     <span data-gpu-bandwidth>${initialGpuProfile?.bandwidth||''}</span>
+    </div>
+   </div>
   </div>
  </section>`
 }
@@ -408,6 +450,8 @@ function workerCarouselParts(){
 function updateWorkerPagination(){
  const {track,slides,index}=workerCarouselParts()
  if(workerBoardCanvas&&workerBoardCanvas!==slides[index]?.querySelector('[data-worker-board]'))stopWorkerBoard()
+ const selectedSlot=Number(slides[index]?.dataset.workerSlot)
+ updateGpuHardwareProfile(Number.isInteger(selectedSlot)?s.fleet[selectedSlot]?.i:-1)
  slides.forEach((slide,slideIndex)=>{
   const visible=slideIndex===index
   slide.classList.toggle('is-visible',visible)
