@@ -343,7 +343,7 @@ final class FleetController
         if ($view === 'signal') {
             $latest = DB::table('audit')->where('notify', true)->orderByDesc('seq')->value('action');
 
-            return response()->json(['message' => $latest ? $latest.' · Open your admin inbox.' : 'New fleet activity.']);
+            return response()->json(['message' => $latest ? $latest.' · Open your admin inbox.' : 'New crew activity.']);
         }
 
         if (in_array($view, ['audit', 'alerts'], true)) {

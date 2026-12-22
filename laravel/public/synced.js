@@ -39,13 +39,13 @@ const synced=(()=>{
   const action=signInRequired
    ?'<a target="_top" href="'+signin+'">Sign in again</a>'
    :'<a href="/">Try again</a>'
-  $('main').innerHTML='<section class="sync-login"><h2>Could not open your fleet</h2><p>'+escape(message)+'</p>'+action+'</section>'
+  $('main').innerHTML='<section class="sync-login"><h2>Could not open your crew</h2><p>'+escape(message)+'</p>'+action+'</section>'
  }
  async function api(suffix='',body){
   const opts={cache:'no-store',credentials:'same-origin',headers:{'Accept':'application/json'}}
   if(body)Object.assign(opts,{method:'POST',headers:{...opts.headers,'Content-Type':'application/json','X-Fleet-Request':'1','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]')?.content||''},body:JSON.stringify({key:crypto.randomUUID(),...body})})
   const response=await fetch('/api/fleet'+suffix,opts)
-  const value=await response.json().catch(()=>({error:'Unable to load your fleet.'}))
+  const value=await response.json().catch(()=>({error:'Unable to load your crew.'}))
   if(!response.ok||value.error)throw Object.assign(Error(value.error||'Please try again.'),{status:response.status})
   return value
  }
@@ -259,7 +259,7 @@ const synced=(()=>{
   }catch(e){
    if(e.status===401)return showFailure(e.message)
    if(e.status===409){try{await load(true);render()}catch{}}
-   const message=saved?'Saved. Refresh your fleet to see the update.':e.status?e.message:'Connection interrupted. Review your activity before retrying.'
+   const message=saved?'Saved. Refresh your crew to see the update.':e.status?e.message:'Connection interrupted. Review your activity before retrying.'
    const error=modal.querySelector('.sync-form [role=alert]')
    if(error&&!saved)error.textContent=message
    else pop(saved?'Update saved':'Please check','<p>'+escape(message)+'</p>')

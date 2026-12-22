@@ -129,7 +129,7 @@ export default function Dashboard(){
    setOpen(current=>current?{...current,request,accounts:data.members}:current)
   }
  },[data])
- if(!data)return <main className="denied">{error?<><h2>Couldn’t load administration</h2><p role="alert">{error}</p><a href="/admin">Sign in again</a></>:<p role="status">Loading fleet records…</p>}</main>
+ if(!data)return <main className="denied">{error?<><h2>Couldn’t load administration</h2><p role="alert">{error}</p><a href="/admin">Sign in again</a></>:<p role="status">Loading crew records…</p>}</main>
  const d=data,members:Row[]=d.members,requests:Row[]=d.requests
  const activePaymentQrs:Row[]=d.paymentQrs.filter((qr:Row)=>qr.active)
  const index=new Map(members.map(m=>[m.id,m]))
@@ -317,7 +317,7 @@ export default function Dashboard(){
    <div className="cluster"><button className="square" aria-label="Refresh records" onClick={()=>reload(true)}><RefreshCw className={refreshing?'turn':''}/></button>
     <button className="square bell" aria-label={'Notifications, '+d.unread+' unread'} onClick={()=>go('alerts')}><Bell/>{d.unread>0?<i/>:null}</button></div>
   </header>
-  <div className="subtitle"><BadgeCheck/>Fleet · Credits only · Manila time</div>
+  <div className="subtitle"><BadgeCheck/>Crew · Credits only · Manila time</div>
   {error&&<p className="warning" role="alert">{error}</p>}
   {notice&&<p className="success" role="status">{notice}</p>}
   {view==='overview'&&<>

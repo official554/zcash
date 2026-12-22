@@ -193,7 +193,7 @@ function dailyPanel(homeView=false,fleetView=false){
    <div><small>Next credit</small><strong>${money(next)}</strong></div>
   </div>
   <div class="daily-note"><span>${notice}</span>${timer}</div>
-  ${homeView?`<div class="daily-actions">${btn(icon(1)+'My fleet','fleet()')}${btn('Top up','wallet(1)','active')+btn('Withdraw','wallet(-1)')}</div>`:''}
+  ${homeView?`<div class="daily-actions">${btn(icon(1)+'My Crew','fleet()')}${btn('Top up','wallet(1)','active')+btn('Withdraw','wallet(-1)')}</div>`:''}
  </div>`
 }
 // Reconcile due credits, Manila-day missions, background tabs, and other tabs.
@@ -1187,7 +1187,7 @@ function scrollPerks(){
 }
 function dashboardHeader(){
  const title=page===4?'<div class="activity-page-heading"><div><h1>Activity</h1><small>Manila time</small></div><span class="activity-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4z"/><path d="M8 9h8M8 13h4m-4 3h7"/></svg></span></div>':page?'<h1>'+['','Miner Station','My team','My Account'][page]+'</h1>':wordmark
- const primary=page===3?'<button class="me-helper" type="button" aria-label="Open Zcash help" onclick="fleetProfile.support()"><img src="pilot.svg" alt=""></button>':page===1?btn(icon(1)+'My Crew · '+s.fleet.length,'fleet()','show-fleet'):btn(icon(4)+(s.hideBalance?'••••••':money(s.balance)),'wallet()','wallet')
+ const primary=page===3?'<button class="me-helper" type="button" aria-label="Open Zcash help" onclick="fleetProfile.support()"><img src="favicon.png?v=2" alt=""></button>':page===1?btn(icon(1)+'My Crew · '+s.fleet.length,'fleet()','show-fleet'):btn(icon(4)+(s.hideBalance?'••••••':money(s.balance)),'wallet()','wallet')
  const bell=btn('<img class="header-notification-icon" src="notification.png?v=bell-1" alt="">'+(s.read?'':'<span class="badge unread-dot" aria-hidden="true"></span>'),'messages()','round')
   .replace('<button','<button aria-label="'+(s.read?'Messages':'Unread messages')+'"')
  $('header').innerHTML=title+'<div class="header-tools">'+primary+bell+'</div>'
@@ -1329,10 +1329,10 @@ function fleet(){
  }).join('')
  modal.className='fleet-view'
  modal.innerHTML=`<div class="fleet-modal">
-  <div class="fleet-modal-header"><h2>My Fleet</h2><button type="button" class="fleet-close" aria-label="Close My Fleet" onclick="modal.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div class="fleet-modal-header"><h2>My Crew</h2><button type="button" class="fleet-close" aria-label="Close My Crew" onclick="modal.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
   <div class="fleet-summary">${dailyPanel(false,true)}</div>
   <div class="fleet-scroll">
-   <div class="fleet-list">${listing||'<p class="fleet-empty">Your fleet is empty.</p>'}</div>
+   <div class="fleet-list">${listing||'<p class="fleet-empty">Your crew is empty.</p>'}</div>
    <p class="fleet-info">Each bot runs for 60 days. Unused wallet credits earn no interest.</p>
   </div>
   <div class="fleet-footer">
@@ -1420,7 +1420,7 @@ async function copyLink(el){
 }
 function edit(){pop('Edit profile','<input aria-label="Display name" maxlength="18" value="'+s.name+'">'+btn('Save','renamePilot()','primary'))}
 function renamePilot(){if(synced.active)return synced.act('rename',{name:$('dialog input').value});s.name=$('dialog input').value.replace(/[^a-zA-Z0-9 _-]/g,'').trim()||'Pilot';save();modal.close();render()}
-function messages(){s.read=true;save();render();pop('Messages','<h3>Welcome to Zcash</h3><p>Your wallet figures and bot activity are app-generated values.</p><h3>Fleet guide</h3><p>Each active bot can add a daily credit for up to 60 cycles. These credits are not mining output or earnings.</p>')}
+function messages(){s.read=true;save();render();pop('Messages','<h3>Welcome to Zcash</h3><p>Your wallet figures and bot activity are app-generated values.</p><h3>Crew guide</h3><p>Each active bot can add a daily credit for up to 60 cycles. These credits are not mining output or earnings.</p>')}
 
 var lastView, pageMotion
 let navScrollTarget=null,navScrollCleanup=null,navLastTop=0,navDirectionDistance=0
@@ -1638,7 +1638,7 @@ function details(i){
  step(1,'👛','Activate once','Use '+money(cost[i])+' from your wallet to activate '+bots[i]+'.',cost[i])+
  step(2,'🤖','Daily output','Every 24 hours after activation, this bot adds '+simulator.percent(i)+' of its price ('+money(rate[i])+') in credits for up to 60 cycles.',rate[i])+
  step(3,'🪙','Your total output','Across 60 cycles, this bot can generate '+money(total)+' in credits.',total)+
- '</div><div class="stack"><section class="sim"><span style="float:right;font-size:32px">🪙</span><h2>Output simulator</h2><p>Drag to see how many credits you collect by each day.</p><div class="center"><label for="duration" id="elapsed"></label><output id="result" for="duration"></output></div><input id="duration" type="range" min="1" max="60" oninput="simulate(this.value)"><div class="row"><small>Day 1</small><b id="day"></b><small>Day 60</small></div><div class="preset">'+[7,15,60].map(n=>btn(n+' days','simulate('+n+')')).join('')+'</div></section><section><h2>What’s included</h2>'+['Daily output','Level '+(i+1),'Automatic wallet credits'].map(t=>'<div class="included">'+t+'</div>').join('')+'</section><section><h2>About this bot</h2><p>'+bots[i]+' is a level '+(i+1)+' '+(i===0?'starter':i<5?'advanced':'premium')+' bot. After activation, track its remaining days in My fleet and see each credit in Activity. The cycle ends after 60 days.</p></section></div></div>'
+ '</div><div class="stack"><section class="sim"><span style="float:right;font-size:32px">🪙</span><h2>Output simulator</h2><p>Drag to see how many credits you collect by each day.</p><div class="center"><label for="duration" id="elapsed"></label><output id="result" for="duration"></output></div><input id="duration" type="range" min="1" max="60" oninput="simulate(this.value)"><div class="row"><small>Day 1</small><b id="day"></b><small>Day 60</small></div><div class="preset">'+[7,15,60].map(n=>btn(n+' days','simulate('+n+')')).join('')+'</div></section><section><h2>What’s included</h2>'+['Daily output','Level '+(i+1),'Automatic wallet credits'].map(t=>'<div class="included">'+t+'</div>').join('')+'</section><section><h2>About this bot</h2><p>'+bots[i]+' is a level '+(i+1)+' '+(i===0?'starter':i<5?'advanced':'premium')+' bot. After activation, track its remaining days in My Crew and see each credit in Activity. The cycle ends after 60 days.</p></section></div></div>'
  simulate(days)
 }
 function panel(style,html){
@@ -1716,5 +1716,5 @@ async function openCenter(slot){
  try{
  const module=await import('./ops/center.js?v=fleet-24h-cycle-7')
  if(host.isConnected&&modal.open)module.open(host,bot,slot,bots[bot.i],cost[bot.i],simulator,fleet,synced.active?()=>synced.preview(slot):null)
- }catch(e){console.error(e);host.innerHTML='Could not load 3D tools. <button onclick="fleet()">Back to fleet</button>'}
+ }catch(e){console.error(e);host.innerHTML='Could not load 3D tools. <button onclick="fleet()">Back to crew</button>'}
 }

@@ -291,7 +291,7 @@ final class FleetLedger
             case 'import_legacy_profile':
                 self::check(! isset($state['legacyProfileImport']), 'A browser profile has already been imported into this account.', 409);
                 $legacy = self::normalizeLegacyProfile($body['legacyProfile'] ?? null, $now);
-                self::check(count($state['fleet']) + count($legacy['fleet']) <= 500, 'The combined fleet is too large to import.', 409);
+                self::check(count($state['fleet']) + count($legacy['fleet']) <= 500, 'The combined crew is too large to import.', 409);
                 $state['fleet'] = array_merge($state['fleet'], $legacy['fleet']);
                 if ($legacy['base'] > 0) {
                     $add('Imported browser profile balance', $legacy['base']);
@@ -374,7 +374,7 @@ final class FleetLedger
                 $index = $body['bot'] ?? null;
                 $isGrant = $body['action'] === 'grant';
                 self::check(is_int($index) && $index >= 0 && $index < count(self::NAMES), 'Select a bot.');
-                self::check(count($state['fleet']) < 500, 'This fleet has reached the 500 bot limit.');
+                self::check(count($state['fleet']) < 500, 'This crew has reached the 500 bot limit.');
                 if ($isGrant) {
                     self::check(in_array($body['funding'] ?? null, ['free', 'wallet'], true), 'Choose how to fund this activation.');
                 }
@@ -619,7 +619,7 @@ final class FleetLedger
         self::check($balanceCents <= 1_000_000_000, 'The saved profile balance is over the import limit.');
 
         $fleet = $profile['fleet'] ?? null;
-        self::check(is_array($fleet) && array_is_list($fleet) && count($fleet) <= 500, 'The saved profile has an invalid fleet.');
+        self::check(is_array($fleet) && array_is_list($fleet) && count($fleet) <= 500, 'The saved profile has an invalid crew.');
         $day = self::day($now);
         $normalized = [];
         $alreadyCredited = 0;

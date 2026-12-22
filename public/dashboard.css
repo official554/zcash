@@ -249,7 +249,7 @@ body.profile-view .me-wallet .me-withdraw{background:var(--raised);color:var(--i
 body.profile-view .me-list .me-row{color:var(--ink);background:transparent;border-radius:0}
 body.profile-view .me-dashboard .me-logout{background:#ff747414;color:#ff9898}
 body.profile-view .header-tools .me-helper{position:static;padding:0;min-height:0;width:40px;height:40px;overflow:hidden;border-radius:50%}
-body.profile-view .me-helper img{width:36px;height:39px;transform:translateY(2px)}
+body.profile-view .me-helper img{width:26px;height:26px;object-fit:contain;transform:none}
 body.profile-view dialog>div.row:first-child>.link{background:var(--raised);color:var(--ink)}
 body.profile-view .me-help details p,body.profile-view .me-about p,body.profile-view .me-about aside p{color:var(--muted)}
 body.profile-view .me-about aside{background:var(--raised)}

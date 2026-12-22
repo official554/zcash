@@ -310,7 +310,7 @@ body.profile-view .me-wallet .me-withdraw{background:var(--raised);color:var(--i
 body.profile-view .me-list .me-row{color:var(--ink);background:transparent;border-radius:0}
 body.profile-view .me-dashboard .me-logout{background:#3a2326;color:#ff9da4;border-color:#583238}
 body.profile-view .header-tools .me-helper{position:static;padding:0;min-height:0;width:40px;height:40px;overflow:hidden;border-radius:50%}
-body.profile-view .me-helper img{width:36px;height:39px;transform:translateY(2px)}
+body.profile-view .me-helper img{width:26px;height:26px;object-fit:contain;transform:none}
 body.profile-view dialog>div.row:first-child>.link{background:var(--raised);color:var(--ink)}
 body.profile-view .me-help details p,body.profile-view .me-about p,body.profile-view .me-about aside p{color:var(--muted)}
 body.profile-view .me-about aside{background:var(--raised)}
@@ -1379,7 +1379,7 @@ body.profile-view>header .header-tools>button{
  border-radius:14px;background:#1c1f23;color:#ebc36b;box-shadow:none
 }
 body.profile-view>header .header-tools .me-helper{overflow:hidden}
-body.profile-view>header .me-helper img{width:36px;height:39px;transform:translateY(2px)}
+body.profile-view>header .me-helper img{width:26px;height:26px;object-fit:contain;transform:none}
 body.profile-view>main{
  width:min(calc(100% - 32px),920px);max-width:920px;margin:20px auto 0;padding:0 0 calc(136px + env(safe-area-inset-bottom))
 }

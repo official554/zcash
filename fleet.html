@@ -13,12 +13,12 @@
   <link rel="manifest" href="gridbot.webmanifest?v=pwa-2">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
-  <link rel="preload" href="dashboard.css?v=3" as="style">
+  <link rel="preload" href="dashboard.css?v=4" as="style">
   <link rel="preload" href="style.css?v=pick-8" as="style">
   <link rel="preload" href="account.js?v=pick-5" as="script">
-  <link rel="preload" href="profile.js?v=dash-3" as="script">
+  <link rel="preload" href="profile.js?v=dash-4" as="script">
   <link rel="preload" href="simulator.js?v=dash-3" as="script">
-  <link rel="preload" href="app.js?v=dash-14" as="script">
+  <link rel="preload" href="app.js?v=dash-15" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <script src="vendor/qrcode-2.0.4.js" defer></script>
   <style>
@@ -139,7 +139,7 @@
       style.onload = () => {
         const syncedScript = document.createElement('script')
         syncedScript.async = false
-        syncedScript.src = 'synced.js?v=dash-2'
+        syncedScript.src = 'synced.js?v=dash-3'
         syncedScript.onerror = assetFailed
         const accountScript = document.createElement('script')
         accountScript.async = false
@@ -147,7 +147,7 @@
         accountScript.onerror = assetFailed
         const profileScript = document.createElement('script')
         profileScript.async = false
-        profileScript.src = 'profile.js?v=dash-3'
+        profileScript.src = 'profile.js?v=dash-4'
         profileScript.onerror = assetFailed
         const simulatorScript = document.createElement('script')
         simulatorScript.async = false
@@ -155,7 +155,7 @@
         simulatorScript.onerror = assetFailed
         const script = document.createElement('script')
         script.async = false
-        script.src = 'app.js?v=dash-14'
+        script.src = 'app.js?v=dash-15'
         script.onerror = assetFailed
         script.onload = () => {
           if (!document.querySelector('main').firstElementChild) return showError()
@@ -167,7 +167,7 @@
       }
       const dashboard = document.createElement('link')
       dashboard.rel = 'stylesheet'
-      dashboard.href = 'dashboard.css?v=3'
+      dashboard.href = 'dashboard.css?v=4'
       dashboard.onerror = assetFailed
       document.head.append(style,dashboard)
     })()

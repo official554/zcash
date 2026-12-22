@@ -27,7 +27,7 @@ const profile=(()=>{
  const menu=[
   ['Transactions',[['receipt','Top-up History',"activity('Top-up')"],['withdraw','Withdrawal History',"activity('Withdrawal')"]]],
   ['Account Management',[['payout','Payout Wallet','fleetProfile.payout()'],['mail','Messages','messages()'],['team','My Team','go(2)']]],
-  ['Support & Information',[['support','Customer Support','fleetProfile.support()'],['privacy','Security & Privacy','fleetProfile.securityPrivacy()'],['about','About Zcash','fleetProfile.about()']]],
+  ['Support & Information',[['support','Customer Support','fleetProfile.support()'],['privacy','Security & Privacy','fleetProfile.securityPrivacy()'],['about','About Us','fleetProfile.about()']]],
   ['Settings',[['settings','Account Settings','edit()'],['bell','Notifications','fleetProfile.notifications()'],['exit','Sign Out','account.leave()']]]
  ]
  let promotionIndex=0
@@ -94,11 +94,11 @@ const profile=(()=>{
   $('main').innerHTML=view()
   const button=$('.licence-refresh')
   button.innerHTML=line('done')
-  button.setAttribute('aria-label','Fleet updated')
+  button.setAttribute('aria-label','Crew updated')
   button.focus({preventScroll:true})
   setTimeout(()=>{
    button.innerHTML=line('refresh')
-   button.setAttribute('aria-label','Refresh fleet')
+   button.setAttribute('aria-label','Refresh crew')
   },1500)
  }
  function view(){
@@ -247,20 +247,21 @@ const profile=(()=>{
   }
  function support(){
   pop('Support',`<div class="me-help">
-   <details open><summary>Where are my bots?</summary><p>Open My fleet to see active bots and their remaining days. Each bot runs for 60 days.</p></details>
-   <details><summary>When do credits appear?</summary><p>Each active bot adds a daily interest credit at midnight in Manila for 60 days. If you close Zcash, it adds missed credits when you return. Open My fleet to see the next credit.</p></details>
+   <details open><summary>Where are my bots?</summary><p>Open My Crew to see active bots and their remaining days. Each bot runs for 60 days.</p></details>
+   <details><summary>When do credits appear?</summary><p>Each active bot adds a daily interest credit at midnight in Manila for 60 days. If you close Zcash, it adds missed credits when you return. Open My Crew to see the next credit.</p></details>
    <details><summary>How do top-ups work?</summary><p>Submit a top-up request from your account. The admin uploads the QR code and reviews the request. You can optionally review and import one old browser profile; only its reported balance and bot schedules are included, and those values are unverified.</p></details>
    <details><summary>How do withdrawals work?</summary><p>Choose a wallet under Payout wallet, then select Withdraw.</p></details>
    <details><summary>How do I reset my password?</summary><p>Password recovery is not configured yet. Contact the site administrator for help.</p></details>
-   </div>`+btn('View my fleet','fleet()','primary'))
+   </div>`+btn('View my crew','fleet()','primary'))
  }
  function about(){
-  pop('About Zcash',`<div class="me-about">
-   <aside><img src="pilot.svg" alt=""><p><strong>Zcash Fleet · Account center</strong>
-    This interface presents simulated wallet values and app activity.</p></aside>
-   <p>ZEC and PHP figures in this account center are for the app experience. They do not represent on-chain funds or guaranteed earnings.</p>
-   <p>The wallet artwork is a visual account card only. It is not a payment card or a Mastercard-issued product.</p>
-   <p class="me-tagline"><strong>Explore the simulation and manage your account.</strong></p>
+  pop('About Us',`<div class="me-about">
+   <aside><img src="pilot.svg" alt=""><p><strong>Gridbot · Crypto bots worker</strong>
+    Credits have real-time ZEC value. Bot activity and ZEC rewards are generated live data.</p></aside>
+   <p><strong>Gridbot</strong> brings intelligent-bot concepts and Zcash (ZEC) together in one interactive experience.</p>
+   <p>Explore a crew of specialized bots, each with distinct power capabilities and performance levels. Their activity and ZEC rewards can be monitored on a personalized dashboard. This is Live data.</p>
+   <p>Our mission is to make cryptocurrency automation simple, accessible, and transparent, allowing everyone to explore the digital economy through innovative technology.</p>
+   <p class="me-tagline"><strong>Gridbot — <span>Intelligent Automation.</span> <span>Digital Possibilities.</span></strong></p>
   </div>`+btn('Browse bots','go(1)','primary'))
   modal.scrollTop=0
  }

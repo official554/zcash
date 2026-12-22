@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=2">
     <link rel="manifest" href="/gridbot.webmanifest?v=pwa-3">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=1">
-    <title>Fleet administration</title>
+    <title>Crew administration</title>
     @vite(['resources/css/admin.css', 'resources/js/admin.tsx'])
 </head>
 <body>

@@ -24,7 +24,7 @@ const synced=(()=>{
   const opts={cache:'no-store',credentials:'same-origin'}
   if(body)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json','X-Fleet-Request':'1'},body:JSON.stringify({key:crypto.randomUUID(),...body})})
   const response=await fetch('/api/fleet'+suffix,opts)
-  const value=await response.json().catch(()=>({error:'Unable to load your fleet.'}))
+  const value=await response.json().catch(()=>({error:'Unable to load your crew.'}))
   if(!response.ok||value.error)throw Object.assign(Error(value.error||'Please try again.'),{status:response.status})
   return value
  }
@@ -42,7 +42,7 @@ const synced=(()=>{
  async function connect(){
   if(busy)return
   busy=true
-  $('main').innerHTML='<section class="sync-login" role="status">Opening your fleet…</section>'
+  $('main').innerHTML='<section class="sync-login" role="status">Opening your crew…</section>'
   try{
    if(new URLSearchParams(location.search).get('sync')==='1'){
     history.replaceState(null,'',location.pathname+location.hash)
@@ -95,7 +95,7 @@ const synced=(()=>{
   }catch(e){
    if(e.status===401)return showFailure(e.message)
    if(e.status===409){try{await load(true);render()}catch{}}
-   const message=saved?'Saved. Refresh your fleet to see the update.':e.status?e.message:'Connection interrupted. Review your activity before retrying.'
+   const message=saved?'Saved. Refresh your crew to see the update.':e.status?e.message:'Connection interrupted. Review your activity before retrying.'
    const error=modal.querySelector('.sync-form [role=alert]')
    if(error&&!saved)error.textContent=message
    else pop(saved?'Update saved':'Please check','<p>'+escape(message)+'</p>')
@@ -155,7 +155,7 @@ const synced=(()=>{
  function tools(){
   return '<div class="me-group"><div class="sync-tools">'+(data?
      '<strong>Synced account</strong>'+btn('Wallet requests','synced.requests()'):
-     '<strong>Device profile</strong><a target="_top" href="'+signin+'">Sign in to a separate synced fleet</a><small>Local credits stay here. Synced profiles share their email and activity with the simulator admin.</small>')+'</div></div>'
+     '<strong>Device profile</strong><a target="_top" href="'+signin+'">Sign in to a separate synced crew</a><small>Local credits stay here. Synced profiles share their email and activity with the simulator admin.</small>')+'</div></div>'
  }
  setInterval(()=>refresh(),20000)
  addEventListener('focus',()=>refresh())
