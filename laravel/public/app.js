@@ -182,9 +182,9 @@ function countdown(nextAt){
  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
   .map(n=>String(n).padStart(2,'0')).join(':')
 }
-function dailyPanel(homeView=false){
+function dailyPanel(homeView=false,fleetView=false){
  const {active,next,posted,nextAt}=simulator.daily(s)
- const timer=active?`<span class="credit-clock" role="timer" aria-label="Time to next credit">${countdown(nextAt)}</span>`:''
+ const timer=active?`<span class="credit-clock" role="timer" aria-label="Time to next credit">${fleetView?'<svg class="fleet-clock-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="credit-clock-value">':''}${countdown(nextAt)}${fleetView?'</span>':''}</span>`:''
  const notice=active?'Each bot credits every 24 hours from its last credit':'Activate a bot to start a 60-cycle schedule.'
  return `<div class="daily-panel${homeView?' wide daily-home':''}">
   <div class="daily-head"><h2>Daily interest</h2><span class="context-label">Credits</span></div>
@@ -221,7 +221,11 @@ function clockTick(){
   }
  }
  const nextAt=simulator.daily(s,now).nextAt
- for(const timer of document.querySelectorAll('.credit-clock'))timer.textContent=countdown(nextAt)
+ for(const timer of document.querySelectorAll('.credit-clock')){
+  const value=timer.querySelector('.credit-clock-value')
+  if(value)value.textContent=countdown(nextAt)
+  else timer.textContent=countdown(nextAt)
+ }
 }
 setInterval(clockTick,1000)
 addEventListener('pageshow',refreshCredits)
@@ -1113,17 +1117,31 @@ function fleet(){
  const listing=s.fleet.map((bot,slot)=>{
   const {i,start,last}=bot
   const left=Math.max(0,simulator.term-last+start)
-  return `<button class="fleet-item op-link" onclick="openCenter(${slot})">
-   ${botAvatar(i)}
-   <div><b>${bots[i]} · L${i+1}</b><span class="active op-action">View Bot Operations</span><small>${money(outputRate(bot))} credits/day${bot.subscriptionActive?' · 2× subscription active':''}</small></div>
-   <span>${left?left+'d left':'Finished'}</span>
-  </button>`
+  return `<article class="fleet-item${i===5?' is-nexus':''}${i===7?' is-omega':''}" style="--fleet-accent:${artwork[i].tone}">
+   <div class="fleet-item-heading">
+    <div class="fleet-item-identity"><span class="fleet-avatar">${botAvatar(i)}</span><b>${bots[i]} · L${i+1}</b></div>
+    <span class="fleet-days">${left?left+'d left':'Finished'}</span>
+   </div>
+   <div class="fleet-item-earnings"><strong>${money(outputRate(bot))}</strong><span>credits/day</span>${bot.subscriptionActive?'<small class="fleet-subscription">2× subscription active</small>':''}</div>
+   <button type="button" class="fleet-operation" onclick="openCenter(${slot})">View Bot Operations<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+  </article>`
  }).join('')
- pop('My fleet',dailyPanel()+
-  `<div class="stack fleet-list">${listing||'<p>Your fleet is empty.</p>'}</div>
-  <p>Each bot runs for 60 days. Unused wallet credits earn no interest.</p>
-  <div class="daily-actions">${btn('Interest history',"activity('Interest')",'link')}${btn('Browse bots','browseBots()','active')}</div>`)
  modal.className='fleet-view'
+ modal.innerHTML=`<div class="fleet-modal">
+  <div class="fleet-modal-header"><h2>My Fleet</h2><button type="button" class="fleet-close" aria-label="Close My Fleet" onclick="modal.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div class="fleet-summary">${dailyPanel(false,true)}</div>
+  <div class="fleet-scroll">
+   <div class="fleet-list">${listing||'<p class="fleet-empty">Your fleet is empty.</p>'}</div>
+   <p class="fleet-info">Each bot runs for 60 days. Unused wallet credits earn no interest.</p>
+  </div>
+  <div class="fleet-footer">
+   <button type="button" class="fleet-history" onclick="activity('Interest')">Interest History</button>
+   <button type="button" class="fleet-browse" onclick="browseBots()">Browse Bots<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+  </div>
+ </div>`
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+ modal.querySelector('.fleet-close')?.focus({preventScroll:true})
 }
 function wallet(mode=0,i=-1){
  if(synced.active)return synced.wallet(mode,i)

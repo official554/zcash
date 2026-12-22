@@ -1488,3 +1488,134 @@ body.profile-view .me-about aside strong,body.profile-view .me-about .me-tagline
  .me-promo-track{transition:none}
  .licence-card{animation:none}
 }
+
+/* My Fleet modal */
+html:has(dialog.fleet-view[open]),body:has(dialog.fleet-view[open]){overflow:hidden}
+body:has(dialog.fleet-view[open]) nav{pointer-events:none}
+body:not(.account-page) dialog.fleet-view[open]{
+ display:flex;align-items:stretch;width:min(calc(100vw - 32px),480px);max-width:480px;
+ max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+ margin:auto;padding:16px;overflow:hidden;border:1px solid #8d7443;border-radius:20px;
+ background:radial-gradient(ellipse at 4% 0%,#d4af6512,transparent 34%),radial-gradient(ellipse at 96% 0%,#d4af650d,transparent 31%),#181b20;
+ box-shadow:0 22px 72px #000b,0 0 0 1px #ffffff08 inset,0 0 34px #d4af6518;
+ opacity:1;transform:translateY(0) scale(1);
+}
+body:not(.account-page) dialog.fleet-view{
+ opacity:0;transform:translateY(9px) scale(.985);
+ transition:opacity .22s ease,transform .22s cubic-bezier(.2,.8,.25,1),display .22s allow-discrete,overlay .22s allow-discrete
+}
+@starting-style{
+ body:not(.account-page) dialog.fleet-view[open]{opacity:0;transform:translateY(9px) scale(.985)}
+ body:not(.account-page) dialog.fleet-view[open]::backdrop{background:#07080be8;backdrop-filter:blur(0)}
+}
+body:not(.account-page) dialog.fleet-view::backdrop{
+ background:#07080be8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+ transition:background-color .22s ease,backdrop-filter .22s ease,display .22s allow-discrete,overlay .22s allow-discrete
+}
+.fleet-modal{display:flex;flex:1;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.fleet-modal-header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;padding:0 0 11px;border-bottom:1px solid #d4af6530}
+.fleet-modal-header h2{margin:0;color:#f5f5f5;font:700 21px/1.2 Sora,sans-serif;letter-spacing:-.035em}
+body:not(.account-page) .fleet-modal-header .fleet-close{
+ display:grid;flex:none;width:38px;height:38px;min-height:38px;place-items:center;padding:0;
+ border:1px solid #ad8c4d;border-radius:50%;background:#24252a;color:#f1ce7b;
+ box-shadow:0 0 14px #d4af651c,inset 0 1px #ffffff12;transition:transform .16s ease,background .16s ease,box-shadow .16s ease
+}
+.fleet-close svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.fleet-close:active{transform:scale(.92)}
+.fleet-summary{flex:none;min-width:0}
+body:not(.account-page) .fleet-summary .daily-panel{
+ padding:13px 14px;border:1px solid #3c3a34;border-radius:15px;
+ background:radial-gradient(ellipse at 9% 0%,#d4af6512,transparent 45%),linear-gradient(145deg,#272a30,#202228);
+ box-shadow:inset 0 1px #ffffff08,0 7px 18px #0003
+}
+.fleet-summary .daily-head{gap:10px}
+.fleet-summary .daily-head h2{margin:0;color:#f2f0e9;font:650 15px/1.25 Sora,sans-serif;letter-spacing:-.025em}
+.fleet-summary .context-label{padding:4px 9px;border:1px solid #d4af6540;border-radius:20px;background:#d4af6510;color:#e5c17b;font-size:10px;letter-spacing:.06em}
+.fleet-summary .daily-values{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0 10px}
+.fleet-summary .daily-values>div{display:grid;gap:3px;min-width:0}
+.fleet-summary .daily-values small{color:#a1a1aa;font-size:11px;line-height:1.3}
+.fleet-summary .daily-values strong{color:#f5f5f5;font:700 clamp(16px,4.4vw,20px)/1.2 Sora,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.035em;overflow-wrap:anywhere}
+.fleet-summary .daily-values>div+div strong{color:#ffd174;text-shadow:0 0 12px #ffb93835}
+.fleet-summary .daily-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:9px;border-color:#ffffff18;color:#a1a1aa;font-size:11px;line-height:1.4}
+.fleet-summary .daily-note>span:first-child{flex:1;min-width:140px}
+.fleet-summary .credit-clock{display:inline-flex;flex:none;align-items:center;gap:6px;color:#ffd174;font:700 13px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.04em;text-shadow:0 0 10px #ffb93845;white-space:nowrap}
+.fleet-clock-icon{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.fleet-scroll{flex:1 1 auto;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#74613c #1b1c20;scrollbar-width:thin}
+body:not(.account-page) dialog.fleet-view .fleet-list{display:grid;gap:10px;min-width:0;max-height:none;margin-top:0}
+body:not(.account-page) dialog.fleet-view .fleet-item{
+ display:grid;gap:10px;min-width:0;margin:0;padding:12px;border:1px solid #5a4a2d;border-radius:15px;
+ background:radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--fleet-accent) 11%,transparent),transparent 42%),linear-gradient(145deg,#202329,#1d1f24);
+ box-shadow:inset 0 1px #ffffff09,0 5px 14px #0003
+}
+.fleet-item-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.fleet-item-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.fleet-item-identity>b{overflow:hidden;color:#f5f5f5;font:650 14px/1.25 Sora,sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.fleet-avatar{display:grid;flex:none;width:48px;height:48px;place-items:center;overflow:hidden;border:1px solid color-mix(in srgb,var(--fleet-accent) 48%,#51525a);border-radius:14px;background:radial-gradient(circle,color-mix(in srgb,var(--fleet-accent) 25%,transparent),transparent 72%);box-shadow:0 0 15px color-mix(in srgb,var(--fleet-accent) 18%,transparent)}
+.fleet-avatar .bubble{width:42px;height:42px;margin:0;border:0;border-radius:11px;box-shadow:none}
+.fleet-item.is-nexus .fleet-avatar{border-color:#91dde566;box-shadow:0 0 18px #91dde528}
+body:not(.account-page) dialog.fleet-view .fleet-item.is-omega{border-color:#a88846;box-shadow:inset 0 1px #ffe6a51a,0 0 18px #ffb93812,0 5px 14px #0003}
+.fleet-item.is-omega .fleet-avatar{border-color:#d4af6590;box-shadow:0 0 19px #ffb93835}
+.fleet-days{flex:none;color:#e2c17a;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fleet-item-earnings{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 7px;min-width:0}
+.fleet-item-earnings>strong{color:#ffd174;font:700 17px/1.2 Sora,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 12px #ffb93830}
+.fleet-item-earnings>span{color:#a1a1aa;font-size:11px}
+.fleet-item-earnings .fleet-subscription{flex-basis:100%;margin-top:0;color:#e2c17a;font-size:10px;line-height:1.35}
+body:not(.account-page) dialog.fleet-view .fleet-operation{
+ display:flex;width:100%;min-height:46px;align-items:center;justify-content:space-between;gap:12px;
+ padding:10px 13px;border:1px solid #f6d681;border-radius:11px;
+ background:linear-gradient(105deg,#ffe6a5 0%,#eac05f 48%,#ffb938 100%);color:#241b0b;
+ box-shadow:inset 0 1px #fff9,0 5px 15px #ffb93828;font-size:12px;font-weight:800;text-align:left;
+ transition:transform .16s ease,filter .16s ease,box-shadow .16s ease
+}
+.fleet-operation svg,.fleet-browse svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fleet-operation:active,.fleet-footer button:active{transform:scale(.975)}
+.fleet-empty{margin:0;padding:16px 4px;color:#a1a1aa;font-size:13px;text-align:center}
+.fleet-info{margin:10px 2px 2px;color:#a1a1aa;font-size:11px;line-height:1.5}
+.fleet-footer{display:grid;flex:none;grid-template-columns:1fr 1fr;gap:9px;padding-top:11px;border-top:1px solid #d4af6528}
+body:not(.account-page) .fleet-footer button{
+ display:flex;width:100%;min-height:46px;align-items:center;justify-content:center;gap:8px;
+ padding:10px;border-radius:11px;font-size:12px;font-weight:750;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease
+}
+body:not(.account-page) .fleet-footer .fleet-history{border:1px solid #9a7c43;background:#24252a;color:#e2c17a;box-shadow:inset 0 1px #ffffff0a,0 0 12px #d4af6510}
+body:not(.account-page) .fleet-footer .fleet-browse{border:1px solid #f6d681;background:linear-gradient(105deg,#ffe6a5 0%,#eac05f 48%,#ffb938 100%);color:#241b0b;box-shadow:inset 0 1px #fff9,0 5px 15px #ffb93825}
+@media(hover:hover){
+ body:not(.account-page) .fleet-close:hover{background:#302b20;box-shadow:0 0 18px #d4af6530,inset 0 1px #ffffff12}
+ body:not(.account-page) .fleet-operation:hover,body:not(.account-page) .fleet-footer button:hover{filter:brightness(1.06);box-shadow:inset 0 1px #fff,0 6px 19px #ffb93835}
+}
+@media(prefers-reduced-motion:no-preference){
+ .fleet-item.is-omega .fleet-avatar{animation:fleet-omega-glow 3.4s ease-in-out infinite}
+ @keyframes fleet-omega-glow{0%,100%{box-shadow:0 0 14px #ffb93822}50%{box-shadow:0 0 22px #ffb93848}}
+}
+@media(max-width:540px){
+ body:not(.account-page) dialog.fleet-view[open]{width:calc(100vw - 32px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:14px}
+ .fleet-modal{gap:10px}
+ .fleet-modal-header{padding-bottom:9px}
+ .fleet-modal-header h2{font-size:19px}
+ .fleet-summary .daily-values{gap:9px}
+ .fleet-summary .daily-values strong{font-size:16px}
+ .fleet-summary .daily-note{gap:7px}
+ .fleet-summary .daily-note>span:first-child{min-width:120px}
+ .fleet-item{gap:9px!important;padding:11px!important}
+ .fleet-item-identity{gap:8px}
+ .fleet-item-identity>b{font-size:13px}
+ .fleet-avatar{width:46px;height:46px}
+ .fleet-avatar .bubble{width:40px;height:40px}
+ .fleet-days{font-size:10px}
+ .fleet-footer{gap:8px}
+}
+@media(max-height:620px){
+ body:not(.account-page) dialog.fleet-view[open]{padding-block:12px}
+ .fleet-modal{gap:8px}
+ .fleet-modal-header{padding-bottom:7px}
+ .fleet-modal-header .fleet-close{width:34px;height:34px;min-height:34px}
+ .fleet-summary .daily-panel{padding-block:10px}
+ .fleet-summary .daily-values{margin-block:8px}
+ .fleet-item{gap:8px!important;padding:10px!important}
+ .fleet-item-identity>.fleet-avatar{width:42px;height:42px}
+ .fleet-item-identity .bubble{width:36px;height:36px}
+ .fleet-footer{padding-top:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.account-page) dialog.fleet-view,body:not(.account-page) dialog.fleet-view::backdrop,
+ .fleet-close,.fleet-operation,.fleet-footer button,.fleet-item.is-omega .fleet-avatar{transition:none!important;animation:none!important}
+}
