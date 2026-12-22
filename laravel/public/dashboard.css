@@ -732,8 +732,35 @@ body:not(.account-page).home-dashboard .home-performance-console{
 .worker-stream-heading>span,.worker-utilization>span{color:var(--muted);font-size:10px;font-weight:650}
 .worker-stream-heading strong{color:#f1d389;font-size:11px;font-variant-numeric:tabular-nums}
 .worker-stream-leds{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
-.worker-stream{height:9px;border:1px solid #4a4337;border-radius:3px;background:#302a22;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease}
-.worker-stream.is-active{border-color:var(--worker-accent);background:var(--worker-accent);box-shadow:0 0 7px var(--worker-accent);opacity:.82}
+.worker-stream{position:relative;height:9px;overflow:hidden;border:1px solid #4a4337;border-radius:99px;background:#302a22;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease}
+.worker-stream.is-active{
+ border-color:#f5c45b;
+ background:linear-gradient(90deg,#c7442b 0%,#ed9139 42%,#fbd575 100%);
+ box-shadow:0 0 7px #f4c45f99,inset 0 1px #fff5;
+ opacity:1
+}
+.worker-stream.is-active::after{
+ position:absolute;inset:0 auto 0 -65%;width:65%;
+ background:linear-gradient(90deg,transparent,#fff8c6 48%,#fff 54%,transparent);
+ content:"";opacity:0;pointer-events:none
+}
+.worker-slide.is-visible .worker-dashboard-card.is-processing .worker-stream.is-active::after{
+ animation:worker-stream-charge 1.65s ease-in-out infinite;
+ animation-delay:calc(var(--stream-index,0)*.14s);
+ opacity:.92
+}
+.worker-stream-leds .worker-stream:nth-child(1){--stream-index:0}
+.worker-stream-leds .worker-stream:nth-child(2){--stream-index:1}
+.worker-stream-leds .worker-stream:nth-child(3){--stream-index:2}
+.worker-stream-leds .worker-stream:nth-child(4){--stream-index:3}
+.worker-stream-leds .worker-stream:nth-child(5){--stream-index:4}
+.worker-stream-leds .worker-stream:nth-child(6){--stream-index:5}
+.worker-stream-leds .worker-stream:nth-child(7){--stream-index:6}
+.worker-stream-leds .worker-stream:nth-child(8){--stream-index:7}
+@keyframes worker-stream-charge{
+ from{transform:translateX(0)}
+ to{transform:translateX(255%)}
+}
 .worker-stream.is-idle{border-color:#857049;background:linear-gradient(90deg,#54452c,#302a22)}
 .worker-stream.is-locked{border-color:#3b3b40;background:repeating-linear-gradient(135deg,#25262b 0 4px,#303034 4px 6px)}
 .worker-stream-legend{display:flex;align-items:center;gap:14px}
@@ -822,6 +849,7 @@ body:not(.account-page).home-dashboard .performance-days button.present{color:#f
  .home-capacity-track.is-premium::after{opacity:0;transform:scaleX(0)}
  .home-capacity-track.is-premium .home-capacity-lock{visibility:hidden}
  .worker-carousel-arrow,.worker-page-dot,.worker-stream{transition:none}
+ .worker-stream::after{animation:none!important;opacity:0!important}
  .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-processor-core,
  .worker-slide.is-visible .worker-dashboard-card.is-processing .worker-processor-core i{animation:none}
  .worker-processor-core,.worker-processor-core>span,.worker-utilization strong{transition:none}
