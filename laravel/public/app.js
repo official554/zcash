@@ -313,8 +313,12 @@ const workerBoardLanes=(()=>{
  return lanes
 })()
 let workerBoardFrame=0,workerBoardCanvas=null
-let workerCapacityPreview=null,workerCarouselTimer=0,workerCarouselCleanup=null,workerCarouselScrollTimer=0,workerCarouselFrame=0
-function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity){
+let workerCapacityPreview=null,workerCapacityPreviewUnit=null,workerCarouselTimer=0,workerCarouselCleanup=null,workerCarouselScrollTimer=0,workerCarouselFrame=0
+function homePerformance(ownedBots,activeBots){
+const initialBot=ownedBots[0]
+const cpuCapacity=initialBot?.cpuCapacity??50
+const premiumCapacity=initialBot?.cpuCapacityLimit??50
+const premiumActive=!!initialBot?.subscriptionActive
  const slides=ownedBots.map(bot=>{
   const slot=s.fleet.indexOf(bot)
   const unit=String(bot.unit||'').replace(/[^a-zA-Z0-9._-]/g,'').slice(0,24)||String(slot+1)
@@ -367,17 +371,17 @@ function homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumC
    <span class="home-performance-state"><i class="home-live-dot${activeBots.length?'':' is-idle'}"></i>${activeBots.length?'ACTIVE':'IDLE'}</span>
   </div>
   <div class="home-capacity">
-   <div class="home-capacity-head"><span>Shared CPU capacity</span><strong class="${premiumActive?'is-premium':''}">${premiumActive?'PREMIUM ACTIVE · UP TO '+premiumCapacity+'%':'STANDARD · 50% MAX'}</strong></div>
+   <div class="home-capacity-head"><span>Selected bot CPU capacity</span><strong class="${premiumActive?'is-premium':''}">${premiumActive?'SUBSCRIBED · UP TO '+premiumCapacity+'%':'SUBSCRIBE TO UNLOCK MORE · 50% MAX'}</strong></div>
    <div class="home-capacity-value"><span>Selected CPU capacity</span><output id="cpu-capacity-value" for="cpu-capacity">${cpuCapacity}%</output></div>
    <div class="home-capacity-track${premiumActive?' is-premium':''}" style="--cpu-premium-limit:${premiumCapacity}%">
     <span class="home-capacity-energy-range" aria-hidden="true"></span>
     <span class="home-capacity-fill" style="width:${cpuCapacity}%"></span>
     ${premiumActive?'<span class="home-capacity-premium-energy" aria-hidden="true"></span>':'<span class="home-capacity-locked" aria-hidden="true"></span>'}
     <span class="home-capacity-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-     <input id="cpu-capacity" type="range" min="0" max="100" step="1" value="${cpuCapacity}" aria-label="CPU capacity" aria-valuemin="0" aria-valuemax="${premiumActive?premiumCapacity:50}" aria-valuetext="${cpuCapacity}% of ${premiumActive?premiumCapacity:50}% available" oninput="synced.cpuPreview(this.value);updateWorkerCapacityPreview(this.value)" onchange="synced.setCapacity(this.value)" onclick="synced.cpuClick(event)">
+     <input id="cpu-capacity" data-unit="${escape(initialBot?.unit||'')}" type="range" min="0" max="${premiumActive?premiumCapacity:50}" step="1" value="${cpuCapacity}" aria-label="CPU capacity for selected bot" aria-valuemin="0" aria-valuemax="${premiumCapacity}" aria-valuetext="${cpuCapacity}% of ${premiumCapacity}% available" oninput="synced.cpuPreview(this.value,this.dataset.unit);updateWorkerCapacityPreview(this.value,this.dataset.unit)" onchange="synced.setCapacity(this.value,this.dataset.unit)" onclick="synced.cpuClick(event)">
    </div>
    <div class="home-capacity-labels"><span>OFF</span><span>50% STANDARD</span><span>100% MAX</span></div>
-   <button type="button" class="home-premium-cta${premiumActive?' is-premium':''}" onclick="synced.openPremium()">${premiumActive?'Manage Premium subscription':'Unlock up to 100% CPU capacity'}</button>
+   <button type="button" class="home-premium-cta${premiumActive?' is-premium':''}" onclick="synced.openPremium(document.getElementById('cpu-capacity')?.dataset.unit)">${premiumActive?'Manage this bot subscription':'Subscribe to this bot for up to '+Number(s.premiumCapacityLimit||100)+'% CPU'}</button>
   </div>
   <div class="worker-carousel-shell">
    <div class="worker-carousel-controls">
@@ -735,11 +739,14 @@ function updateWorkerCarousel(now=Date.now()){
  const slot=Number(slide.dataset.workerSlot)
  const bot=s.fleet[slot]
  if(!bot)return
- const premiumActive=!!s.premiumActive
- const maximum=premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
- const storedCapacity=Number.isInteger(s.cpuCapacity)?s.cpuCapacity:50
+ const premiumActive=!!bot.subscriptionActive
+ const maximum=Number.isInteger(bot.cpuCapacityLimit)?bot.cpuCapacityLimit:50
+ const unit=String(bot.unit||'')
+ if(workerCapacityPreviewUnit!==unit){workerCapacityPreview=null;workerCapacityPreviewUnit=null}
+ const storedCapacity=Number.isInteger(bot.cpuCapacity)?bot.cpuCapacity:50
  const selectedCapacity=workerCapacityPreview===null?storedCapacity:workerCapacityPreview
  const capacity=Math.max(0,Math.min(maximum,selectedCapacity))
+ updateWorkerCapacityControls(bot,capacity,maximum,premiumActive)
  const stats=workerPerformanceStore.sample(bot,slot,cost[bot.i],simulator.term,capacity,maximum,now)
  const board=card.querySelector('[data-worker-board]')
  updateWorkerBoard(board,artwork[bot.i].tone,stats.load,stats.processing)
@@ -777,11 +784,45 @@ function updateWorkerCarousel(now=Date.now()){
  const canvas=card.querySelector('[data-worker-wave]')
  if(canvas)drawWorkerWave(canvas,stats.samples,artwork[bot.i].tone)
 }
-function updateWorkerCapacityPreview(value){
+function updateWorkerCapacityControls(bot,capacity,maximum,subscribed){
+ const input=$('#cpu-capacity')
+ const output=$('#cpu-capacity-value')
+ const section=input?.closest('.home-capacity')
+ if(!input||!section)return
+ input.dataset.unit=String(bot.unit||'')
+ input.max=String(maximum)
+ input.setAttribute('aria-valuemax',String(maximum))
+ input.setAttribute('aria-valuetext',capacity+'% of '+maximum+'% available')
+ input.value=String(capacity)
+ if(output)output.value=capacity+'%'
+ section.querySelector('.home-capacity-head span').textContent='CPU capacity · '+bots[bot.i]
+ const badge=section.querySelector('.home-capacity-head strong')
+ if(badge){
+  badge.classList.toggle('is-premium',subscribed)
+  badge.textContent=subscribed?'SUBSCRIBED · UP TO '+maximum+'%':'SUBSCRIBE TO UNLOCK MORE · 50% MAX'
+ }
+ const track=section.querySelector('.home-capacity-track')
+ track?.classList.toggle('is-premium',subscribed)
+ track?.style.setProperty('--cpu-premium-limit',maximum+'%')
+ track?.querySelector('.home-capacity-fill')?.style.setProperty('width',capacity+'%')
+ const energy=track?.querySelector('.home-capacity-premium-energy,.home-capacity-locked')
+ if(energy&&energy.classList.contains('home-capacity-premium-energy')!==subscribed)energy.outerHTML=subscribed
+  ?'<span class="home-capacity-premium-energy" aria-hidden="true"></span>'
+  :'<span class="home-capacity-locked" aria-hidden="true"></span>'
+ const cta=section.querySelector('.home-premium-cta')
+ if(cta){
+  cta.classList.toggle('is-premium',subscribed)
+  cta.textContent=subscribed?'Manage this bot subscription':'Subscribe to this bot for up to '+Number(s.premiumCapacityLimit||100)+'% CPU'
+ }
+}
+function updateWorkerCapacityPreview(value,unit){
  const parsed=Number(value)
  if(!Number.isFinite(parsed))return
- const maximum=s.premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
+ const bot=s.fleet.find(item=>String(item.unit||'')===String(unit||''))
+ if(!bot)return
+ const maximum=Number.isInteger(bot.cpuCapacityLimit)?bot.cpuCapacityLimit:50
  workerCapacityPreview=Math.max(0,Math.min(maximum,Math.round(parsed)))
+ workerCapacityPreviewUnit=String(unit||'')
  updateWorkerCarousel()
 }
 function startWorkerCarousel(){
@@ -848,10 +889,13 @@ function home(){
  const {total}=breakdown(day()),mining=simulator.daily(s)
  const ownedBots=s.fleet.filter(bot=>Number.isInteger(bot.i)&&bot.i>=0&&bot.i<bots.length)
  const activeBots=activeMiningBots()
- const premiumActive=!!s.premiumActive
- const premiumCapacity=premiumActive?(Number.isInteger(s.premiumCapacity)?s.premiumCapacity:100):50
- const cpuCapacity=Number.isInteger(s.cpuCapacity)?Math.min(premiumActive?premiumCapacity:50,Math.max(0,s.cpuCapacity)):50
- const hashrate=activeBots.length?Math.round(activeBots.reduce((total,bot)=>total+livePreviewHashrate(bot,s.fleet.indexOf(bot)),0)*cpuCapacity/100):null
+ const hashrate=activeBots.length?Math.round(activeBots.reduce((total,bot)=>{
+  const capacity=Math.min(
+   Number.isFinite(bot.cpuCapacity)?bot.cpuCapacity:50,
+   Number.isFinite(bot.cpuCapacityLimit)?bot.cpuCapacityLimit:50,
+  )
+  return total+livePreviewHashrate(bot,s.fleet.indexOf(bot))*capacity/100
+ },0)):null
  const featured=activeBots[0]?.i??ownedBots[0]?.i??0
  const dailyOutput=activeBots.reduce((amount,bot)=>amount+outputRate(bot),0)
  const miningTotal=s.log.reduce((amount,[label,value])=>
@@ -882,7 +926,7 @@ function home(){
   <div class="home-metric"><small>Hash rate</small><strong>${hashrate===null?'—':hashrate.toLocaleString('en-US')+' Sol/s'}</strong></div>
   <div class="home-metric"><small>Daily output</small><strong>${dailyOutput?money(dailyOutput):'—'}</strong></div>
  </section>
-  ${homePerformance(ownedBots,activeBots,cpuCapacity,premiumActive,premiumCapacity)}
+  ${homePerformance(ownedBots,activeBots)}
  ${weekPanel()}
 `
 }

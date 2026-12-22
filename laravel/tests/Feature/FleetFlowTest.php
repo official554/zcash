@@ -200,12 +200,6 @@ final class FleetFlowTest extends TestCase
         $this->assertFalse($member['pilot']['premiumActive']);
         $this->assertSame(90, $member['pilot']['premiumCapacityLimit']);
         $this->postFleet([
-            'action' => 'set_cpu_capacity',
-            'capacity' => 51,
-            'account' => $member['id'],
-            'version' => $member['version'],
-        ])->assertForbidden();
-        $this->postFleet([
             'action' => 'request_premium',
             'account' => $member['id'],
             'version' => $member['version'],
@@ -225,6 +219,26 @@ final class FleetFlowTest extends TestCase
         ])->assertOk();
         $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
         $unit = $member['pilot']['fleet'][0]['unit'];
+        $this->postFleet([
+            'action' => 'set_cpu_capacity',
+            'unit' => $unit,
+            'capacity' => 51,
+            'account' => $member['id'],
+            'version' => $member['version'],
+        ])->assertForbidden();
+
+        $portfolio = json_decode(DB::table('members')->where('id', $member['id'])->value('portfolio'), true, 512, JSON_THROW_ON_ERROR);
+        $secondBot = $portfolio['fleet'][0];
+        $secondBot['unit'] = (string) Str::uuid();
+        $secondBot['i'] = 0;
+        $secondBot['cpuCapacity'] = 50;
+        $secondBot['granted'] = true;
+        $portfolio['fleet'][] = $secondBot;
+        DB::table('members')->where('id', $member['id'])->update([
+            'portfolio' => json_encode($portfolio, JSON_THROW_ON_ERROR),
+        ]);
+        $member = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $unsubscribedUnit = $member['pilot']['fleet'][1]['unit'];
 
         $this->actingAs($pilot);
         $this->postFleet([
@@ -236,12 +250,16 @@ final class FleetFlowTest extends TestCase
             ->assertJsonPath('action', 'Bot subscription purchased')
             ->assertJsonPath('value', -1_400_000);
         $active = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
-        $this->assertTrue($active['pilot']['premiumActive']);
-        $this->assertSame(90, $active['pilot']['premiumCapacity']);
+        $this->assertFalse($active['pilot']['premiumActive']);
+        $this->assertSame(50, $active['pilot']['premiumCapacity']);
         $this->assertSame(50, $active['pilot']['cpuCapacity']);
         $this->assertEquals(1000, $active['pilot']['balance']);
         $this->assertEmpty($active['requests']);
         $this->assertTrue($active['pilot']['fleet'][0]['subscriptionActive']);
+        $this->assertSame(90, $active['pilot']['fleet'][0]['cpuCapacityLimit']);
+        $this->assertSame(50, $active['pilot']['fleet'][0]['cpuCapacity']);
+        $this->assertFalse($active['pilot']['fleet'][1]['subscriptionActive']);
+        $this->assertSame(50, $active['pilot']['fleet'][1]['cpuCapacityLimit']);
         $this->assertSame(1200, $active['pilot']['fleet'][0]['dailyRate']);
         $this->assertSame(-1_400_000, (int) DB::table('movements')
             ->where('member', $active['id'])
@@ -255,15 +273,25 @@ final class FleetFlowTest extends TestCase
         ])->assertStatus(409)->assertJsonPath('error', 'This bot already has an active subscription.');
         $this->postFleet([
             'action' => 'set_cpu_capacity',
+            'unit' => $unit,
             'capacity' => 75,
             'account' => $active['id'],
             'version' => $active['version'],
         ])->assertOk();
-        $this->assertSame(75, $this->getJson('/api/fleet?view=mine')->assertOk()->json()['pilot']['cpuCapacity']);
+        $active = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $this->assertSame(75, $active['pilot']['fleet'][0]['cpuCapacity']);
+        $this->assertSame(50, $active['pilot']['fleet'][1]['cpuCapacity']);
+        $this->postFleet([
+            'action' => 'set_cpu_capacity',
+            'unit' => $unsubscribedUnit,
+            'capacity' => 51,
+            'account' => $active['id'],
+            'version' => $active['version'],
+        ])->assertForbidden();
 
         DB::table('members')->where('id', $active['id'])->update([
             'premium_until' => 1,
-            'cpu_capacity' => 75,
+            'cpu_capacity' => 50,
             'premium_capacity' => 90,
         ]);
         DB::table('bot_subscriptions')->where('member', $active['id'])->update(['expires_at' => 1]);
@@ -272,6 +300,8 @@ final class FleetFlowTest extends TestCase
         $this->assertSame(50, $expired['pilot']['cpuCapacity']);
         $this->assertSame(50, $expired['pilot']['premiumCapacity']);
         $this->assertFalse($expired['pilot']['fleet'][0]['subscriptionActive']);
+        $this->assertSame(50, $expired['pilot']['fleet'][0]['cpuCapacityLimit']);
+        $this->assertSame(50, $expired['pilot']['fleet'][0]['cpuCapacity']);
         $this->assertSame(600, $expired['pilot']['fleet'][0]['dailyRate']);
     }
 

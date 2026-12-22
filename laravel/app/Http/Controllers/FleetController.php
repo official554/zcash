@@ -405,10 +405,6 @@ final class FleetController
                         ->all();
                     $name = $member->name;
                     $premiumSettings = (array) $this->premiumSettings();
-                    $premiumActive = (int) ($member->premium_until ?? 0) > $now;
-                    $premiumCapacity = $premiumActive
-                        ? min((int) $member->premium_capacity, (int) $premiumSettings['capacity_limit'])
-                        : 50;
                     $outcome = FleetLedger::apply(
                         $state,
                         $body,
@@ -417,8 +413,6 @@ final class FleetController
                         $member->id,
                         $name,
                         $premiumSettings,
-                        $premiumActive,
-                        $premiumCapacity,
                         $botSubscriptions,
                     );
                     $version = (int) $member->version + 1;
@@ -444,26 +438,11 @@ final class FleetController
                         'login' => $body['action'] === 'signin' ? $now : $member->login,
                         'version' => $version,
                     ];
-                    if ($outcome['cpuCapacity'] !== null) {
-                        $memberUpdate['cpu_capacity'] = $outcome['cpuCapacity'];
-                    } elseif (! $premiumActive && (int) $member->cpu_capacity > 50) {
-                        $memberUpdate['cpu_capacity'] = 50;
-                    }
                     if ($outcome['premiumApproval'] !== null) {
                         $memberUpdate['premium_until'] = max((int) ($member->premium_until ?? 0), $now)
                             + $outcome['premiumApproval']['days'] * 86_400_000;
                         $memberUpdate['premium_capacity'] = min(
                             $outcome['premiumApproval']['capacity'],
-                            (int) $premiumSettings['capacity_limit'],
-                        );
-                    }
-                    if ($outcome['botSubscription'] !== null) {
-                        $memberUpdate['premium_until'] = max(
-                            (int) ($member->premium_until ?? 0),
-                            $outcome['botSubscription']['expires_at'],
-                        );
-                        $memberUpdate['premium_capacity'] = min(
-                            $outcome['botSubscription']['capacity'],
                             (int) $premiumSettings['capacity_limit'],
                         );
                     }
@@ -834,10 +813,17 @@ final class FleetController
         $pilot['referralCount'] = $referralCount;
         $pilot['referralActivations'] = $referralActivations;
         $pilot['referralCommission'] = (int) $referralCommission / 100;
-        $pilot['cpuCapacity'] = min(
-            (int) $member->cpu_capacity,
-            $premiumActive ? min((int) $member->premium_capacity, (int) $premiumSettings->capacity_limit) : 50,
-        );
+        foreach ($pilot['fleet'] as &$bot) {
+            $bot['cpuCapacityLimit'] = $bot['subscriptionActive']
+                ? min(100, (int) $premiumSettings->capacity_limit)
+                : 50;
+            $storedCapacity = array_key_exists('cpuCapacity', $bot)
+                ? (int) $bot['cpuCapacity']
+                : min(50, (int) $member->cpu_capacity);
+            $bot['cpuCapacity'] = min($storedCapacity, $bot['cpuCapacityLimit']);
+        }
+        unset($bot);
+        $pilot['cpuCapacity'] = $pilot['fleet'][0]['cpuCapacity'] ?? 50;
         $pilot['premiumActive'] = $premiumActive;
         $pilot['premiumUntil'] = $member->premium_until ? (int) $member->premium_until : null;
         $pilot['premiumCapacity'] = $premiumActive

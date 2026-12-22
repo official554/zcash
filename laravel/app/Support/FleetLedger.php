@@ -256,8 +256,6 @@ final class FleetLedger
         ?string $memberId = null,
         ?string &$memberName = null,
         array $premiumSettings = [],
-        bool $premiumActive = false,
-        int $premiumCapacity = 50,
         array $subscriptions = [],
     ): array
     {
@@ -389,6 +387,7 @@ final class FleetLedger
                     'unit' => $ref,
                     'start' => $today,
                     'activated' => $now,
+                    'cpuCapacity' => 50,
                     'legacyPaid' => 0,
                     'lastCreditAt' => $now,
                     'granted' => $free,
@@ -465,12 +464,27 @@ final class FleetLedger
                 break;
             case 'set_cpu_capacity':
                 $capacity = $body['capacity'] ?? null;
-                $maximum = $premiumActive ? $premiumCapacity : 50;
+                $unit = self::field($body['unit'] ?? null, 1, 64, 'Bot');
+                $slot = null;
+                foreach ($state['fleet'] as $index => $bot) {
+                    if (self::botUnit($bot, $index) === $unit) {
+                        $slot = $index;
+                        break;
+                    }
+                }
+                self::check($slot !== null, 'Choose an active bot.', 404);
+                $bot = $state['fleet'][$slot];
+                self::check(self::creditCount($bot, $now) < self::TERM, 'Choose an active bot.', 409);
+                $subscribed = self::subscriptionForBotAt($bot, $slot, $now, $subscriptions) !== null;
+                $maximum = $subscribed
+                    ? min(100, (int) ($premiumSettings['capacity_limit'] ?? 100))
+                    : 50;
                 self::check(is_int($capacity) && $capacity >= 0 && $capacity <= $maximum,
-                    'CPU capacity is above your current plan limit.', 403);
+                    'CPU capacity is above this bot\'s subscription limit.', 403);
+                $state['fleet'][$slot]['cpuCapacity'] = $capacity;
                 $cpuCapacity = $capacity;
                 $action = 'CPU capacity updated';
-                $description = 'CPU capacity set to '.$capacity.'%';
+                $description = 'CPU capacity for '.self::NAMES[$bot['i']].' set to '.$capacity.'%';
                 break;
             case 'review':
                 self::check($request && $request->member === $memberId && $request->status === 'pending', 'Request has already been reviewed or is unavailable.', 409);
@@ -640,6 +654,7 @@ final class FleetLedger
                 'start' => $start,
                 'last' => $start + $paid,
                 'activated' => $activated,
+                'cpuCapacity' => 50,
                 'legacyPaid' => $paid,
                 'paid' => $paid,
                 'lastCreditAt' => $lastCreditAt,

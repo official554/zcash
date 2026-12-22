@@ -454,41 +454,46 @@ const synced=(()=>{
  }
  function cpuClick(event){
   const input=event.currentTarget
-  if(s?.premiumActive||!input)return
-  const maximum=50
+  if(!input)return
+  const bot=s?.fleet?.find(item=>String(item.unit||'')===String(input.dataset.unit||''))
+  const maximum=Number.isInteger(bot?.cpuCapacityLimit)?bot.cpuCapacityLimit:50
   const capacity=Math.max(0,Math.min(100,Math.round(Number(input.value)||0)))
   if(capacity<=maximum)return
   pulseCapacityLock(input.closest('.home-capacity'))
-  openPremium()
+  openPremium(input.dataset.unit)
  }
- function cpuPreview(value){
+ function cpuPreview(value,unit){
   const input=document.getElementById('cpu-capacity')
   const output=document.getElementById('cpu-capacity-value')
   if(!input||!output)return
+  const bot=s?.fleet?.find(item=>String(item.unit||'')===String(unit||''))
+  if(!bot)return
   const capacity=Math.max(0,Math.min(100,Math.round(Number(value)||0)))
-  const maximum=s.premiumActive?Math.min(100,Number(s.premiumCapacity)||100):50
+  const maximum=Number.isInteger(bot.cpuCapacityLimit)?bot.cpuCapacityLimit:50
   if(capacity>maximum){
-   const current=Number.isInteger(s.cpuCapacity)?s.cpuCapacity:50
+   const current=Number.isInteger(bot.cpuCapacity)?bot.cpuCapacity:50
    input.value=String(Math.min(current,maximum))
    const section=input.closest('.home-capacity')
    pulseCapacityLock(section)
    output.value=input.value+'%'
    section?.querySelector('.home-capacity-fill')?.style.setProperty('width',input.value+'%')
    input.setAttribute('aria-valuetext',input.value+'% of '+maximum+'% available')
-   if(!s.premiumActive)openPremium()
+   if(!bot.subscriptionActive)openPremium(unit)
    return
   }
   output.value=capacity+'%'
   input.closest('.home-capacity')?.querySelector('.home-capacity-fill')?.style.setProperty('width',capacity+'%')
   input.setAttribute('aria-valuetext',capacity+'% of '+maximum+'% available')
  }
- async function setCapacity(value){
+ async function setCapacity(value,unit){
   const capacity=Math.max(0,Math.min(100,Math.round(Number(value)||0)))
-  const maximum=s.premiumActive?Math.min(100,Number(s.premiumCapacity)||100):50
-  if(capacity>maximum){cpuPreview(capacity);return}
-  await act('set_cpu_capacity',{capacity})
+  const bot=s?.fleet?.find(item=>String(item.unit||'')===String(unit||''))
+  if(!bot)return
+  const maximum=Number.isInteger(bot.cpuCapacityLimit)?bot.cpuCapacityLimit:50
+  if(capacity>maximum){cpuPreview(capacity,unit);return}
+  await act('set_cpu_capacity',{capacity,unit})
  }
- function openPremium(){
+ function openPremium(preferredUnit){
   if(!data){
    pop('Sign in to subscribe','<p>Sign in to your Zcash account to subscribe to an active bot.</p>')
    return
@@ -496,28 +501,26 @@ const synced=(()=>{
   const pending=data?.requests?.find(request=>request.kind==='subscription'&&request.status==='pending')
   if(pending)return premiumWaiting(pending.id)
   if(modal.open&&modal.classList.contains('premium-upgrade'))return
-  const active=!!s.premiumActive
   const days=Number(s.premiumDurationDays)||0
-  const max=active?(Number(s.premiumCapacity)||50):(Number(s.premiumCapacityLimit)||100)
   const balance=Number(s.balance)||0
   const percent=Number(s.botSubscriptionPercent)||70
   const bots=s.fleet.filter(bot=>Number.isInteger(bot.i)&&bot.i>=0&&bot.i<simulator.bots.length
    &&Number(bot.paid??Math.max(0,Number(bot.last)-Number(bot.start)))<simulator.term)
-  const selected=bots.find(bot=>!bot.subscriptionActive)
+  const selected=bots.find(bot=>bot.unit===preferredUnit)||bots.find(bot=>!bot.subscriptionActive)||bots[0]
   const options=bots.map(bot=>`<option value="${escape(bot.unit)}"${bot.subscriptionActive?' disabled':''}${bot===selected?' selected':''}>${escape(simulator.bots[bot.i])} · L${bot.i+1}${bot.subscriptionActive?' · SUBSCRIBED':''}</option>`).join('')
   const plan=bots.length
    ?`<label class="premium-bot-choice">Choose an active bot<select id="premiumBotChoice" onchange="synced.updatePremiumPlan(this.value)">${options}</select></label>
      <div class="premium-plan"><strong data-premium-price>—</strong><span data-premium-output></span></div>
      <button type="button" class="primary" data-premium-buy onclick="synced.buyBotSubscription(this.dataset.unit)"${selected?'':' disabled'}>Subscribe to selected bot</button>`
    :'<p>Activate a bot and then you can subscribe to it.</p><button type="button" class="primary" onclick="modal.close();go(1)">Browse bots</button>'
-  const status=active
-   ?'<span class="premium-active">PREMIUM ACTIVE</span><p>CPU capacity is unlocked up to '+max+'%'+(s.premiumUntil?' until '+escape(date(s.premiumUntil)):'')+'. Your selected capacity is not changed automatically.</p>'
+  const selectedStatus=selected?.subscriptionActive
+   ?'<span class="premium-active">BOT SUBSCRIPTION ACTIVE</span><p>This bot’s interest boost and CPU unlock remain active until '+escape(date(selected.subscriptionExpiresAt)) +'. CPU capacity is stored separately for each bot.</p>'
    :''
   panel('premium-upgrade','<div class="premium-content">'+
    '<button type="button" class="link" aria-label="Close" onclick="modal.close()">Close</button>'+
-   '<h2>'+(active?'Manage bot subscriptions':'Subscribe to a bot')+'</h2>'+
-   status+
-   '<p>Each bot subscription costs '+percent+'% of that bot’s base price, doubles its displayed daily interest rate for '+days+' days, and unlocks premium CPU capacity.</p>'+
+   '<h2>'+(selected?.subscriptionActive?'Bot subscription details':'Subscribe to a bot')+'</h2>'+
+   selectedStatus+
+   '<p>Each bot subscription costs '+percent+'% of that bot’s base price, doubles its displayed daily interest rate for '+days+' days, and unlocks CPU capacity up to '+(Number(s.premiumCapacityLimit)||100)+'% for that bot only.</p>'+
    plan+
    '<div class="premium-wallet-balance"><span>Available wallet balance</span><strong>'+money(balance)+'</strong></div>'+
    (bots.length?'<button type="button" class="link" onclick="synced.topupForm()">Top up wallet</button>':'')+
@@ -553,7 +556,7 @@ const synced=(()=>{
     btn('Top up wallet','synced.topupForm()','primary'))
    return
   }
-  const question='Subscribe to '+simulator.bots[bot.i]+' for '+money(price/100)+' ('+percent+'% of its '+money(simulator.cost[bot.i])+' base price)? Its displayed daily credit rate will double from '+money(rate)+' to '+money(rate*2)+' for '+(Number(s.premiumDurationDays)||0)+' days. The subscription also unlocks up to '+(Number(s.premiumCapacityLimit)||100)+'% CPU capacity, but will not change your selected CPU capacity.'
+  const question='Subscribe to '+simulator.bots[bot.i]+' for '+money(price/100)+' ('+percent+'% of its '+money(simulator.cost[bot.i])+' base price)? Its displayed daily credit rate will double from '+money(rate)+' to '+money(rate*2)+' for '+(Number(s.premiumDurationDays)||0)+' days. The subscription unlocks up to '+(Number(s.premiumCapacityLimit)||100)+'% CPU capacity for this bot only, without changing its selected CPU capacity.'
   if(!confirm(question))return
   await act('subscribe_bot',{unit})
  }
