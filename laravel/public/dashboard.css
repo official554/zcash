@@ -317,14 +317,21 @@ body.profile-view .me-about aside{background:var(--raised)}
 body.profile-view .me-about aside strong,body.profile-view .me-about .me-tagline{color:var(--blue)}
 body.profile-view dialog:has(> .me-about)>.row{background:var(--panel)}
 body:not(.account-page) dialog.topup-view{
- position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);height:auto;max-height:92dvh;padding:0;
- border:0;border-radius:26px 26px 0 0;background:#141519;
+ position:fixed;inset:50% auto auto 50%;margin:0;width:min(420px,calc(100vw - 24px));height:auto;max-height:92dvh;padding:0;
+ border:0;border-radius:26px;background:#141519;
  overflow:hidden;overscroll-behavior:contain;
- transform:translateY(100%);transition:transform 320ms cubic-bezier(.22,.61,.36,1)
+ transform:translate(-50%,-46%) scale(.98);opacity:0;transition:transform 320ms cubic-bezier(.22,.61,.36,1),opacity 320ms ease
 }
 .topup-sheet{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;padding:8px 20px max(24px,env(safe-area-inset-bottom));transition:transform 320ms cubic-bezier(.22,.61,.36,1)}
-body:not(.account-page) dialog.topup-view.is-open{transform:translateY(0)}
+body:not(.account-page) dialog.topup-view.is-open{transform:translate(-50%,-50%) scale(1);opacity:1}
 .topup-drag-handle{width:42px;height:5px;margin:0 auto 10px;border-radius:999px;background:#72778a;touch-action:none;cursor:grab}
+.topup-confirm-card{margin:18px 0 12px;padding:20px;border:1px solid #8a7044;border-radius:22px;background:radial-gradient(ellipse 100% 45% at 100% 0%,#d2a14726,transparent 65%),linear-gradient(150deg,#22242a,#14161a 65%,#1b1d21)}
+.topup-confirm-card>small{color:#a6a8b1;font-size:13px}
+.topup-confirm-card h1{margin:8px 0 18px;color:#f6f6f7;font-size:36px;letter-spacing:-.04em}
+.topup-confirm-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #ffffff16;font-size:14px}
+.topup-confirm-row span{color:#a6a8b1}
+.topup-confirm-row strong{color:#f6f6f7;text-align:right}
+.topup-confirm-note{margin:0;color:#b4b5bc;font-size:13px;line-height:1.55}
 .payment-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%;margin:10px 0 2px;padding:8px;border:1px solid #34353b;border-radius:12px;background:#141519}
 .payment-option{display:grid;width:100%;min-width:0;height:48px;min-height:48px;place-items:center;padding:5px;border:1px solid #d7dde8;border-radius:10px;background:#fff!important;cursor:pointer;opacity:1;box-shadow:0 2px 6px #0002}
 .payment-option:disabled{cursor:not-allowed}
@@ -335,7 +342,8 @@ body:not(.account-page) dialog.topup-view::backdrop{background:#090b10a6;backdro
 html:has(dialog.topup-view[open]),body:has(dialog.topup-view[open]){overflow:hidden}
 body:has(dialog.topup-view[open]) nav{pointer-events:none}
 @media(max-width:540px){
- body:not(.account-page) dialog.topup-view{width:100%;max-height:92dvh;border-radius:26px 26px 0 0}
+ body:not(.account-page) dialog.topup-view{inset:auto 0 0;width:100%;max-height:92dvh;border-radius:26px 26px 0 0;transform:translateY(100%);opacity:1}
+ body:not(.account-page) dialog.topup-view.is-open{transform:translateY(0)}
  .topup-sheet{padding:8px 16px max(18px,env(safe-area-inset-bottom))}
 }
 body.profile-view .payout-form label:has(:checked){background:var(--tint);border-color:var(--blue)}
@@ -926,18 +934,18 @@ body:not(.account-page) dialog.withdrawal-view::backdrop{
  background:#090b10a6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)
 }
 body:not(.account-page) dialog.withdrawal-view{
- position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);height:auto;max-height:92dvh;padding:0;
- border:0;border-radius:26px 26px 0 0;background:#141519;
+ position:fixed;inset:50% auto auto 50%;margin:0;width:min(420px,calc(100vw - 24px));height:auto;max-height:92dvh;padding:0;
+ border:1px solid #262934;border-radius:26px;background:#13151a;
  overflow:hidden;overscroll-behavior:contain;
- transform:translateY(100%);transition:transform 320ms cubic-bezier(.22,.61,.36,1)
+ transform:translate(-50%,-46%) scale(.98);opacity:0;transition:transform 320ms cubic-bezier(.22,.61,.36,1),opacity 320ms ease
 }
 .withdrawal-screen{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;padding:8px 20px max(24px,env(safe-area-inset-bottom));transition:transform 320ms cubic-bezier(.22,.61,.36,1)}
-body:not(.account-page) dialog.withdrawal-view.is-open{transform:translateY(0)}
-body:not(.account-page) dialog.withdrawal-view.is-opening:not(.is-open){transform:translateY(100%)}
+body:not(.account-page) dialog.withdrawal-view.is-open{transform:translate(-50%,-50%) scale(1);opacity:1}
+body:not(.account-page) dialog.withdrawal-view.is-opening:not(.is-open){transform:translate(-50%,-46%) scale(.98);opacity:0}
 .withdrawal-drag-handle{width:42px;height:5px;margin:0 auto 10px;border-radius:999px;background:#72778a;touch-action:none;cursor:grab}
 .withdrawal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .withdrawal-head h2{margin:0;font-size:28px;letter-spacing:-.04em}
-.withdrawal-head button{width:42px;height:42px;padding:0;border:1px solid #5868a8;border-radius:50%;background:#252b55;color:#dfe4ff}
+.withdrawal-head button{width:38px;height:38px;padding:0;border:1px solid #6f5a32;border-radius:11px;background:#25231f;color:#f2c14e}
 .withdrawal-card{position:relative;isolation:isolate;display:block;aspect-ratio:2548 / 1600;width:100%;overflow:hidden;border:0!important;border-radius:22px;background:none!important;box-shadow:none!important}
 .withdrawal-card-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-1;pointer-events:none}
 .withdrawal-card>*:not(.withdrawal-card-art){position:relative;z-index:1}
@@ -945,16 +953,26 @@ body:not(.account-page) dialog.withdrawal-view.is-opening:not(.is-open){transfor
 .withdrawal-card-details{position:absolute!important;left:9.5%;right:8.5%;bottom:11%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .withdrawal-card-details div{display:grid;gap:3px}.withdrawal-card-details span{color:#fff!important;font-size:11px}
 .withdrawal-card-details b{color:#fff;font-size:17px;letter-spacing:.02em}
-.withdrawal-form{display:grid;gap:10px;margin-top:18px}
-.withdrawal-form input,.withdrawal-form select{width:100%;min-height:54px;margin:0;padding:10px 14px;border:1px solid #30395f;border-radius:14px;background:#252850;color:#fff}
-.withdrawal-options{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px;color:#aeb4c8;font-size:13px}
-.withdrawal-options button{min-height:38px;padding:7px 14px;border:1px solid #7b8ed6;border-radius:20px;background:#20284b;color:#e5e9ff}
-.withdrawal-method,.withdrawal-account{display:grid;gap:6px;color:#b8bdd0;font-size:12px}
-.withdrawal-error{min-height:18px;margin:0;color:#ff9f9f;font-size:12px}
-.withdrawal-send{width:100%;min-height:56px;margin-top:2px;border-radius:28px;background:linear-gradient(90deg,#ffc31a,#ff7418)!important;color:#111521!important;font-size:18px;font-weight:800}
-.withdrawal-note{display:flex;align-items:center;gap:12px;margin:18px 0 0;color:#dde0ea;font-size:13px}
-.withdrawal-note>span:first-child{display:grid;width:38px;height:38px;flex:none;place-items:center;border-radius:12px;background:#3a260d;font-size:18px}
-.withdrawal-note b{color:#fff}
+.withdrawal-form{display:grid;gap:10px;margin-top:17px}
+.withdrawal-form label{display:grid;gap:7px;color:#aeb0b8;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.withdrawal-form input,.withdrawal-form select{width:100%;min-height:52px;margin:0;padding:10px 14px;border:1px solid #303238;border-radius:12px;background:#1e2129;color:#fff;font-size:15px;letter-spacing:normal;text-transform:none}
+.withdrawal-form :is(input,select):focus{outline:none;border-color:#c49b4f;box-shadow:0 0 0 3px #ebc36b22}
+.withdrawal-options{display:flex;align-items:center;justify-content:space-between;margin:1px 0 6px;color:#aeb0b8;font-size:13px}
+.withdrawal-options button{min-height:38px;padding:7px 14px;border:1px solid #8a7044;border-radius:11px;background:#292419;color:#f7dfa4;font-weight:700}
+.withdrawal-error,.withdrawal-review-error{min-height:18px;margin:0;color:#ff9f9f;font-size:12px}
+.withdrawal-send{width:100%;min-height:54px;margin-top:2px;border:0;border-radius:14px;background:linear-gradient(90deg,#f2c14e,#f7901e)!important;color:#111215!important;font-size:16px;font-weight:800}
+.withdrawal-send:disabled{opacity:.55;cursor:not-allowed}
+.withdrawal-review-card{padding:20px;border:1px solid #2c3038;border-radius:18px;background:#191c22;text-align:center}
+.withdrawal-review-card>small{color:#a6a8b1;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.withdrawal-review-card h3{margin:8px 0 0;color:#f5f5f6;font-size:30px;font-weight:800;letter-spacing:-.04em}
+.withdrawal-review-card>p{margin:3px 0 17px;color:#ebc36b;font-size:12px;font-weight:650}
+.withdrawal-review-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #ffffff16;font-size:13px;text-align:left}
+.withdrawal-review-row>span{color:#a6a8b1}
+.withdrawal-review-row>strong{color:#f5f5f6;text-align:right;overflow-wrap:anywhere}
+.withdrawal-review-remaining>strong{display:grid;gap:3px;color:#ebc36b}
+.withdrawal-review-remaining small{color:#a6a8b1;font-size:11px;font-weight:500}
+.withdrawal-review-note{margin:14px 0;color:#b4b5bc;font-size:12px;line-height:1.55}
+.withdrawal-back{width:100%;min-height:44px;margin-top:9px;border:1px solid #34363c;border-radius:13px;background:#1e2129;color:#d0d5e2;font-size:14px;font-weight:650}
 body:not(.account-page) dialog.wallet-view.is-dismissing{
  animation:wallet-pop-out 160ms ease-in forwards
 }
@@ -968,7 +986,9 @@ body:has(dialog.withdrawal-view[open]) nav{
  pointer-events:none
 }
 @media(max-width:540px){
- body:not(.account-page) dialog.withdrawal-view{width:100%;height:auto;max-height:92dvh;border:0;border-radius:26px 26px 0 0}
+ body:not(.account-page) dialog.withdrawal-view{inset:auto 0 0;width:100%;height:auto;max-height:92dvh;border:0;border-radius:26px 26px 0 0;transform:translateY(100%);opacity:1}
+ body:not(.account-page) dialog.withdrawal-view.is-open{transform:translateY(0)}
+ body:not(.account-page) dialog.withdrawal-view.is-opening:not(.is-open){transform:translateY(100%);opacity:1}
  .withdrawal-screen{padding:14px 16px max(18px,env(safe-area-inset-bottom))}
  .withdrawal-card-details{left:9.5%;right:8.5%;bottom:11%}
  .withdrawal-balance{left:9.5%;top:47%;font-size:clamp(16px,5.8vw,44px)}

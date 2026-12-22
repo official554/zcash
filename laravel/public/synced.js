@@ -294,7 +294,7 @@ const synced=(()=>{
   window.fleetZecRate.refresh()
  }
  function creditHeader(title,action){
-  return '<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+title+'</h2><button class="link credit-close" type="button" aria-label="Close">✕</button></div>'
+  return '<div class="row credit-header"><button class="backCredit" aria-label="Back" onclick="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>'+title+'</h2><button class="link credit-close" type="button" aria-label="Close" onclick="synced.closeTopup()">✕</button></div>'
  }
  function topupForm(preserve=false){
   if(preserve&&pendingTopup)topupAmount=pendingTopup.amount
@@ -382,7 +382,23 @@ const synced=(()=>{
  async function reviewTopup(){
   if(!simulator.validAmount(topupAmount))return
   pendingTopup={amount:topupAmount,channel:'InstaPay'}
-  const amount=pendingTopup.amount,channel=pendingTopup.channel,button=modal.querySelector('.primary')
+  const amount=Number(pendingTopup.amount)
+  showTopupSheet(`<div class="topup-sheet">
+   <div class="topup-drag-handle" aria-hidden="true"></div>
+   ${creditHeader('Review top-up','synced.topupForm(true)')}
+   <section class="topup-confirm-card">
+    <small>Top-up amount</small>
+    <h1>${money(amount)}</h1>
+    <div class="topup-confirm-row"><span>Payment method</span><strong>InstaPay</strong></div>
+    <div class="topup-confirm-row"><span>Balance after approval</span><strong>${money(s.balance+amount)}</strong></div>
+   </section>
+   <p class="topup-confirm-note" role="status">Submitting creates a request for admin review. Your balance changes only after approval.</p>
+   ${btn('Submit for review','synced.confirmTopupRequest()','primary')}
+  </div>`)
+ }
+ async function confirmTopupRequest(){
+  if(!pendingTopup||!simulator.validAmount(pendingTopup.amount))return
+  const {amount,channel}=pendingTopup,button=modal.querySelector('.primary')
   if(button)button.disabled=true
   await act('request',{kind:'deposit',amount,channel,note:''},topupWaiting)
   if(button?.isConnected)button.disabled=false
@@ -726,20 +742,20 @@ const synced=(()=>{
   }else build()
  }
  function setupTopupSheet(){
-  if(topupSheetState)return
-  const nav=document.querySelector('nav')
-  topupSheetState={
-   previousOverflow:document.body.style.overflow,
-   navHidden:!!nav?.classList.contains('nav-scroll-hidden'),
-   closing:false
+  if(!topupSheetState){
+   const nav=document.querySelector('nav')
+   topupSheetState={
+    previousOverflow:document.body.style.overflow,
+    navHidden:!!nav?.classList.contains('nav-scroll-hidden'),
+    closing:false
+   }
+   document.body.style.overflow='hidden'
+   nav?.classList.add('nav-scroll-hidden')
+   modal.oncancel=event=>{event.preventDefault();dismissTopupSheet()}
+   modal.onpointerdown=event=>{if(event.target===modal)dismissTopupSheet()}
   }
-  document.body.style.overflow='hidden'
-  nav?.classList.add('nav-scroll-hidden')
   modal.classList.add('is-opening')
   requestAnimationFrame(()=>requestAnimationFrame(()=>modal.classList.add('is-open')))
-  modal.oncancel=event=>{event.preventDefault();dismissTopupSheet()}
-  modal.onpointerdown=event=>{if(event.target===modal)dismissTopupSheet()}
-  modal.querySelector('.credit-close')?.addEventListener('click',dismissTopupSheet)
   const handle=modal.querySelector('.topup-drag-handle')
   let startY=0,dragY=0,dragging=false
   if(handle){
@@ -1011,24 +1027,40 @@ const synced=(()=>{
    let hash=2166136261
    for(let index=0;index<source.length;index++)hash=Math.imul(hash^source.charCodeAt(index),16777619)
    const accountId=(Math.abs(hash)%100000000).toString().padStart(8,'0')
+   let pendingWithdrawal=null
    showWithdrawalSheet(`<div class="withdrawal-screen">
     <div class="withdrawal-drag-handle" aria-hidden="true"></div>
     <div class="withdrawal-head"><h2>Withdraw</h2><button type="button" class="withdrawal-close" aria-label="Close">✕</button></div>
-    <section class="withdrawal-card" aria-label="Available withdrawal balance">
-     <img class="withdrawal-card-art" src="card%20wallet.png?v=wallet-2" alt="" aria-hidden="true">
-     <strong class="withdrawal-balance" data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</strong>
-     <div class="withdrawal-card-details"><div><span>ZEC</span><b data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</b></div><div><span>Account ID</span><b>${accountId}</b></div></div>
+    <div class="withdrawal-form-view">
+     <section class="withdrawal-card" aria-label="Available withdrawal balance">
+      <img class="withdrawal-card-art" src="card%20wallet.png?v=wallet-2" alt="" aria-hidden="true">
+      <strong class="withdrawal-balance" data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</strong>
+      <div class="withdrawal-card-details"><div><span>ZEC</span><b data-zec-php="${s.balance}">${window.fleetZecRate.format(s.balance)}</b></div><div><span>Account ID</span><b>${accountId}</b></div></div>
+     </section>
+     <form class="withdrawal-form">
+      <label class="withdrawal-amount"><span>Withdrawal amount in PHP</span><input id="withdrawalAmount" name="amount" type="number" inputmode="decimal" min="1" max="${maxPhp.toFixed(2)}" step=".01" value="0.00" required></label>
+      <div class="withdrawal-options"><button type="button" class="withdrawal-all">All funds</button><span>Max: ${money(maxPhp)}</span></div>
+      <label class="withdrawal-method"><span>Payment method</span><select name="channel">${['GCash','Maya'].map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')}</select></label>
+      <label class="withdrawal-account"><span>Account number</span><input name="account_number" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" required value="${escape(s.payout==='Maya'?s.mayaNumber||'':s.gcashNumber||'')}" placeholder="Enter account number"></label>
+      <p class="withdrawal-error" role="alert">${maxPhp<1?'No available balance to withdraw.':''}</p>
+      <button type="submit" class="withdrawal-send"${maxPhp<1?' disabled':''}>Review withdrawal</button>
+     </form>
+    </div>
+    <section class="withdrawal-review-view" hidden>
+     <div class="withdrawal-review-card">
+      <small>Confirm withdrawal</small>
+      <h3 id="withdrawalReviewAmount"></h3>
+      <p id="withdrawalReviewZec"></p>
+      <div class="withdrawal-review-row"><span>Destination</span><strong id="withdrawalReviewMethod"></strong></div>
+      <div class="withdrawal-review-row"><span>Account number</span><strong id="withdrawalReviewAccount"></strong></div>
+      <div class="withdrawal-review-row withdrawal-review-remaining"><span>Available after request</span><strong><span id="withdrawalReviewBalance"></span><small id="withdrawalReviewBalanceZec"></small></strong></div>
+      <div class="withdrawal-review-row"><span>Request status</span><strong>Admin review</strong></div>
+     </div>
+     <p class="withdrawal-review-note">The requested amount will be held from your available balance while an admin reviews it. Declined requests release the held amount.</p>
+     <p class="withdrawal-review-error" role="alert"></p>
+     <button type="button" class="withdrawal-send" id="withdrawalSubmitRequest">Submit withdrawal request</button>
+     <button type="button" class="withdrawal-back">Back to edit</button>
     </section>
-    <form class="withdrawal-form">
-     <label for="withdrawalAmount" class="sr-only">Withdrawal amount in PHP</label>
-     <input id="withdrawalAmount" name="amount" type="number" inputmode="decimal" min="1" max="${maxPhp.toFixed(2)}" step=".01" value="0.00" required>
-     <div class="withdrawal-options"><button type="button" class="withdrawal-all" id="withdrawalAll">All funds</button><span>Max: ${money(maxPhp)}</span></div>
-     <label class="withdrawal-method"><span>Payment method</span><select name="channel">${['GCash','Maya'].map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')}</select></label>
-     <label class="withdrawal-account"><span>Account number</span><input name="account_number" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" required value="${escape(s.payout==='Maya'?s.mayaNumber||'':s.gcashNumber||'')}" placeholder="Enter account number"></label>
-     <p class="withdrawal-error" role="alert"></p>
-     <button type="submit" class="withdrawal-send">Send</button>
-    </form>
-    <p class="withdrawal-note"><span aria-hidden="true">⚡</span><span>Your funds will be credited to your account <b>within 5 minutes.</b></span></p>
    </div>`)
    window.fleetZecRate.refresh()
    modal.querySelector('.withdrawal-all').onclick=()=>{
@@ -1040,16 +1072,46 @@ const synced=(()=>{
    }
    modal.querySelector('.withdrawal-form').onsubmit=async event=>{
     event.preventDefault()
-    const submit=modal.querySelector('.withdrawal-send')
-    if(submit.disabled)return
+    const form=event.currentTarget
+    const amount=Number(form.elements.amount.value)
+    const channel=form.elements.channel.value
+    const accountNumber=String(form.elements.account_number.value).replace(/\D/g,'')
+    const error=modal.querySelector('.withdrawal-error')
+    error.textContent=''
+    if(!Number.isFinite(amount)||amount<1||amount>maxPhp){
+     error.textContent='Enter an amount from ₱1.00 up to '+money(maxPhp)+'.'
+     return
+    }
+    if(accountNumber.length<10||accountNumber.length>15){
+     error.textContent='Account number must contain 10 to 15 digits.'
+     return
+    }
+    pendingWithdrawal={amount:amount.toFixed(2),channel,accountNumber}
+    const available=Math.max(0,s.balance-amount)
+    modal.querySelector('#withdrawalReviewAmount').textContent=money(amount)
+    modal.querySelector('#withdrawalReviewZec').textContent=window.fleetZecRate.format(amount)+' equivalent'
+    modal.querySelector('#withdrawalReviewMethod').textContent=channel
+    modal.querySelector('#withdrawalReviewAccount').textContent=accountNumber
+    modal.querySelector('#withdrawalReviewBalance').textContent=money(available)
+    modal.querySelector('#withdrawalReviewBalanceZec').textContent=window.fleetZecRate.format(available)
+    modal.querySelector('.withdrawal-form-view').hidden=true
+    modal.querySelector('.withdrawal-review-view').hidden=false
+    modal.querySelector('.withdrawal-head h2').textContent='Review withdrawal'
+   }
+   modal.querySelector('.withdrawal-back').onclick=()=>{
+    modal.querySelector('.withdrawal-review-view').hidden=true
+    modal.querySelector('.withdrawal-form-view').hidden=false
+    modal.querySelector('.withdrawal-head h2').textContent='Withdraw'
+   }
+   modal.querySelector('#withdrawalSubmitRequest').onclick=async event=>{
+    const submit=event.currentTarget
+    if(!pendingWithdrawal||submit.disabled)return
     submit.disabled=true
+    modal.querySelector('.withdrawal-review-error').textContent=''
     try{
-     const fields=new FormData(event.currentTarget)
-     await act('request',{kind:'withdrawal',amount:fields.get('amount'),channel:fields.get('channel'),account_number:fields.get('account_number'),note:'',image:''})
-    }catch(error){
-     modal.querySelector('.withdrawal-error').textContent=error.message
+     await act('request',{kind:'withdrawal',amount:pendingWithdrawal.amount,channel:pendingWithdrawal.channel,account_number:pendingWithdrawal.accountNumber,note:'',image:''})
     }finally{
-     submit.disabled=false
+     if(submit.isConnected)submit.disabled=false
     }
    }
    return
@@ -1069,5 +1131,5 @@ const synced=(()=>{
     await act('request',{kind,amount:fields.get('amount'),channel:deposit?'InstaPay':fields.get('channel'),account_number:deposit?'':fields.get('account_number'),note:deposit?fields.get('note'):'',image})
    })
  }
- return {connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,updatePremiumPlan,buyBotSubscription,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,offerLegacyImport,showLegacyImportChoices,reviewLegacyImport,importLegacyProfile,dismissLegacyImport,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
+ return {connect,leave,save,act,wallet,leaveWallet,requests,topupForm,topupHistory,openTopup,setTopupAmount,topupDigit,reviewTopup,confirmTopupRequest,cancelTopup,cpuPreview,cpuClick,setCapacity,openPremium,updatePremiumPlan,buyBotSubscription,submitPremiumProof,cancelPremium,closeWithdrawal:dismissWithdrawal,closeTopup:dismissTopupSheet,preview,refresh,savePushSubscription,closeCleanup:cleanupSheetState,qr,generateQr,uploadQr,uploadQrFile,enableQrCamera,toggleQrFlash,copyQrReferral,transferForm,offerLegacyImport,showLegacyImportChoices,reviewLegacyImport,importLegacyProfile,dismissLegacyImport,get pushKey(){return data?.pushKey||null},get active(){return !!data}}
 })()

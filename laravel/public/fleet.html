@@ -31,10 +31,10 @@
   <link rel="stylesheet" href="auth-loading.css?v=7">
   <script src="auth-loading.js?v=8" defer></script>
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
-  <link rel="preload" href="dashboard.css?v=61" as="style">
+  <link rel="preload" href="dashboard.css?v=63" as="style">
   <link rel="preload" href="style.css?v=pick-15" as="style">
   <link rel="preload" href="zec-rate.js?v=1" as="script">
-  <link rel="preload" href="synced.js?v=dash-57" as="script">
+  <link rel="preload" href="synced.js?v=dash-59" as="script">
   <link rel="preload" href="account.js?v=dash-7" as="script">
   <link rel="preload" href="profile.js?v=dash-24" as="script">
   <link rel="preload" href="simulator.js?v=dash-12" as="script">
@@ -167,7 +167,7 @@
       style.onerror = assetFailed
       style.onload = () => {
         if (bootFailed) return
-        const scripts = ['zec-rate.js?v=1','synced.js?v=dash-57','account.js?v=dash-7','profile.js?v=dash-24',
+        const scripts = ['zec-rate.js?v=1','synced.js?v=dash-59','account.js?v=dash-7','profile.js?v=dash-24',
             'simulator.js?v=dash-12','live-stats.js?v=3','worker-performance.js?v=5','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-84']
         const loadNext = (index) => {
           if (bootFailed) return
@@ -192,7 +192,7 @@
       }
       const dashboard = document.createElement('link')
       dashboard.rel = 'stylesheet'
-      dashboard.href = 'dashboard.css?v=61'
+      dashboard.href = 'dashboard.css?v=63'
       dashboard.onerror = assetFailed
       document.head.append(style,dashboard)
     })()
