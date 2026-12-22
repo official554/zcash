@@ -151,15 +151,35 @@ const profile=(()=>{
   </div>`
  }
  function payout(){
-  pop('Payout wallet',`<p>Choose a wallet for withdrawals.</p>
+   pop('Payout Wallet',`<p>Save both mobile wallet numbers and choose the preferred withdrawal method.</p>
    <form class="payout-form">
-    ${['GCash','Maya'].map(channel=>`<label><b aria-hidden="true">${channel[0]}</b>${channel}<input type="radio" name="wallet" value="${channel}" ${(s.payout||'GCash')===channel?'checked':''}></label>`).join('')}
-    <button class="primary" type="submit">Save wallet</button>
+     <div class="payout-wallet-field"><label for="gcashNumber">GCash mobile number</label><input id="gcashNumber" name="gcashNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" value="${escapeHtml(s.gcashNumber||'')}" placeholder="09XXXXXXXXX"></div>
+     <div class="payout-wallet-field"><label for="mayaNumber">Maya mobile number</label><input id="mayaNumber" name="mayaNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" value="${escapeHtml(s.mayaNumber||'')}" placeholder="09XXXXXXXXX"></div>
+     <div class="payout-wallet-choice"><small>Preferred withdrawal method</small>${['GCash','Maya'].map(channel=>`<label><b aria-hidden="true">${channel[0]}</b><span>${channel}</span><input type="radio" name="wallet" value="${channel}" ${(s.payout||'GCash')===channel?'checked':''}></label>`).join('')}</div>
+     <p class="payout-form-error" role="alert"></p>
+     <button class="primary" type="submit">Save payout wallets</button>
    </form>`)
   $('.payout-form').onsubmit=e=>{
    e.preventDefault()
-   if(synced.active)return synced.act('payout',{channel:new FormData(e.currentTarget).get('wallet')})
-   s.payout=new FormData(e.currentTarget).get('wallet')
+    const fields=new FormData(e.currentTarget)
+    const normalize=number=>String(number||'').replace(/\D/g,'')
+    const gcash=normalize(fields.get('gcashNumber'))
+    const maya=normalize(fields.get('mayaNumber'))
+    const error=modal.querySelector('.payout-form-error')
+    for(const [label,number] of [['GCash',gcash],['Maya',maya]]) {
+     if(number&&!(/^[0-9]{10,15}$/.test(number))) {
+      if(error)error.textContent=label+' number must contain 10 to 15 digits.'
+      return
+     }
+    }
+    const channel=fields.get('wallet')
+    if(channel==='GCash'&&!gcash){if(error)error.textContent='Enter your GCash number before choosing GCash.';return}
+    if(channel==='Maya'&&!maya){if(error)error.textContent='Enter your Maya number before choosing Maya.';return}
+    if(error)error.textContent=''
+    if(synced.active)return synced.act('payout',{channel,gcashNumber:gcash,mayaNumber:maya})
+    s.payout=channel
+    s.gcashNumber=gcash
+    s.mayaNumber=maya
    save()
    pop('Payout wallet',`<p>${s.payout} is selected for withdrawals.</p>`+btn('Done','modal.close()','primary'))
   }

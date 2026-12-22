@@ -1021,7 +1021,7 @@ const synced=(()=>{
      <input id="withdrawalAmount" name="amount" type="number" inputmode="decimal" min="1" max="${maxPhp.toFixed(2)}" step=".01" value="0.00" required>
      <div class="withdrawal-options"><button type="button" class="withdrawal-all" id="withdrawalAll">All funds</button><span>Max: ${money(maxPhp)}</span></div>
      <label class="withdrawal-method"><span>Payment method</span><select name="channel">${['GCash','Maya'].map(c=>'<option '+(s.payout===c?'selected':'')+'>'+c+'</option>').join('')}</select></label>
-     <label class="withdrawal-account"><span>Account number</span><input name="account_number" type="tel" inputmode="tel" autocomplete="off" maxlength="64" required placeholder="Enter account number"></label>
+     <label class="withdrawal-account"><span>Account number</span><input name="account_number" type="tel" inputmode="tel" autocomplete="tel" maxlength="15" required value="${escape(s.payout==='Maya'?s.mayaNumber||'':s.gcashNumber||'')}" placeholder="Enter account number"></label>
      <p class="withdrawal-error" role="alert"></p>
      <button type="submit" class="withdrawal-send">Send</button>
     </form>
@@ -1030,6 +1030,10 @@ const synced=(()=>{
    window.fleetZecRate.refresh()
    modal.querySelector('.withdrawal-all').onclick=()=>{
     modal.querySelector('#withdrawalAmount').value=maxPhp.toFixed(2)
+   }
+   modal.querySelector('.withdrawal-method select').onchange=event=>{
+    const account=modal.querySelector('.withdrawal-account input')
+    if(account)account.value=event.target.value==='Maya'?s.mayaNumber||'':s.gcashNumber||''
    }
    modal.querySelector('.withdrawal-form').onsubmit=async event=>{
     event.preventDefault()

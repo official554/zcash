@@ -25,7 +25,15 @@ final class FleetLedger
 
     public static function newState(): array
     {
-        return ['base' => 5000, 'held' => 0, 'fleet' => [], 'members' => 0, 'payout' => 'GCash'];
+        return [
+            'base' => 5000,
+            'held' => 0,
+            'fleet' => [],
+            'members' => 0,
+            'payout' => 'GCash',
+            'gcashNumber' => '',
+            'mayaNumber' => '',
+        ];
     }
 
     public static function day(int $milliseconds): int
@@ -110,6 +118,8 @@ final class FleetLedger
         return [
             'members' => $state['members'],
             'payout' => $state['payout'],
+            'gcashNumber' => (string) ($state['gcashNumber'] ?? ''),
+            'mayaNumber' => (string) ($state['mayaNumber'] ?? ''),
             'name' => $member['name'],
             'licence' => 'U'.strtoupper(substr(str_replace('-', '', (string) $member['id']), 0, 12)),
             'balance' => self::figures($state, $now, $subscriptions)['available'] / 100,
@@ -309,6 +319,17 @@ final class FleetLedger
             case 'payout':
                 self::check(in_array($body['channel'] ?? null, ['GCash', 'Maya'], true));
                 $state['payout'] = $body['channel'];
+                foreach ([
+                    'gcashNumber' => $body['gcashNumber'] ?? null,
+                    'mayaNumber' => $body['mayaNumber'] ?? null,
+                ] as $field => $number) {
+                    if ($number === null || trim((string) $number) === '') {
+                        continue;
+                    }
+                    $digits = preg_replace('/\D+/', '', (string) $number);
+                    self::check(is_string($digits) && strlen($digits) >= 10 && strlen($digits) <= 15, ucfirst(str_replace('Number', '', $field)).' number must contain 10 to 15 digits.');
+                    $state[$field] = $digits;
+                }
                 $action = 'Changed payout wallet';
                 $description = $state['payout'];
                 break;
@@ -382,6 +403,10 @@ final class FleetLedger
                 self::check(in_array($body['channel'] ?? null, $deposit ? ['InstaPay'] : ['GCash', 'Maya'], true), 'Choose a supported payment method.');
                 $accountNumber = $deposit ? null : self::field($body['account_number'] ?? '', 1, 64, 'Account number');
                 if (! $deposit) {
+                    $digits = preg_replace('/\D+/', '', (string) $accountNumber);
+                    self::check(is_string($digits) && strlen($digits) >= 10 && strlen($digits) <= 15, 'Account number must contain 10 to 15 digits.');
+                    $accountNumber = $digits;
+                    $state[$body['channel'] === 'GCash' ? 'gcashNumber' : 'mayaNumber'] = $digits;
                     $add('Withdrawal held', -$value);
                     $state['held'] += $value;
                 }

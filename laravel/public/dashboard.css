@@ -43,6 +43,7 @@ body:not(.account-page,.detail)>header{
 }
 body:not(.account-page,.detail)>header h1{font-size:clamp(18px,2.4vw,24px);font-weight:640}
 header .fleet-brand{font:730 28px/1 Sora,sans-serif;letter-spacing:-1.7px;gap:11px;flex:0 0 auto}
+header .fleet-brand img{display:block;width:auto;height:44px;max-width:min(220px,38vw);object-fit:contain;object-position:left center}
 .fleet-brand b{font-weight:750}
 .fleet-brand b span{color:#f2ad00}
 .welcome-data h1 span{color:var(--blue)}
@@ -93,6 +94,7 @@ body:not(.account-page,.detail)>main{margin-top:24px}
  }
  body:not(.account-page,.detail)>nav button.active{background:#302a1d;color:var(--blue)}
  header .fleet-brand{font-size:24px}
+ header .fleet-brand img{height:38px;max-width:min(180px,42vw)}
 }
 @media(max-width:540px){
  header .fleet-brand small{display:none}
@@ -338,6 +340,30 @@ body:has(dialog.topup-view[open]) nav{pointer-events:none}
 }
 body.profile-view .payout-form label:has(:checked){background:var(--tint);border-color:var(--blue)}
 body.profile-view .payout-form label{color:var(--ink);background:var(--panel)}
+body.profile-view .payout-wallet-field{
+ display:grid;gap:7px
+}
+body.profile-view .payout-wallet-field label{
+ color:#92959b;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase
+}
+body.profile-view .payout-wallet-field input{
+ width:100%;height:52px;margin:0;padding:0 14px;border:1px solid #303238;border-radius:14px;
+ background:#25282d;color:#f5f5f5;font-size:1rem;font-weight:600
+}
+body.profile-view .payout-wallet-choice{
+ display:grid;grid-template-columns:1fr 1fr;gap:8px
+}
+body.profile-view .payout-wallet-choice>small{
+ grid-column:1/-1;color:#92959b;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase
+}
+body.profile-view .payout-wallet-choice label{
+ display:flex;min-height:52px;align-items:center;gap:9px;padding:8px 10px;border:1px solid #303238;border-radius:14px;background:#1c1f23
+}
+body.profile-view .payout-wallet-choice label:has(:checked){border-color:#6d5a31;background:#302a1e}
+body.profile-view .payout-wallet-choice label b{display:grid;width:32px;height:32px;place-items:center;border-radius:10px;background:#25282d;color:#ebc36b}
+body.profile-view .payout-wallet-choice label span{flex:1;color:#f5f5f5;font-size:.88rem}
+body.profile-view .payout-wallet-choice label input{width:18px;height:18px;margin:0;accent-color:#ebc36b}
+body.profile-view .payout-form-error{min-height:20px;margin:0;color:#ff9da4;font-size:.82rem}
 body.profile-view .password-change .entry-field{background:var(--raised);border-color:var(--edge);box-shadow:none}
 body.profile-view .password-change :is(.reveal,label){color:var(--muted)}
 

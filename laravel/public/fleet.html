@@ -31,17 +31,17 @@
   <link rel="stylesheet" href="auth-loading.css?v=7">
   <script src="auth-loading.js?v=8" defer></script>
   <meta name="apple-mobile-web-app-title" content="ZEC worker">
-  <link rel="preload" href="dashboard.css?v=56" as="style">
+  <link rel="preload" href="dashboard.css?v=58" as="style">
   <link rel="preload" href="style.css?v=pick-15" as="style">
   <link rel="preload" href="zec-rate.js?v=1" as="script">
-  <link rel="preload" href="synced.js?v=dash-54" as="script">
+  <link rel="preload" href="synced.js?v=dash-55" as="script">
   <link rel="preload" href="account.js?v=dash-7" as="script">
-  <link rel="preload" href="profile.js?v=dash-21" as="script">
+  <link rel="preload" href="profile.js?v=dash-22" as="script">
   <link rel="preload" href="simulator.js?v=dash-12" as="script">
   <link rel="preload" href="live-stats.js?v=3" as="script">
   <link rel="preload" href="worker-performance.js?v=5" as="script">
   <link rel="preload" href="vendor/qrcode-2.0.4.js?v=2" as="script">
-  <link rel="preload" href="app.js?v=dash-77" as="script">
+  <link rel="preload" href="app.js?v=dash-80" as="script">
   <script src="miner-motion.js?v=1" defer></script>
   <style>
     /* The recovery screen must work even if the main stylesheet is unavailable. */
@@ -167,8 +167,8 @@
       style.onerror = assetFailed
       style.onload = () => {
         if (bootFailed) return
-        const scripts = ['zec-rate.js?v=1','synced.js?v=dash-54','account.js?v=dash-7','profile.js?v=dash-21',
-          'simulator.js?v=dash-12','live-stats.js?v=3','worker-performance.js?v=5','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-79']
+        const scripts = ['zec-rate.js?v=1','synced.js?v=dash-55','account.js?v=dash-7','profile.js?v=dash-22',
+          'simulator.js?v=dash-12','live-stats.js?v=3','worker-performance.js?v=5','vendor/qrcode-2.0.4.js?v=2','app.js?v=dash-80']
         const loadNext = (index) => {
           if (bootFailed) return
           if (index >= scripts.length) {
@@ -192,7 +192,7 @@
       }
       const dashboard = document.createElement('link')
       dashboard.rel = 'stylesheet'
-      dashboard.href = 'dashboard.css?v=56'
+      dashboard.href = 'dashboard.css?v=58'
       dashboard.onerror = assetFailed
       document.head.append(style,dashboard)
     })()

@@ -108,6 +108,53 @@ final class PromotionTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_member_can_save_and_retrieve_gcash_and_maya_numbers(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['pin_hash' => null])->save();
+        $this->actingAs($user);
+        $setup = $this->post('/pin/setup', [
+            'pin' => '4826',
+            'pin_confirmation' => '4826',
+            'return_to' => '/',
+        ])->assertRedirect('/');
+        $cookie = $setup->getCookie('fleet_pin_device');
+        $this->assertNotNull($cookie);
+        $this->withCookie('fleet_pin_device', $cookie->getValue());
+
+        $this->withHeaders([
+            'Origin' => rtrim(config('app.url'), '/'),
+            'X-Fleet-Request' => '1',
+        ])->postJson('/api/fleet', [
+            'key' => (string) Str::uuid(),
+            'action' => 'signin',
+        ])->assertOk();
+
+        $account = $this->getJson('/api/fleet?view=mine')->assertOk()->json();
+        $payout = $this->postFleet([
+            'action' => 'payout',
+            'channel' => 'Maya',
+            'gcashNumber' => '09171234567',
+            'mayaNumber' => '09981234567',
+            'account' => $account['id'],
+            'version' => $account['version'],
+        ]);
+        $this->assertSame(200, $payout->status(), $payout->getContent());
+
+        $mine = $this->getJson('/api/fleet?view=mine')->assertOk();
+        $mine->assertJsonPath('pilot.payout', 'Maya')
+            ->assertJsonPath('pilot.gcashNumber', '09171234567')
+            ->assertJsonPath('pilot.mayaNumber', '09981234567');
+    }
+
+    private function postFleet(array $body)
+    {
+        return $this->withHeaders([
+            'Origin' => rtrim(config('app.url'), '/'),
+            'X-Fleet-Request' => '1',
+        ])->postJson('/api/fleet', ['key' => (string) Str::uuid(), ...$body]);
+    }
+
     private function insertPromotion(string $title, bool $active, mixed $startsAt, mixed $endsAt): void
     {
         DB::table('promotions')->insert([

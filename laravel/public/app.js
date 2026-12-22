@@ -242,7 +242,7 @@ function activity(f=''){
  modal.dataset.filter=f
 }
 const miner='<span class="miner-art dash-miner"><img src="icons/cash-miner.webp" width="2048" height="2048" alt=""></span>'
-const wordmark='<div class="brand fleet-brand"><b><span>Z</span>EC</b></div>'
+const wordmark='<div class="brand fleet-brand"><img src="ZECLogo.png?v=logo-1" alt="ZEC" height="44"></div>'
 const sources=['Bots','Team','Perks']
 const palette=['#ffc149','#66d8dd','#bd9dff']
 const breakdown=d=>simulator.breakdown(s,d)
