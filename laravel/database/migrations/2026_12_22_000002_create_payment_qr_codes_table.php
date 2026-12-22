@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('payment_qr_codes')) {
+            return;
+        }
+
         Schema::create('payment_qr_codes', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name', 80);
